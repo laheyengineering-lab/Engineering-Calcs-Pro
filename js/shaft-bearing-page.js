@@ -84,6 +84,10 @@
     }
 
     function fillInput(input, value, units) {
+        if (input.type === "radio") {
+            input.checked = input.value === value;
+            return;
+        }
         const group = input.dataset.quantity;
         if (!group) {
             input.value = value ?? "";
@@ -508,8 +512,14 @@
         select.append(...spec.options.map((value) => option(value, value)));
         const label = node("label", spec.label);
         label.htmlFor = select.id;
-        field.append(label, select);
-        byId(spec.output ? "outputUnits" : "inputUnits").append(field);
+        const integrated = form.querySelector(`[data-unit-control="${group}"]`);
+        if (integrated) {
+            select.setAttribute("aria-label", spec.label);
+            integrated.append(select);
+        } else {
+            field.append(label, select);
+            byId(spec.output ? "outputUnits" : "inputUnits").append(field);
+        }
         select.addEventListener("change", () => {
             if (active().units[group] === select.value) return;
             replaceConfiguration(projects.changeUnit(active(), group, select.value));
@@ -614,6 +624,7 @@
             byId("analysisErrors").append(list);
             byId("analysisErrors").focus();
         } else {
+            status("projectLoadStatus", "");
             byId("resultsHeading").focus();
         }
         renderResults();

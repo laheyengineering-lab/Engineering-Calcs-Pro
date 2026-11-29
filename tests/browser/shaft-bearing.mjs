@@ -104,6 +104,31 @@ try {
     await resize(1440);
 
     await open('index.html');
+    await click('#studio-toggle');
+    await open('index.html');
+    assert(await count('.studio-rail'), 'Rail preference should survive navigation.');
+    await click('#studio-toggle');
+    for (const width of [1024, 768, 390, 320]) {
+        await resize(width);
+        await noPageOverflow();
+    }
+    await evaluate('document.querySelector("#studio-toggle").focus()');
+    await key(' ', 'Space', 32);
+    assert(await count('#studio-drawer:modal'));
+    await evaluate('document.querySelector("#searchInput").focus()');
+    assert(await evaluate('document.activeElement.closest("dialog") !== null'));
+    await key('Escape', 'Escape', 27);
+    assert.equal(await evaluate('document.activeElement.id'), 'studio-toggle');
+    await click('#studio-search');
+    await enter({ '#studio-query': 'torque' });
+    await key('ArrowDown', 'ArrowDown', 40);
+    assert.equal(await evaluate('document.querySelector("#studio-query").getAttribute("aria-activedescendant")'), 'studio-option-1');
+    await key('Escape', 'Escape', 27);
+    assert.equal(await count('dialog:modal'), 0);
+    await resize(1440);
+    await send('Emulation.setEmulatedMedia', { media: 'print' });
+    assert(await evaluate('[".studio-bar", "#studio-sidebar"].every(s => getComputedStyle(document.querySelector(s)).display === "none")'));
+    await send('Emulation.setEmulatedMedia', { media: 'screen' });
     await click('.site-nav a[href="workflows/index.html"]');
     await ready('workflows/index.html');
     await click('#workflowCards a[href$="shaft-bearing.html"]');
@@ -246,11 +271,11 @@ try {
     await open(workflowPage);
     await noPageOverflow();
     assert.equal(await count('#worked-example .katex-error'), 0);
-    await captureMobile('mobile-assembly', '#results');
+    await captureMobile('mobile-assembly', '.studio-viewport');
     const diagramOverflow = await evaluate('shaftDiagram.scrollWidth - shaftDiagram.clientWidth');
     assert(diagramOverflow > 0, 'The schematic must retain its readable scale on mobile.');
     await evaluate('shaftDiagram.scrollLeft = shaftDiagram.scrollWidth');
-    await captureMobile('mobile-assembly-scrolled', '#results');
+    await captureMobile('mobile-assembly-scrolled', '.studio-viewport');
     await captureMobile('mobile-results', '#resultSummary');
     await captureMobile('mobile-plots', '#shaftPlots');
     await captureMobile('mobile-worked-example', '#worked-example h4:first-of-type');
