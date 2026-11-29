@@ -35,13 +35,19 @@
         <a class="brand" href="../index.html" aria-label="Formula Foundry home">
             <img class="brand-logo" src="../assets/brand/logos/formula-foundry-logo-horizontal-reversed.svg" alt="Formula Foundry" width="274" height="34">
         </a>
-        <nav class="site-nav" aria-label="Primary">
-            <a href="../index.html">Home</a>
-            <a href="../index.html#catalog" aria-current="true">Calculators</a>
-            <a href="../about.html">About</a>
-            <a href="../references.html">References</a>
-            <a href="../methodology.html">Methodology</a>
-        </nav>
+        <div class="site-navigation">
+            <nav class="site-nav" aria-label="Primary">
+                <a href="../index.html#catalog" aria-current="true">Calculators</a>
+                <a class="studies-nav-link" href="../design-studies.html">Design Studies</a>
+                <a class="workflows-nav-link" href="../workflows/index.html">Engineering Workflows</a>
+                <a class="report-nav-link" href="../report.html">Project Reports <span class="report-count" hidden aria-hidden="true"></span></a>
+            </nav>
+            <nav class="site-nav site-nav-secondary" aria-label="Resources">
+                <a href="../references.html">References</a>
+                <a href="../methodology.html">Methodology</a>
+                <a href="../about.html">About</a>
+            </nav>
+        </div>
     </div>
 </div>
 
@@ -310,6 +316,7 @@
 
 </div>
 
+<script src="../js/workflow-data.js"></script>
 <script src="../js/calculator-context.js"></script>
 <script src="../js/katex-loader.js"></script>
 <script src="../js/engineering-units.js"></script>

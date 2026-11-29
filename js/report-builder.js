@@ -564,39 +564,19 @@
 
     function updateCount() {
         const count = store.count();
-        root.document.querySelectorAll(".report-count").forEach((badge) => { badge.textContent = String(count); });
-    }
-
-    function installNavLink() {
-        const nav = root.document.querySelector(".site-nav");
-        if (!nav || nav.querySelector(".report-nav-link")) return;
-        const prefix = /\/(calculators|workflows)\/[^/]*$/.test(root.location.pathname) ? "../" : "";
-        if (!nav.querySelector(".workflows-nav-link")) {
-            const workflows = root.document.createElement("a");
-            workflows.className = "workflows-nav-link";
-            workflows.href = prefix + "workflows/fluid-system.html";
-            workflows.textContent = "Workflows";
-            const catalog = nav.querySelector('a[href$="#catalog"]');
-            if (catalog) catalog.after(workflows);
-            else nav.appendChild(workflows);
-        }
-        const link = root.document.createElement("a");
-        link.className = "report-nav-link";
-        link.href = prefix + "report.html";
-        link.appendChild(root.document.createTextNode("Project Report "));
-        const badge = root.document.createElement("span");
-        badge.className = "report-count";
-        badge.setAttribute("aria-label", "calculations in report");
-        link.appendChild(badge);
-        if (/\/report\.html$/.test(String(root.location && root.location.pathname))) link.setAttribute("aria-current", "page");
-        nav.appendChild(link);
-        if (!nav.querySelector(".studies-nav-link")) {
-            const studies = root.document.createElement("a");
-            studies.className = "studies-nav-link";
-            studies.href = prefix + "design-studies.html";
-            studies.textContent = "Design Studies";
-            if (/\/design-studies\.html$/.test(String(root.location && root.location.pathname))) studies.setAttribute("aria-current", "page");
-            nav.insertBefore(studies, link);
+        const entries = `${count} saved ${count === 1 ? "entry" : "entries"}`;
+        root.document.querySelectorAll(".report-count").forEach((badge) => {
+            badge.textContent = String(count);
+            badge.hidden = count === 0;
+            const link = badge.closest("a");
+            if (count > 0) link.setAttribute("aria-label", `Project Reports (${entries})`);
+            else link.removeAttribute("aria-label");
+        });
+        const savedReport = root.document.querySelector("[data-saved-report]");
+        if (!savedReport) return;
+        savedReport.hidden = count === 0;
+        if (count > 0) {
+            savedReport.querySelector("[data-saved-report-count]").textContent = `Open Project Reports (${entries})`;
         }
     }
 
@@ -739,7 +719,6 @@
     }
 
     function initPage() {
-        installNavLink();
         installAddButton();
         updateCount();
         if (statusElement) observeResultPanel();

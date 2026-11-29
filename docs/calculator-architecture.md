@@ -12,19 +12,14 @@ This document intentionally separates:
 
 ### Architectural philosophy and direction
 
-Formula Foundry is meant to support one engineering workflow rather than a set of isolated pages:
-
-```text
-Calculator  →  Diagram  →  Design Study  →  Project report
- (compute)     (explain)     (compare)        (communicate)
-```
+Formula Foundry connects four capabilities. Calculators solve individual engineering relationships. Design Studies compare scenarios or sweep inputs within a calculator. Engineering Workflows combine calculations to analyze a system. Project Reports document results from any of these tools.
 
 - **Standalone calculators** remain the entry point. Each page should be readable and useful on its own.
 - **Reusable calculation engines** (DOM-free functions) are what let the same model be tested, explored in a study, and reproduced in a report without duplicating equations.
 - **Diagrams** display calculator state; they are views, not solvers.
 - **Design Studies** call those engines to compare scenarios and sweep inputs.
 - **Engineering Workflows** compose existing engines into a linked analysis spanning several engineering relationships.
-- **Reports** store snapshots of calculator, study and workflow results so decisions can be documented and printed.
+- **Project Reports** store snapshots of calculator, study and workflow results so decisions can be documented and printed.
 
 Established patterns: centralized units and materials, a calculator catalog in `js/calculator-data.js`, DOM-free engines for the calculators supported by Design Studies, a shared SVG diagram helper, and snapshot-based reports.
 
@@ -39,7 +34,7 @@ Formula Foundry is a static browser application built from plain HTML, CSS, and 
 ```text
 index.html, about.html, references.html, methodology.html
 calculators/*.html                         Standalone calculator pages
-workflows/                                 Fluid System and Shaft & Bearing workspaces
+workflows/                                 Engineering Workflows hub and workspaces
 design-studies.html, report.html           Study and report workspaces
 css/style.css                              Shared site and calculator styles
 css/studies.css, css/study-chart.css,
@@ -54,14 +49,15 @@ tests/{core,calculators,smoke,helpers}/    Vitest + jsdom tests
 
 - **Fluid, thermal and practical calculators:** DOM-free SI calculations in `fluid-thermal-calculations.js` and `cylinder-geometry.js` feed shared field and unit definitions in `expansion-models.js`. Standalone forms and Design Studies call the same adapters. Diagram rendering uses the calculator diagram registry and report snapshots. The fluid chain uses a dedicated tab-local handoff with two fixed routes. See [the calculator catalog and references](fluid-thermal-practical-calculators.md).
 - **Electrical Engineering** uses DOM-free SI engines in `electrical-dc-calculations.js`, `electrical-transient-ac-calculations.js`, and `electrical-practical-calculations.js`. The standalone UI and Design Studies share the field and output definitions in `electrical-models.js`. The UI renders editable components, result tables, and solution steps. The SVG renderer consumes solved quantities from the engines and serializes bounded models for reporting. [Electrical models and references](electrical-calculators.md)
-- **Homepage and catalog:** `js/calculator-data.js` owns calculator metadata and `js/homepage.js` renders and searches the catalog. `js/report-builder.js` also adds navigation links and report actions.
+- **Homepage and catalog.** `js/calculator-data.js` owns calculator metadata and `js/homepage.js` renders and searches the catalog. The homepage also searches Engineering Workflows and displays them separately from calculator matches and counts.
+- **Platform navigation and discovery.** Each page declares its navigation links in HTML. `js/workflow-data.js` stores workflow routes, search terms, scope, and related calculator IDs. `js/workflow-cards.js` uses that registry for the hub and homepage previews. `js/calculator-context.js` uses the same related calculator IDs for links back to the workspaces.
 - **Calculator pages:** Each `calculators/*.html` page loads shared styles, `js/katex-loader.js`, `js/engineering-units.js`, any required support scripts, and its calculator script. Most page-specific UI and calculations remain in a calculator-specific script; selected calculations also have DOM-free engines for reuse.
 - **Shared engineering utilities:** `js/engineering-units.js` contains unit conversions and material data. `js/calculator-utils.js` provides shared material dropdown and HTML-escaping helpers. Other focused helpers include `js/calculator-context.js`, `js/bolt-database.js`, and `js/beam-section-properties.js`.
 - **Interactive diagrams:** `js/engineering-diagram.js` provides shared SVG creation and accessible pointer/keyboard control helpers. Calculator-specific rendering lives in `js/beam-deflection-diagram.js` and `js/beam-section-properties.js`; diagrams display calculator state and do not act as separate solvers.
 - **Design Studies:** `js/design-study-core.js` owns the DOM-free scenario model, comparison/sweep logic, validation, and local persistence. `js/design-study-adapters.js` integrates supported calculator engines. `js/design-studies.js` and `design-studies.html` provide the workspace UI; `js/study-chart.js` and `css/study-chart.css` render sweep charts.
 - **Engineering Workflows:** Fluid System Designer combines the existing Pipe Flow, Pipe Pressure Drop and Pump Hydraulic Power engines, applies a closed-loop or open-transfer head balance, and supports local projects, alternative comparison, sensitivity, and report snapshots. [Fluid System Designer](fluid-system-workflow.md)
 - **Shaft & Bearing System Designer** combines shared circular section, bending stress, torsion, yield ratio and bearing rating life calculations with a two-plane shaft solver. Its configurations retain SI inputs and independent unit preferences. The live SVGs, diameter sweep and schema-v1 Project Report snapshots use the solved model. [Shaft & Bearing System Designer](shaft-bearing-workflow.md)
-- **Project reports:** `js/report-builder.js` captures and stores snapshots; `js/report-page.js` renders the editable report and its diagrams/charts. `report.html` and `css/report.css` provide the report page and print layout. PDF output uses the browser's print dialog.
+- **Project Reports.** `js/report-builder.js` captures and stores snapshots and updates the navigation badge and saved-entry summary on the Workflows hub. `js/report-page.js` renders the editable report and its diagrams and charts. `report.html` and `css/report.css` provide the report page and print layout. PDF output uses the browser's print dialog.
 
 The site is static HTML, CSS, and JavaScript with no application backend, framework, or production build step. The test suite uses npm/Vitest; npm is not required to serve the site.
 

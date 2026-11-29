@@ -2,7 +2,7 @@
 
 **Calculate it. Explore it. Compare it. Explain it.**
 
-Formula Foundry is a browser-based engineering workspace for engineers, designers, machinists, students, technicians, and makers. Calculate results, explore changes with live diagrams, compare options in Design Studies, and document decisions in Project Reports.
+Formula Foundry is a browser-based engineering workspace for engineers, designers, machinists, students, technicians, and makers. Solve individual relationships with Calculators, compare options in Design Studies, analyze connected systems in Engineering Workflows, and document decisions in Project Reports.
 
 **Live site:** [engineering-calcs-pro.vercel.app](https://engineering-calcs-pro.vercel.app)
 
@@ -14,8 +14,8 @@ Formula Foundry is a browser-based engineering workspace for engineers, designer
 - **Electrical Engineering** includes ten introductory tools for DC circuits, voltage drop, RC and RL transients, AC impedance and power, and nominal speaker loads. Edit 2–12 resistors in Circuit Studio and explore a live schematic with branch measurements, conservation checks, and optional solution steps. [Electrical models and references](docs/electrical-calculators.md)
 - **Engineering diagrams** show calculator systems and Design Study scenarios. Interactive graphics include keyboard-accessible geometry, load, and circuit controls.
 - **Design Studies** supports all 36 active calculators. Save scenarios, compare results against a baseline, and sample continuous inputs within a chosen configuration.
-- **Engineering Workflows** connect multiple calculations. Fluid System Designer analyzes series-pipe losses and pump duty. Shaft & Bearing System Designer links transverse loads and torque to radial reactions, nominal stresses, deflection and basic bearing rating life. Both workspaces compare alternatives and support sensitivity sweeps. [Fluid workflow guide](docs/fluid-system-workflow.md) · [Shaft workflow guide](docs/shaft-bearing-workflow.md)
-- **Project reports:** Collect calculator, study and workflow snapshots, annotate and reorder entries, export and import portable Project Report JSON, and print or save through the browser's print dialog. Formula Foundry does not generate PDF files itself.
+- **Engineering Workflows** connect multiple calculations. Fluid System Designer analyzes series-pipe losses and pump duty. Shaft & Bearing System Designer links transverse loads and torque to radial reactions, nominal stresses, deflection and basic bearing rating life. Both workspaces compare alternatives and support sensitivity sweeps. [Workflows hub](workflows/index.html) · [Fluid workflow guide](docs/fluid-system-workflow.md) · [Shaft workflow guide](docs/shaft-bearing-workflow.md)
+- **Project Reports** collect calculator, study and workflow snapshots. Annotate and reorder entries, export and import portable Project Report JSON, and print or save a PDF through the browser's print dialog.
 - **Connected fluid calculations:** Explicitly send validated values from Pipe Flow to Pipe Pressure Drop and then Pump Hydraulic Power. Downstream values remain editable and reports retain transfer context.
 - **Shared engineering utilities:** Centralized unit conversions and material data, common calculator helpers, shared SVG diagram utilities, and KaTeX equation rendering.
 - **Static site:** Plain HTML, CSS, and JavaScript with no application framework or production build step.
@@ -26,7 +26,6 @@ These are directions for continuing work, not commitments or release dates.
 
 - Expand practical engineering calculator coverage.
 - Improve consistency and engineering validation across calculators.
-- Extend Design Studies to more calculators.
 - Develop explanatory, interactive engineering diagrams.
 - Improve comparison, documentation, and reporting workflows.
 
@@ -64,7 +63,7 @@ For watch mode, run `npm run test:watch`. There is no build command. See [`docs/
 ```text
 index.html, about.html, references.html, methodology.html  Static site pages
 calculators/                                               Calculator pages
-workflows/                                                 Fluid System and Shaft & Bearing workspaces
+workflows/                                                 Engineering Workflows hub and workspaces
 css/style.css                                              Shared site and calculator styles
 css/studies.css, css/study-chart.css, css/report.css       Study, chart, and report styles
 css/electrical.css                                         Electrical calculator layouts

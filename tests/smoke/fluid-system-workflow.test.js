@@ -41,8 +41,8 @@ it('exposes the workflow in the catalogue without adding it as a calculator', ()
     const fixture = open('index.html');
     try {
         const { document, window } = fixture;
-        expect(document.querySelector('.workflows-nav-link').getAttribute('href')).toBe(workflow);
-        expect(document.querySelector('.home-workflow a').getAttribute('href')).toBe(workflow);
+        expect(document.querySelector('.workflows-nav-link').getAttribute('href')).toBe('workflows/index.html');
+        expect(document.querySelector(`#featuredWorkflows a[href="${workflow}"]`)).toBeTruthy();
         const calculators = window.eval('calculators');
         expect(calculators.filter(({ status }) => status !== 'coming-soon')).toHaveLength(36);
         expect(calculators.some(({ id }) => id === 'fluid-system')).toBe(false);

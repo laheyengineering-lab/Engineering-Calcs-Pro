@@ -1,0 +1,126 @@
+(function (root) {
+    "use strict";
+
+    function drawFluidPreview(document) {
+        const diagram = root.FormulaFoundryDiagram.scene(document, {
+            size: [420, 147],
+            title: "Series pipe loop",
+            label: "Illustrative closed-loop piping schematic",
+            description: "A pump circulates liquid through two pipe segments in series. Dashed arrows show the direction of flow.",
+            className: "workflow-card-preview"
+        });
+        diagram.polyline([[42, 57], [378, 57], [378, 119], [42, 119], [42, 57]]);
+        diagram.circle(100, 57, 19, "ff-accent-body");
+        diagram.polygon([[93, 48], [93, 66], [109, 57]], "ff-pivot");
+        diagram.text(100, 98, "Pump", { anchor: "middle" });
+
+        diagram.rect(159, 50, 78, 14);
+        diagram.text(198, 41, "Segment 1", { anchor: "middle" });
+        diagram.rect(270, 50, 78, 14);
+        diagram.text(309, 41, "Segment 2", { anchor: "middle" });
+        diagram.line(326, 46, 326, 68, "ff-outline-thin");
+        diagram.line(332, 46, 332, 68, "ff-outline-thin");
+        diagram.arrow(251, 86, 313, 86, { kind: "flow", label: "Flow", labelX: 282, labelY: 108 });
+        return diagram.svg;
+    }
+
+    function drawShaftPreview(document) {
+        const diagram = root.FormulaFoundryDiagram.scene(document, {
+            size: [420, 147],
+            title: "Shaft on two bearings",
+            label: "Illustrative shaft and bearing schematic",
+            description: "Two radial bearings support a uniform shaft. A transverse force acts between them.",
+            className: "workflow-card-preview"
+        });
+        diagram.rect(73, 72, 274, 20);
+        for (const [x, label] of [[73, "Bearing A"], [347, "Bearing B"]]) {
+            diagram.rect(x - 14, 64, 28, 36, "ff-body-muted");
+            diagram.groundHatch(x - 21, x + 21, 101);
+            diagram.text(x, 129, label, { anchor: "middle" });
+        }
+        diagram.centerline(45, 82, 375, 82);
+        diagram.arrow(210, 36, 210, 72, { kind: "force", label: "Transverse force", labelY: 26 });
+        diagram.text(210, 116, "Uniform shaft", { anchor: "middle" });
+        return diagram.svg;
+    }
+
+    const previews = {
+        "fluid-system": drawFluidPreview,
+        "shaft-bearing": drawShaftPreview
+    };
+
+    function render(container, workflows, { rootPath = "", expanded = false } = {}) {
+        const document = container.ownerDocument;
+        const cards = workflows.map((workflow) => {
+            const card = document.createElement("article");
+            card.className = expanded ? "workflow-card" : "workflow-card workflow-card--compact";
+            card.dataset.workflowId = workflow.id;
+
+            const discipline = document.createElement("p");
+            discipline.className = "workflow-discipline";
+            discipline.textContent = workflow.discipline;
+            const heading = document.createElement(expanded ? "h2" : "h3");
+            const workspaceLink = document.createElement("a");
+            workspaceLink.href = rootPath + workflow.path;
+            if (expanded) {
+                heading.textContent = workflow.name;
+                workspaceLink.textContent = "Open workspace";
+                workspaceLink.setAttribute("aria-label", "Open workspace for " + workflow.name);
+                workspaceLink.className = "workflow-open-link";
+            } else {
+                workspaceLink.textContent = workflow.name;
+                heading.append(workspaceLink);
+            }
+            const description = document.createElement("p");
+            description.className = "workflow-description";
+            description.textContent = workflow.description;
+            const summary = document.createElement("div");
+            summary.className = "workflow-card-summary";
+            summary.append(discipline, heading, description);
+            card.append(summary);
+
+            const preview = previews[workflow.id];
+            if (preview) card.append(preview(document));
+            if (expanded) {
+                card.append(workspaceLink);
+                appendDetails(document, card, workflow, rootPath);
+            }
+            return card;
+        });
+        container.classList.add("workflow-card-grid");
+        container.replaceChildren(...cards);
+    }
+
+    function appendDetails(document, card, workflow, rootPath) {
+        const capabilitiesHeading = document.createElement("h3");
+        capabilitiesHeading.textContent = "Supported analysis";
+        const capabilities = document.createElement("ul");
+        for (const capability of workflow.capabilities) {
+            const item = document.createElement("li");
+            item.textContent = capability;
+            capabilities.append(item);
+        }
+        const scopeHeading = document.createElement("h3");
+        scopeHeading.textContent = "Model limits";
+        const scope = document.createElement("p");
+        scope.textContent = workflow.limits;
+        const relatedHeading = document.createElement("h3");
+        relatedHeading.textContent = "Related calculators";
+        const related = document.createElement("ul");
+        related.className = "workflow-related-calculators";
+        for (const calculatorId of workflow.relatedCalculators) {
+            const calculator = calculators.find(({ id }) => id === calculatorId);
+            const item = document.createElement("li");
+            const link = document.createElement("a");
+            link.href = rootPath + calculator.path;
+            link.textContent = calculator.name;
+            item.append(link);
+            related.append(item);
+        }
+        card.append(capabilitiesHeading, capabilities, scopeHeading, scope, relatedHeading, related);
+    }
+
+    root.FormulaFoundryWorkflowCards = { render };
+    const hub = root.document.getElementById("workflowCards");
+    if (hub) render(hub, root.FormulaFoundryWorkflows.WORKFLOWS, { rootPath: "../", expanded: true });
+})(window);

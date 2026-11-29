@@ -104,9 +104,9 @@ try {
     await resize(1440);
 
     await open('index.html');
-    await click('.site-nav .workflows-nav-link');
-    await waitFor(() => evaluate('location.pathname.includes("/workflows/")'), 'Workflows navigation did not open.');
-    await click('a[href$="shaft-bearing.html"]');
+    await click('.site-nav a[href="workflows/index.html"]');
+    await ready('workflows/index.html');
+    await click('#workflowCards a[href$="shaft-bearing.html"]');
     await ready(workflowPage);
 
     await click('#loadExample');
