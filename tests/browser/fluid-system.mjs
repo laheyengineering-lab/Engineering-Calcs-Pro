@@ -103,7 +103,9 @@ try {
     await resize(1440);
 
     await open('index.html');
-    await click('.home-workflow a');
+    await click('.site-nav a[href="workflows/index.html"]');
+    await ready('workflows/index.html');
+    await click('#workflowCards a[href$="fluid-system.html"]');
     await ready('workflows/fluid-system.html');
     await enter({
         '#projectTitle': 'Wash-water transfer', '#projectDescription': 'Send wash water to an elevated reservoir.',
@@ -276,7 +278,7 @@ async function open(page) {
 
 async function ready(page) {
     await waitFor(() => evaluate('location.href === ' + JSON.stringify(origin + '/' + page) + ' && document.readyState === "complete"'), page + ' did not load.');
-    if (page !== 'index.html') {
+    if (page !== 'index.html' && page !== 'workflows/index.html') {
         await waitFor(() => evaluate('Boolean(document.querySelector(".katex")) || document.title.startsWith("Project Report")'), 'KaTeX did not render.');
         await evaluate('document.fonts.ready.then(() => true)');
     }

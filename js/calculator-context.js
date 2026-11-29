@@ -113,6 +113,20 @@
         return match ? match[1] : '';
     }
 
+    function addWorkflowLinks(header, slug) {
+        const workflows = window.FormulaFoundryWorkflows?.getRelatedWorkflows(slug) || [];
+        workflows.forEach((workflow) => {
+            const link = document.createElement('a');
+            link.href = '../' + workflow.path;
+            link.textContent = workflow.name;
+
+            const note = document.createElement('p');
+            note.className = 'related-workflow';
+            note.append('Analyze the connected system in ', link, '.');
+            header.appendChild(note);
+        });
+    }
+
     function buildRegistryContent(context, summary) {
         const eqWrap = document.createElement('div');
         eqWrap.className = 'context-equation';
@@ -203,6 +217,7 @@
         context.setAttribute('aria-label', 'Calculation context');
 
         const slug = currentSlug();
+        addWorkflowLinks(header, slug);
         const electrical = typeof electricalModels === "undefined" ? null : electricalModels[slug];
         const model = electrical || (typeof expansionModels === "undefined" ? null : expansionModels[slug]);
         const summary = model ? {

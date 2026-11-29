@@ -20,17 +20,25 @@
         <a class="brand" href="../index.html" aria-label="Formula Foundry home">
             <img class="brand-logo" src="../assets/brand/logos/formula-foundry-logo-horizontal-reversed.svg" alt="Formula Foundry" width="274" height="34">
         </a>
-        <nav class="site-nav" aria-label="Primary">
-            <a href="../index.html#catalog">Calculators</a>
-            <a class="workflows-nav-link" href="fluid-system.html">Workflows</a>
-            <a href="../methodology.html">Methodology</a>
-        </nav>
+        <div class="site-navigation">
+            <nav class="site-nav" aria-label="Primary">
+                <a href="../index.html#catalog">Calculators</a>
+                <a class="studies-nav-link" href="../design-studies.html">Design Studies</a>
+                <a class="workflows-nav-link" href="index.html" aria-current="true">Engineering Workflows</a>
+                <a class="report-nav-link" href="../report.html">Project Reports <span class="report-count" hidden aria-hidden="true"></span></a>
+            </nav>
+            <nav class="site-nav site-nav-secondary" aria-label="Resources">
+                <a href="../references.html">References</a>
+                <a href="../methodology.html">Methodology</a>
+                <a href="../about.html">About</a>
+            </nav>
+        </div>
     </div>
 </header>
 
 <main class="container fluid-workspace shaft-workspace" id="main">
     <header class="calculator-header fluid-intro">
-        <p class="fluid-eyebrow">Engineering Workflows</p>
+        <p class="fluid-eyebrow"><a href="index.html">Engineering Workflows</a></p>
         <h1>Shaft &amp; Bearing System Designer</h1>
         <p>Trace applied loads to bearing reactions, nominal shaft stress, deflection and basic bearing rating life. Compare changes to a uniform circular shaft supported at two bearings.</p>
     </header>
@@ -379,7 +387,6 @@
 </main>
 <footer class="site-footer">
     <nav class="footer-links" aria-label="Related engineering tools">
-        <a href="fluid-system.html">Fluid System Designer</a>
         <a href="../calculators/shaft-torsion.html">Shaft Torsion</a>
         <a href="../calculators/beam-deflection.html">Beam Deflection</a>
         <a href="../calculators/bearing-life.html">Bearing Life</a>

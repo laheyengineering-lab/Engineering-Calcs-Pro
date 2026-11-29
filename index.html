@@ -5,19 +5,21 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Practical engineering calculators and design tools for mechanical engineers, designers, machinists, and students.">
+    <meta name="description" content="Solve engineering calculations, compare design scenarios, analyze complete systems, and document results with Formula Foundry.">
 
     <title>Formula Foundry | Where Calculations Become Engineering</title>
 
     <meta property="og:site_name" content="Formula Foundry">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Formula Foundry | Where Calculations Become Engineering">
-    <meta property="og:description" content="Practical engineering calculators and design tools for mechanical engineers, designers, machinists, and students.">
-    <meta property="og:image" content="/assets/brand/logos/formula-foundry-logo-horizontal.png">
+    <meta property="og:description" content="Solve engineering calculations, compare design scenarios, analyze complete systems, and document results with Formula Foundry.">
+    <meta property="og:image" content="assets/brand/logos/formula-foundry-logo-horizontal.png">
     <meta name="twitter:card" content="summary">
     <meta name="theme-color" content="#26282B">
 
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/workflow-cards.css">
+    <link rel="stylesheet" href="css/homepage.css">
 
     <link rel="icon" type="image/svg+xml" href="assets/brand/icons/formula-foundry-icon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="assets/brand/icons/formula-foundry-favicon-64.png">
@@ -34,13 +36,19 @@
         <a class="brand" href="index.html" aria-label="Formula Foundry home">
             <img class="brand-logo" src="assets/brand/logos/formula-foundry-logo-horizontal-reversed.svg" alt="Formula Foundry" width="274" height="34">
         </a>
-        <nav class="site-nav" aria-label="Primary">
-            <a href="#catalog">Calculators</a>
-            <a class="workflows-nav-link" href="workflows/fluid-system.html">Workflows</a>
-            <a href="about.html">About</a>
-            <a href="references.html">References</a>
-            <a href="methodology.html">Methodology</a>
-        </nav>
+        <div class="site-navigation">
+            <nav class="site-nav" aria-label="Primary">
+                <a href="#catalog" aria-current="location">Calculators</a>
+                <a class="studies-nav-link" href="design-studies.html">Design Studies</a>
+                <a class="workflows-nav-link" href="workflows/index.html">Engineering Workflows</a>
+                <a class="report-nav-link" href="report.html">Project Reports <span class="report-count" aria-hidden="true" hidden></span></a>
+            </nav>
+            <nav class="site-nav site-nav-secondary" aria-label="Resources">
+                <a href="references.html">References</a>
+                <a href="methodology.html">Methodology</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
     </div>
 </div>
 
@@ -48,36 +56,58 @@
 
     <section class="hero" aria-labelledby="hero-title">
         <div class="hero-inner">
-            <h1 id="hero-title">Practical engineering calculators, ready when you are.</h1>
-            <p>
-                Clear, accessible calculators for mechanical engineers, designers,
-                machinists, and students.
-            </p>
-
-            <form class="search-box" role="search" onsubmit="return false">
-                <label for="searchInput">Search calculators</label>
-                <input
-                    type="search"
-                    id="searchInput"
-                    placeholder="Search by name or keyword, e.g. torque, beam, bolt"
-                    autocomplete="off"
-                >
-                <label for="categoryFilter">Category</label>
-                <select id="categoryFilter" class="output-select">
-                    <option value="">All categories</option>
-                </select>
-            </form>
-            <p class="search-status" id="searchStatus" role="status" aria-live="polite"></p>
+            <h1 id="hero-title">Engineering calculations and design tools</h1>
+            <p>Analyze components and systems across engineering disciplines.</p>
         </div>
     </section>
 
-    <div class="container" id="catalog">
-        <p class="home-workflow"><a href="workflows/fluid-system.html">Fluid System Designer</a>
-            <span>Analyze series piping and pump duty in one workflow.</span></p>
-        <p class="home-workflow"><a href="workflows/shaft-bearing.html">Shaft &amp; Bearing System Designer</a>
-            <span>Analyze shaft loads, bearing reactions, stress, deflection and basic bearing rating life.</span></p>
-        <div class="card-container"></div>
-        <p class="empty-state" id="emptyState" hidden></p>
+    <div class="container">
+        <section class="home-catalog" id="catalog" aria-labelledby="catalog-title" tabindex="-1">
+            <h2 id="catalog-title">Calculator catalog</h2>
+            <form class="search-box home-search" role="search" onsubmit="return false">
+                <div>
+                    <label for="searchInput">Search calculators and workflows</label>
+                    <input type="search" id="searchInput" placeholder="Try torque, pump, or beam" autocomplete="off">
+                </div>
+                <div>
+                    <label for="categoryFilter">Calculator category</label>
+                    <select id="categoryFilter">
+                        <option value="">All categories</option>
+                    </select>
+                </div>
+            </form>
+            <p class="search-status" id="searchStatus" role="status"></p>
+        </section>
+
+        <ul class="home-pillars" id="platformFeatures" aria-label="Platform features">
+            <li><a href="#catalog">Calculators</a><p>Solve one engineering relationship.</p></li>
+            <li><a href="design-studies.html">Design Studies</a><p>Compare scenarios and sweep calculator inputs.</p></li>
+            <li><a href="workflows/index.html">Engineering Workflows</a><p>Connect calculations to analyze a system.</p></li>
+            <li><a href="report.html">Project Reports</a><p>Assemble and document results.</p></li>
+        </ul>
+
+        <div class="home-results">
+            <section class="home-workflows" id="featuredWorkflows" aria-labelledby="featured-workflows-title" hidden>
+                <div class="home-workflows-heading">
+                    <h2 id="featured-workflows-title">Engineering Workflows</h2>
+                    <a href="workflows/index.html" aria-label="View all engineering workflows">View all</a>
+                </div>
+                <div class="workflow-card-grid" id="featuredWorkflowCards"></div>
+            </section>
+
+            <div class="home-catalog-results">
+                <div class="card-container"></div>
+                <p class="empty-state" id="emptyState" hidden></p>
+            </div>
+        </div>
+
+        <section class="home-workflows" id="workflowResults" aria-labelledby="workflow-results-title" hidden>
+            <div class="home-workflows-heading">
+                <h2 id="workflow-results-title">Matching Engineering Workflows</h2>
+                <a href="workflows/index.html">All workflows</a>
+            </div>
+            <div class="workflow-card-grid" id="workflowResultCards"></div>
+        </section>
     </div>
 
 </main>
@@ -92,6 +122,9 @@
 </footer>
 
 <script src="js/calculator-data.js"></script>
+<script src="js/workflow-data.js"></script>
+<script src="js/engineering-diagram.js"></script>
+<script src="js/workflow-cards.js"></script>
 <script src="js/homepage.js"></script>
 
 <script src="js/report-builder.js"></script>

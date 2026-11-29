@@ -48,7 +48,7 @@ describe('page smoke tests', () => {
         expect(document.querySelector('h1')).toBeTruthy();
         expect(document.title).toContain('Formula Foundry');
         ['about.html', 'references.html', 'methodology.html'].forEach((href) => {
-            expect(document.querySelector(`.site-nav a[href="${href}"]`)).toBeTruthy();
+            expect(document.querySelector(`.site-nav-secondary a[href="${href}"]`)).toBeTruthy();
             expect(document.querySelector(`.site-footer a[href="${href}"]`)).toBeTruthy();
         });
     });
