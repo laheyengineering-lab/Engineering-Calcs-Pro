@@ -25,9 +25,10 @@
     <link rel="icon" type="image/png" sizes="64x64" href="assets/brand/icons/formula-foundry-favicon-64.png">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/brand/icons/formula-foundry-favicon-180.png">
 
+    <link rel="stylesheet" href="css/studio.css">
 </head>
 
-<body class="home">
+<body class="studio home">
 
 <a class="skip-link" href="#catalog">Skip to calculators</a>
 
@@ -51,6 +52,9 @@
         </div>
     </div>
 </div>
+<script src="js/calculator-data.js"></script>
+<script src="js/workflow-data.js"></script>
+<script src="js/studio-shell.js"></script>
 
 <main>
 
@@ -87,6 +91,11 @@
         </ul>
 
         <div class="home-results">
+            <div class="home-catalog-results">
+                <div class="card-container"></div>
+                <p class="empty-state" id="emptyState" hidden></p>
+            </div>
+
             <section class="home-workflows" id="featuredWorkflows" aria-labelledby="featured-workflows-title" hidden>
                 <div class="home-workflows-heading">
                     <h2 id="featured-workflows-title">Engineering Workflows</h2>
@@ -94,11 +103,6 @@
                 </div>
                 <div class="workflow-card-grid" id="featuredWorkflowCards"></div>
             </section>
-
-            <div class="home-catalog-results">
-                <div class="card-container"></div>
-                <p class="empty-state" id="emptyState" hidden></p>
-            </div>
         </div>
 
         <section class="home-workflows" id="workflowResults" aria-labelledby="workflow-results-title" hidden>
@@ -121,8 +125,6 @@
     <p>&copy; Formula Foundry. Results are for general reference; verify critical designs independently.</p>
 </footer>
 
-<script src="js/calculator-data.js"></script>
-<script src="js/workflow-data.js"></script>
 <script src="js/engineering-diagram.js"></script>
 <script src="js/workflow-cards.js"></script>
 <script src="js/homepage.js"></script>

@@ -269,6 +269,12 @@ try {
         })()`);
         await waitFor(() => evaluate(`document.getElementById('reportStatus').textContent.includes('imported and saved')`),
             'The report page failed to import the schema-v1 baseline file.');
+        const saved = await evaluate('localStorage.getItem("formulaFoundry.projectReport")');
+        await evaluate(`document.getElementById('studio-toggle').click();
+            document.getElementById('studio-search').click();
+            document.querySelector('#studio-palette button').click()`);
+        assert.equal(await evaluate('localStorage.getItem("formulaFoundry.projectReport")'), saved,
+            'Using navigation and global search must preserve the imported report snapshot byte-for-byte.');
         const loaded = await evaluate('FormulaFoundryReport.store.load().entries');
         assert.deepEqual(loaded.map(engineeringValues), after.entries.map(engineeringValues), 'Legacy reports preserve engineering results');
         assert.equal(await figures(), count,

@@ -487,3 +487,5 @@ Calculator and shared-site styling primarily lives in `css/style.css`; the Desig
 - [ ] Mobile layout works
 - [ ] Only shared CSS tokens/components used; no new hard-coded colors
 - [ ] Browser console is clean
+
+For new workspaces or migration of existing pages, follow the [Studio shell and component conventions](studio.md).

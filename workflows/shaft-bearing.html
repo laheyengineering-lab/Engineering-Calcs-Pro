@@ -12,8 +12,9 @@
     <link rel="stylesheet" href="../css/shaft-bearing.css">
     <link rel="stylesheet" href="../css/shaft-bearing-graphics.css">
     <link rel="icon" type="image/svg+xml" href="../assets/brand/icons/formula-foundry-icon.svg">
+    <link rel="stylesheet" href="../css/studio.css">
 </head>
-<body>
+<body class="studio">
 <a class="skip-link" href="#main">Skip to Shaft &amp; Bearing System Designer</a>
 <header class="site-header">
     <div class="site-header-inner">
@@ -35,6 +36,9 @@
         </div>
     </div>
 </header>
+<script src="../js/calculator-data.js"></script>
+<script src="../js/workflow-data.js"></script>
+<script src="../js/studio-shell.js"></script>
 
 <main class="container fluid-workspace shaft-workspace" id="main">
     <header class="calculator-header fluid-intro">
@@ -42,20 +46,52 @@
         <h1>Shaft &amp; Bearing System Designer</h1>
         <p>Trace applied loads to bearing reactions, nominal shaft stress, deflection and basic bearing rating life. Compare changes to a uniform circular shaft supported at two bearings.</p>
     </header>
+    <div class="studio-actions" aria-label="Project actions">
+        <button type="submit" form="analysisForm">Calculate shaft system</button>
+        <button id="saveProject" data-workspace-action="save" type="button" class="secondary-button">Save locally</button>
+        <a href="#report">Report &amp; export</a>
+    </div>
+    <p id="saveStatus" class="fluid-status" role="status"></p>
     <nav class="fluid-jump" aria-label="Workspace sections">
-        <a href="#project">Project</a>
         <a href="#shaft">Shaft</a>
+        <a href="#project">Project</a>
+        <a href="#material">Material</a>
         <a href="#loads">Loads &amp; torque</a>
         <a href="#bearings">Bearings</a>
         <a href="#results">Results</a>
         <a href="#comparison">Comparison</a>
-        <a href="#report">Report &amp; export</a>
         <a href="#worked-example">Worked example</a>
     </nav>
     <noscript><p class="error">Enable JavaScript to edit and calculate a shaft system.</p></noscript>
     <p id="projectLoadStatus" class="fluid-status" role="status"></p>
 
     <form id="analysisForm" novalidate>
+        <div class="studio-model">
+            <section class="content-card studio-viewport">
+                <h2>Assembly viewport</h2>
+                <figure class="ff-figure shaft-assembly-figure">
+                    <div class="ff-diagram-host" id="shaftDiagram" tabindex="0" role="region" aria-label="Shaft assembly schematic"></div>
+                    <figcaption id="shaftCaption">Shaft assembly schematic. Select a load station to edit its numeric inputs.</figcaption>
+                </figure>
+            </section>
+            <section class="content-card fluid-section studio-inspector" id="shaft">
+                <h2>Shaft properties</h2>
+                <div class="fluid-fields">
+                    <div><label for="configSelect">Configuration</label><select id="configSelect"></select></div>
+                    <div><label for="configName">Configuration name</label><input id="configName" maxlength="70"></div>
+                    <fieldset class="studio-choice"><legend>Circular cross-section</legend>
+                        <label><input type="radio" name="section" data-input="section" value="solid"><span aria-hidden="true">●</span> Solid</label>
+                        <label><input type="radio" name="section" data-input="section" value="hollow"><span aria-hidden="true">◎</span> Hollow</label>
+                    </fieldset>
+                    <div><label for="span">Bearing span (<span data-unit-label="length"></span>)</label><div class="studio-quantity" data-unit-control="length"><input id="span" data-input="span" data-quantity="length" type="number" min="0" step="any" required></div></div>
+                    <div><label for="outerDiameter">Outside diameter (<span data-unit-label="diameter"></span>)</label><div class="studio-quantity" data-unit-control="diameter"><input id="outerDiameter" data-input="outerDiameter" data-quantity="diameter" type="number" min="0" step="any" required></div></div>
+                    <div id="insideDiameterField" hidden><label for="innerDiameter">Inside diameter (<span data-unit-label="diameter"></span>)</label><input id="innerDiameter" data-input="innerDiameter" data-quantity="diameter" type="number" min="0" step="any"></div>
+                    <div><label for="speed">Shaft speed (<span data-unit-label="speed"></span>)</label><div class="studio-quantity" data-unit-control="speed"><input id="speed" data-input="speed" data-quantity="speed" type="number" min="0" step="any" required></div></div>
+                </div>
+            </section>
+
+        </div>
+
         <section class="content-card fluid-section" id="project">
             <div class="fluid-section-heading">
                 <h2>Project definition</h2>
@@ -65,8 +101,6 @@
                 <div><label for="projectTitle">Project title</label><input id="projectTitle" data-meta="title" maxlength="100"></div>
                 <div><label for="projectDescription">Application description</label><textarea id="projectDescription" data-meta="description" rows="2" maxlength="400"></textarea></div>
                 <div><label for="projectNotes">Operating notes</label><textarea id="projectNotes" data-meta="notes" rows="2" maxlength="800"></textarea></div>
-                <div><label for="configSelect">Configuration in editor</label><select id="configSelect"></select></div>
-                <div><label for="configName">Configuration name</label><input id="configName" maxlength="70"></div>
             </div>
             <details class="fluid-disclosure">
                 <summary>Input units</summary>
@@ -74,14 +108,9 @@
             </details>
         </section>
 
-        <section class="content-card fluid-section" id="shaft">
-            <h2>Shaft geometry &amp; material</h2>
+        <section class="content-card fluid-section" id="material">
+            <h2>Material properties</h2>
             <div class="fluid-fields">
-                <div><label for="span">Bearing span (<span data-unit-label="length"></span>)</label><input id="span" data-input="span" data-quantity="length" type="number" min="0" step="any" required></div>
-                <div><label for="section">Circular cross-section</label><select id="section" data-input="section"><option value="solid">Solid</option><option value="hollow">Hollow</option></select></div>
-                <div><label for="outerDiameter">Outside diameter (<span data-unit-label="diameter"></span>)</label><input id="outerDiameter" data-input="outerDiameter" data-quantity="diameter" type="number" min="0" step="any" required></div>
-                <div id="insideDiameterField" hidden><label for="innerDiameter">Inside diameter (<span data-unit-label="diameter"></span>)</label><input id="innerDiameter" data-input="innerDiameter" data-quantity="diameter" type="number" min="0" step="any"></div>
-                <div><label for="speed">Shaft speed (<span data-unit-label="speed"></span>)</label><input id="speed" data-input="speed" data-quantity="speed" type="number" min="0" step="any" required></div>
                 <div><label for="materialId">Material condition</label><select id="materialId"></select></div>
                 <div class="fluid-span-all shaft-material-basis" id="materialBasis"></div>
                 <div>
@@ -179,10 +208,7 @@
             <summary>Result units</summary>
             <div class="fluid-fields shaft-unit-fields" id="outputUnits"></div>
         </details>
-        <figure class="ff-figure shaft-assembly-figure">
-            <div class="ff-diagram-host" id="shaftDiagram" tabindex="0" role="region" aria-label="Shaft assembly schematic"></div>
-            <figcaption id="shaftCaption">Shaft assembly schematic. Select a load station to edit its numeric inputs.</figcaption>
-        </figure>
+
         <div id="resultSummary" hidden>
             <dl id="resultHighlights" class="fluid-highlights"></dl>
             <ul id="resultWarnings" class="warning" hidden></ul>
@@ -209,7 +235,7 @@
         <div class="fluid-actions">
             <button id="duplicateConfig" type="button">Duplicate configuration</button>
             <button id="setBaseline" type="button" class="secondary-button">Set active as baseline</button>
-            <button id="removeConfig" type="button" class="secondary-button">Delete active alternative</button>
+            <button id="removeConfig" type="button" class="danger-button">Delete active alternative</button>
             <a href="#configSelect" class="fluid-action-link">Choose configuration to edit</a>
         </div>
         <p id="configurationStatus" class="fluid-status" role="status"></p>
@@ -249,12 +275,10 @@
         <h3>Workflow project</h3>
         <p class="fluid-help">Save one project on this browser or use workflow JSON to move configurations between browsers. Saved calculations are recomputed from their inputs on reload.</p>
         <div class="fluid-actions">
-            <button id="saveProject" type="button">Save locally</button>
             <button id="reloadProject" type="button" class="secondary-button">Reload saved project</button>
-            <button id="exportProject" type="button" class="secondary-button">Export workflow JSON</button>
+            <button id="exportProject" data-workspace-action="export" type="button" class="secondary-button">Export workflow JSON</button>
         </div>
         <div class="shaft-import"><label for="importProject">Import workflow JSON</label><input id="importProject" type="file" accept=".json,application/json"></div>
-        <p id="saveStatus" class="fluid-status" role="status"></p>
     </section>
 
     <section class="content-card" id="worked-example" aria-labelledby="workedHeading">

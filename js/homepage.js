@@ -25,6 +25,18 @@ for (const category of CATEGORIES) {
 
 // Debounce timer for search
 let searchDebounceTimer;
+const mobileCatalog = window.matchMedia?.("(max-width: 680px)");
+const expandedCategories = new Set();
+function placePlatformFeatures() {
+    const catalog = document.querySelector(".home-results");
+    if (mobileCatalog?.matches) catalog.after(platformFeatures);
+    else catalog.before(platformFeatures);
+}
+placePlatformFeatures();
+mobileCatalog?.addEventListener("change", () => {
+    placePlatformFeatures();
+    buildHomepage(searchInput.value);
+});
 
 function calculatorMatches(calc, query) {
     if (!query) return true;
@@ -63,6 +75,29 @@ function buildHomepage(searchText = "") {
 
         const grid = document.createElement("div");
         grid.className = "calculator-grid";
+
+        if (mobileCatalog?.matches) {
+            const button = document.createElement("button");
+            button.type = "button";
+            const count = categoryCalcs.filter(calc => calc.status !== "coming-soon").length;
+            const countLabel = document.createElement("span");
+            countLabel.textContent = count + " active";
+            button.append(category, countLabel);
+            categoryHeading.replaceChildren(button);
+            grid.id = "category-" + CATEGORIES.indexOf(category);
+            button.setAttribute("aria-controls", grid.id);
+            function setExpanded(expanded) {
+                grid.hidden = !expanded;
+                button.setAttribute("aria-expanded", String(expanded));
+            }
+            setExpanded(Boolean(query || selectedCategory || expandedCategories.has(category)));
+            button.addEventListener("click", () => {
+                const expand = grid.hidden;
+                if (expand) expandedCategories.add(category);
+                else expandedCategories.delete(category);
+                setExpanded(expand);
+            });
+        }
 
         // Batch append with fragment for better performance
         const fragment = document.createDocumentFragment();

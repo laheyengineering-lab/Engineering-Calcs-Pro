@@ -229,6 +229,12 @@ const navigationPages = [
 describe('static platform navigation', () => {
     it.each(navigationPages)('%s links to all pillars and resources from the site subdirectory', (page, activeRoute, activeState) => {
         const document = readPage(page);
+        for (const asset of ['css/studio.css', 'js/calculator-data.js', 'js/workflow-data.js', 'js/studio-shell.js']) {
+            const attribute = asset.endsWith('.css') ? 'href' : 'src';
+            const includes = document.querySelectorAll(`[${attribute}$="${asset}"]`);
+            expect(includes).toHaveLength(1);
+            expect(new URL(includes[0].getAttribute(attribute), new URL(page, site)).href).toBe(new URL(asset, site).href);
+        }
         const primary = document.querySelector('.site-nav[aria-label="Primary"]');
         const resources = document.querySelector('.site-nav-secondary[aria-label="Resources"]');
         const linksFor = (nav) => [...nav.querySelectorAll('a[href]')];
