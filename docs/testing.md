@@ -115,3 +115,7 @@ Prefer known analytical solutions and deterministic examples over UI-only checks
 The electrical solver tests use independent hand-calculated results, conservation checks, engineering-prefix conversions, and explicit cases with undefined ideal-circuit quantities. The smoke tests exercise the actual forms and registry, including dynamic component editing, schematic labels, Design Study scenarios and sweeps, and Project Report JSON portability. [Electrical worked cases](electrical-calculators.md)
 
 For a Chromium review, start a local HTTP server. Check the Electrical Engineering search and filter, switch Circuit Studio between series and parallel, add a resistor by keyboard, and confirm that the branch results and SVG update. At mobile width, make sure controls and labels remain legible and that any scrolling is confined to the figure or table. Change the selected time and frequency in the response calculators and check that the marker follows. Save a result, export the report, and re-import the JSON to verify the saved schematic.
+
+## Beam Design Studio
+
+The core suite checks beam equilibrium, station jumps, curvature integration, independently located extrema, fiber stresses, material provenance, SI and US units, project history and report portability. The Chromium review builds a beam through actual pointer and keyboard input, compares alternatives, reimports both file formats, prints an A4 report and exercises touch cancellation. [Verification procedure and acceptance captures](beam-studio.md#browser-acceptance)
