@@ -7,7 +7,7 @@ Every platform page uses the Studio shell, including the 36 standalone calculato
 | Area | Owner | Integration rule |
 | --- | --- | --- |
 | Platform tokens | `css/style.css` | Reuse the graphite/copper palette, type scale, spacing, control height, radii, shadows, transitions and focus outline. |
-| Studio controls and layout | `css/studio.css` | Load after page CSS on platform pages. Toolbar height, sidebar width, neutral canvas, separators, selection color and toolbar layer are scoped here. |
+| Studio controls and layout | `css/studio.css` | Load after page CSS on platform pages. Toolbar height, sidebar width, warm canvas, separators, selection color and toolbar layer are scoped here. |
 | Navigation | Static platform header on each page, `assets/studio-icons.svg`, `js/studio-shell.js` | Keep the ordinary brand, primary and resource links, and mark the current route. Load both registries and the shared shell immediately after the fallback header. The script moves these links into the sidebar and creates the toolbar and dialogs once. The document title and current route supply the breadcrumb. |
 | Discovery | Calculator and workflow registries | Load both registry scripts before user interaction. The palette reads them on demand. New active entries appear automatically. The homepage retains its independent category filter and search. |
 | Engineering workspace | Workflow HTML and its page controller | Bind numeric inputs, native selects and radios to the active configuration. Render unit labels and property provenance from that configuration. |
@@ -17,7 +17,7 @@ The #42 SVG renderers, #43 verified examples, #44 and #45 project models, and #4
 
 ## Interaction conventions
 
-- The 52 px toolbar stays in document flow and sticks while scrolling. Its offset is reserved for anchors and focused controls. Keep skip navigation above the toolbar.
+- The 64 px toolbar stays in document flow and sticks while scrolling. Its offset is reserved for anchors and focused controls. Keep skip navigation above the toolbar.
 - Above 800 px, the toolbar toggle collapses pinned navigation to a rail. Opening the rail temporarily overlays the workspace. An outside click or Escape dismisses it. Pin navigation reserves a column until explicitly collapsed. Each rail link retains an accessible name and a title. At 800 px and below, the same links move into a native modal drawer. Close, Escape and a tap on the backdrop dismiss the drawer and restore focus. Native modality keeps background controls out of the focus sequence.
 - Without enhancement, the links stay in normal document flow. The shell stores only `expanded` or `collapsed` at `formulaFoundry.studio.sidebar`. Expanded means pinned. A temporary overlay uses the collapsed preference. Unexpected values select the pinned default. A storage failure allows the current session to continue in memory.
 - Find a tool opens with its toolbar button or Ctrl/Cmd+K. Type to filter by name, description, discipline or keyword. Arrow keys select a destination, Enter follows its link, and Escape dismisses the palette. The active option and match count are exposed to assistive technology.

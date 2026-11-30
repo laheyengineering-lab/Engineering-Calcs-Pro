@@ -1,9 +1,12 @@
 .home .hero h1 {
     max-width: none;
+    text-wrap: balance;
+    font-size: clamp(1.8rem, 3.4vw, 2.85rem);
+    line-height: 1.1;
 }
 
 .home .hero-inner {
-    padding-block: var(--space-5);
+    padding-block: clamp(20px, 2.4vw, 34px);
 }
 
 .home .hero p {
@@ -17,7 +20,7 @@
     margin: 0 0 var(--space-5);
     padding: 0;
     list-style: none;
-    background: var(--color-surface);
+    background: var(--color-surface-accent);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-sm);
@@ -168,4 +171,11 @@
     .home .calculator-card { border: 0; border-top: 1px solid var(--color-border); border-radius: 0; padding: 10px 14px; background: transparent; }
     .home .calculator-card h3 { font-size: var(--text-base); }
     .home .calculator-card p { font-size: .86rem; line-height: 1.4; }
+}
+
+.home .category-card { box-shadow: none; }
+.home .category-card h2 button { background: var(--color-surface-muted); }
+.home .category-card h2 button[aria-expanded=true] {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-hover);
 }

@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg">
     <symbol id="toggle" viewBox="0 0 20 20"><path d="M2 3h16v14H2z M8 3v14"/></symbol>
+    <symbol id="more" viewBox="0 0 20 20"><g fill="currentColor" stroke="none"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></g></symbol>
     <symbol id="search" viewBox="0 0 20 20"><path d="M14 14l4 4 M15 9a6 6 0 1 1-12 0 6 6 0 0 1 12 0"/></symbol>
     <symbol id="home" viewBox="0 0 20 20"><path d="M3 10l7-6 7 6v7h-5v-5H8v5H3z"/></symbol>
     <symbol id="calculator" viewBox="0 0 20 20"><path d="M4 2h12v16H4z M7 6h6 M7 10h1m3 0h2m-6 4h1m3 0h2"/></symbol>
