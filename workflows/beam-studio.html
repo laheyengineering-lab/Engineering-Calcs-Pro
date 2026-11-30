@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Construct a prismatic beam, place supports and loads, and inspect reactions, bending, stress and displacement.">
+    <meta name="theme-color" content="#26282B">
+    <title>Beam Design Studio | Formula Foundry</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/study-chart.css">
+    <link rel="icon" type="image/svg+xml" href="../assets/brand/icons/formula-foundry-icon.svg">
+    <link rel="stylesheet" href="../css/studio.css">
+    <link rel="stylesheet" href="../css/beam-studio.css">
+</head>
+<body class="studio">
+<a class="skip-link" href="#main">Skip to Beam Design Studio</a>
+<header class="site-header">
+    <div class="site-header-inner">
+        <a class="brand" href="../index.html" aria-label="Formula Foundry home">
+            <img class="brand-logo" src="../assets/brand/logos/formula-foundry-logo-horizontal-reversed.svg" alt="Formula Foundry" width="274" height="34">
+        </a>
+        <div class="site-navigation">
+            <nav class="site-nav" aria-label="Primary">
+                <a href="../index.html#catalog">Calculators</a>
+                <a class="studies-nav-link" href="../design-studies.html">Design Studies</a>
+                <a class="workflows-nav-link" href="index.html" aria-current="true">Engineering Workflows</a>
+                <a class="report-nav-link" href="../report.html">Project Reports <span class="report-count" hidden aria-hidden="true"></span></a>
+            </nav>
+            <nav class="site-nav site-nav-secondary" aria-label="Resources">
+                <a href="../references.html">References</a>
+                <a href="../methodology.html">Methodology</a>
+                <a href="../about.html">About</a>
+            </nav>
+        </div>
+    </div>
+</header>
+<script src="../js/calculator-data.js"></script>
+<script src="../js/workflow-data.js"></script>
+<script src="../js/studio-shell.js"></script>
+
+<main id="main" class="beam-workspace">
+    <header class="beam-heading">
+        <div>
+            <a href="index.html" class="beam-crumb">Engineering Workflows</a>
+            <h1>Beam Design Studio</h1>
+            <div class="beam-identity"><a href="#project" id="projectLabel">Untitled beam project</a><span id="modelStatus"></span></div>
+        </div>
+        <div class="beam-head-actions">
+            <button type="button" class="beam-secondary beam-example-button" data-example="mixed">Load worked example</button>
+            <label>Display units<select id="units"><option value="si">SI metric</option><option value="us">US customary</option></select></label>
+            <form id="analysisForm"><button id="solve" type="submit"><svg aria-hidden="true"><use href="../assets/beam-tools.svg#solve"></use></svg>Solve model</button></form>
+        </div>
+    </header>
+
+    <nav class="beam-nav" aria-label="Workspace sections">
+        <a href="#model">Model</a><a href="#results">Results</a><a href="#comparison">Alternatives</a><a href="#project">Project</a><a href="#report">Report</a><a href="#worked-examples">Worked examples</a>
+    </nav>
+    <noscript>Enable JavaScript to edit and solve the beam.</noscript>
+    <section id="model" class="beam-workbench" aria-label="Beam model editor">
+        <div id="tools" class="beam-tools" role="group" aria-label="Modeling tools"></div>
+        <div class="beam-model-grid">
+            <div class="beam-canvas-column">
+                <div class="beam-panel-head">
+                    <h2>Beam elevation</h2>
+                    <div class="beam-view-actions">
+                        <button id="panLeft" type="button" aria-label="Pan viewport left" title="Pan left" hidden>‹</button>
+                        <button id="panRight" type="button" aria-label="Pan viewport right" title="Pan right" hidden>›</button>
+                        <button id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+                        <output id="zoomLevel" aria-label="Zoom level">100%</output>
+                        <button id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+                        <button id="fit" type="button" aria-label="Fit model to viewport" title="Fit model to viewport"><svg aria-hidden="true"><use href="../assets/beam-tools.svg#fit"></use></svg></button>
+                    </div>
+                </div>
+                <div id="canvas" tabindex="0" role="region" aria-label="Beam modeling viewport"></div>
+                <div class="beam-prompt"><span id="toolHint"></span><a href="#inspector" id="inspectLink">Properties ↓</a></div>
+                <div class="beam-tree">
+                    <div class="beam-panel-head"><h3>Model objects</h3><span id="objectCount"></span></div>
+                    <div id="objects" role="group" aria-label="Model objects"></div>
+                </div>
+            </div>
+            <aside id="inspector" aria-labelledby="inspectorHeading">
+                <div class="beam-panel-head"><h2 id="inspectorHeading">Properties</h2><span id="selectedId"></span></div>
+                <form id="propertyForm" novalidate></form>
+            </aside>
+        </div>
+        <div class="beam-model-foot"><span id="feedback" role="status" aria-live="polite"></span></div>
+    </section>
+
+    <section id="results" class="beam-section" aria-labelledby="resultsHeading">
+        <div class="beam-section-head"><div><h2 id="resultsHeading">Analysis results</h2><p id="resultStatus" role="status"></p></div>
+        </div>
+        <div id="resultBody" hidden>
+            <dl class="beam-metrics" id="metrics"></dl>
+            <div class="beam-station">
+                <label for="station">Inspect station</label><input id="station" type="range" min="0" max="1" step="any">
+                <label class="beam-inline">x <input type="number" id="stationExact" step="any"><span id="stationUnit"></span></label>
+                <div class="beam-table-wrap" id="stationValues"></div>
+            </div>
+            <div id="plots"></div>
+            <details id="resultDetails"><summary>Reactions, extreme fibers and governing stations</summary><div id="detailTables"></div></details>
+        </div>
+    </section>
+
+    <section id="comparison" class="beam-section">
+        <div class="beam-section-head"><h2>Design alternatives</h2><button type="button" id="duplicate" class="beam-secondary">Duplicate configuration</button></div>
+        <div class="beam-fields beam-config-fields">
+            <label>Active configuration<select id="configSelect"></select></label>
+            <label>Configuration name<input id="configName" maxlength="70" required></label>
+            <div class="beam-buttons"><button type="button" id="baseline" class="beam-secondary">Set baseline</button><button type="button" id="deleteConfig" class="beam-secondary">Delete alternative</button></div>
+        </div>
+        <div id="comparisonTable" class="beam-table-wrap"></div>
+        <details id="study"><summary>Point-load position study</summary>
+            <form id="sweepForm" class="beam-fields"><label>Point load<select id="sweepLoad"></select></label>
+                <label>Start (<span data-position-unit></span>)<input type="number" step="any" id="sweepStart" required></label>
+                <label>End (<span data-position-unit></span>)<input type="number" step="any" id="sweepEnd" required></label>
+                <label>Stations<input id="sweepCount" type="number" min="2" max="30" value="9" required></label>
+                <button id="runSweep" type="submit" class="beam-secondary">Run position study</button>
+            </form><p id="sweepStatus" role="status"></p><div id="sweepOutput"></div>
+        </details>
+    </section>
+
+    <section id="project" class="beam-section">
+        <div class="beam-section-head"><h2>Engineering project</h2></div>
+        <div class="beam-fields beam-project-fields">
+            <label>Project title<input id="projectTitle" maxlength="100" placeholder="Untitled beam project"></label>
+            <label>Application description<textarea id="projectDescription" maxlength="400" rows="2"></textarea></label>
+            <label>Engineering notes<textarea id="projectNotes" maxlength="800" rows="2"></textarea></label>
+        </div>
+        <div class="beam-buttons">
+            <button type="button" id="save" class="beam-secondary" data-workspace-action="save">Save locally</button>
+            <button type="button" id="reload" class="beam-secondary">Reload saved project</button>
+            <button type="button" id="export" class="beam-secondary" data-workspace-action="export">Export workflow JSON</button>
+            <button type="button" id="import" class="beam-secondary">Import workflow JSON</button>
+            <input id="projectFile" type="file" accept=".json,application/json" hidden>
+        </div><p id="saveStatus" role="status"></p>
+    </section>
+    <section id="report" class="beam-section"><div class="beam-section-head"><div><h2>Project Report</h2>
+        <p id="reportStatus" role="status">Solve the active model to capture a report entry.</p></div>
+        <div class="beam-buttons"><button type="button" id="addReport" class="beam-secondary" disabled>Add analysis to report</button><a href="../report.html">Open report ↗</a></div></div>
+    </section>
+    <section id="worked-examples" class="beam-section"><h2>Worked examples</h2>
+        <details id="exampleA"><summary>Simply supported beam with mixed loading</summary>
+            <button type="button" class="beam-secondary" data-example="mixed">Load mixed-load example</button>
+            <h3>Given</h3><p>An 80 × 160 mm rectangular A36 steel beam spans 4 m between a pin and a roller. E = 200 GPa. An 8 kN point force at 1.6 m and a 2 kN/m load over the final 1.5 m act downward.</p>
+            <h3>Find</h3><p>Reactions, peak sagging moment, nominal extreme-fiber stress and maximum downward displacement.</p>
+            <h3>Solution</h3><p>Take upward force and counterclockwise external moment as positive. Replace the distributed load by its resultant for support equilibrium.</p>
+            <div class="formula-box">\[ W=-2(4-2.5)=-3\ \mathrm{kN},\qquad x_W=(2.5+4)/2=3.25\ \mathrm m \]</div>
+            <div class="formula-box">\[ \begin{aligned} \sum M_A&=4R_B-8(1.6)-3(3.25)=0\\ R_B&=5.6375\ \mathrm{kN}\\ \sum F_y&=R_A+5.6375-8-3=0\\ R_A&=5.3625\ \mathrm{kN} \end{aligned} \]</div>
+            <p>For x in meters, shear is in kN and moment is in kN·m. Within the last interval let u = x − 2.5.</p>
+            <div class="formula-box">\[ \begin{array}{c|r|l}x & V & M\\ \hline 0&lt;x&lt;1.6 &5.3625&5.3625x\\1.6&lt;x&lt;2.5&-2.6375&12.8-2.6375x\\2.5&lt;x&lt;4&-2.6375-2u&12.8-2.6375x-u^2\end{array} \]</div>
+            <div class="formula-box">\[ \begin{aligned} M_{\max}&=5.3625(1.6)=8.580\ \mathrm{kN\,m}\\ A&=0.08(0.16)=0.0128\ \mathrm{m^2}\\ I_x&=0.08(0.16)^3/12=2.730667\times10^{-5}\ \mathrm{m^4}\\ S_x&=I_x/0.08=3.413333\times10^{-4}\ \mathrm{m^3}\\ |\sigma|&=8580/S_x=25.1367\ \mathrm{MPa} \end{aligned} \]</div>
+            <p>Integrate EI v″ = M. Use kN and meters. The bracket equals zero before the load starts. Enforcing v(0) = v(4) = 0 determines both integration constants.</p>
+            <div class="formula-box">\[ \begin{aligned} EI&=5461.3333\ \mathrm{kN\,m^2}\\ EI v&=5.3625x^3/6-8\langle x-1.6\rangle^3/6\\ &\quad-2\langle x-2.5\rangle^4/24+C_1 x\\ C_1&=-[5.3625(4)^3/6-8(2.4)^3/6\\ &\qquad-2(1.5)^4/24]/4=-9.58653125\ \mathrm{kN\,m^2} \end{aligned} \]</div>
+            <div class="formula-box">\[ \begin{aligned} EI\theta&=5.3625x^2/2-8(x-1.6)^2/2-9.58653125=0\\ x_*&=1.934510\ \mathrm m\\ v(x_*)&=-0.002220114\ \mathrm m,\quad v(1.6)=-2.13824\ \mathrm{mm}\end{aligned} \]</div>
+            <h3>Result</h3><p>Both reactions act upward. The point load governs moment and bending stress. The bottom fiber is in tension, the top in compression. Peak downward displacement is 2.22011 mm at 1.93451 m.</p>
+            <h3>Assumptions and limitations</h3><p>Ideal pin and roller, constant EI, static loads and small elastic deflection. Self-weight, shear deformation and buckling are excluded.</p>
+        </details>
+        <details id="exampleB"><summary>Cantilever with a tip force and couple</summary>
+            <button type="button" class="beam-secondary" data-example="cantilever">Load cantilever example</button>
+            <h3>Given</h3><p>A 2 m left-fixed cantilever has the same rectangular A36 section and E = 200 GPa. A 3 kN downward force and 1.2 kN·m clockwise couple act at the free end.</p>
+            <h3>Find</h3><p>Clamp reactions, internal shear and moment, critical fiber stress, tip slope and displacement.</p>
+            <h3>Solution</h3><div class="formula-box">\[ \begin{aligned} R_y-3&=0,\quad R_y=+3\ \mathrm{kN}\\ C_R-3(2)-1.2&=0,\quad C_R=+7.2\ \mathrm{kN\,m}\\ V(x)&=3\ \mathrm{kN},\quad M(x)=-7.2+3x\ \mathrm{kN\,m}\\ M(2^-)&=-1.2\ \mathrm{kN\,m},\quad M(2^+)=0 \end{aligned} \]</div>
+            <div class="formula-box">\[ \begin{aligned} I_x&=80(160)^3/12=27{,}306{,}667\ \mathrm{mm^4}\\ \sigma_\mathrm{top}(0)&=-(-7.2\times10^6)(80)/I_x=+21.09375\ \mathrm{MPa}\\ \sigma_\mathrm{bottom}(0)&=-21.09375\ \mathrm{MPa} \end{aligned} \]</div>
+            <p>The clamp imposes zero slope and displacement. Integrating the linear moment field gives the tip response.</p>
+            <div class="formula-box">\[ \begin{aligned} EI\theta&=-7.2x+3x^2/2\\ EI v&=-7.2x^2/2+3x^3/6\\ \theta(2)&=[-7.2(2)+3(2)^2/2]/5461.3333\\ &=-1.53809\times10^{-3}\ \mathrm{rad}\\ v(2)&=[-7.2(2)^2/2+3(2)^3/6]/5461.3333\\ &=-1.90430\ \mathrm{mm}\end{aligned} \]</div>
+            <h3>Result</h3><p>The clamp supplies 3 kN upward and 7.2 kN·m counterclockwise. Peak hogging stress occurs at the root, and peak displacement occurs at the free end.</p>
+            <h3>Assumptions and limitations</h3><p>Uniform linear-elastic, slender beam under static loading. The clamp is rigid. Local clamp stress, support strength, fatigue, buckling and self-weight are excluded.</p>
+        </details>
+        <details><summary>Model limits and conventions</summary><p>Use a straight beam, one uniform section and material, one plane of bending, and up to 20 applied loads. The pin restrains translation, the roller restrains transverse motion, and the end clamp also restrains rotation. Axial forces are outside this analysis. An upward load can require hold-down restraint.</p>
+            <p>Upward force and displacement are positive, as are counterclockwise applied couples and sagging internal moments. Stress uses each fiber’s signed distance to the neutral axis. The yield ratio compares nominal static bending stress with the selected material yield strength.</p>
+            <p>Linear elasticity, small displacements and slender-beam theory apply. Shear deformation, connection capacity, support capacity, local and lateral-torsional buckling, and fatigue require separate assessment.</p>
+        </details>
+    </section>
+</main>
+<script src="../js/engineering-units.js"></script>
+<script src="../js/engineering-diagram.js"></script>
+<script src="../js/calculator-diagrams.js"></script>
+<script src="../js/beam-section-properties.js"></script>
+<script src="../js/beam-section-ui.js"></script>
+<script src="../js/polynomial-roots.js"></script>
+<script src="../js/beam-studio-model.js"></script>
+<script src="../js/beam-studio-core.js"></script>
+<script src="../js/beam-studio-project.js"></script>
+<script src="../js/beam-studio-diagram.js"></script>
+<script src="../js/report-builder.js"></script>
+<script src="../js/study-chart.js"></script>
+<script src="../js/beam-studio-report.js"></script>
+<script src="../js/beam-studio-inspector.js"></script>
+<script src="../js/beam-studio-results.js"></script>
+<script src="../js/beam-studio-page.js"></script>
+<script src="../js/katex-loader.js"></script>
+</body>
+</html>

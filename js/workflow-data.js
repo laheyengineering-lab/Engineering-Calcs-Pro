@@ -33,6 +33,22 @@
                 "Configuration comparison and diameter sensitivity"
             ],
             limits: "Uniform circular shaft between two ideal radial supports. Axial loads, fatigue, stress concentrations, and rotor dynamics are outside the model."
+        },
+        {
+            id: "beam-studio",
+            name: "Beam Design Studio",
+            discipline: "Structural Mechanics",
+            description: "Place supports and loads on a beam, then inspect support reactions, shear, bending stress and elastic deflection.",
+            path: "workflows/beam-studio.html",
+            keywords: ["beam", "overhang", "cantilever", "distributed load", "point load", "applied moment", "Euler–Bernoulli", "deflection"],
+            relatedCalculators: ["beam-deflection", "beam-bending-stress", "moment"],
+            capabilities: [
+                "Graphical beam construction and numerical object editing",
+                "Signed point forces, uniform loads and applied couples",
+                "Reaction, shear, moment, displacement and extreme-fiber assessment",
+                "Configuration comparison, point-load position study and report snapshots"
+            ],
+            limits: "Straight, prismatic, linear-elastic beams in one plane with an end clamp or one pin and one roller. Static transverse bending only."
         }
     ];
 

@@ -44,7 +44,25 @@
         return diagram.svg;
     }
 
+    function drawBeamPreview(document) {
+        const g = root.FormulaFoundryDiagram.scene(document, {
+            size: [420, 147], label: "Beam with point and distributed loading", title: "Beam elevation",
+            description: "A pin and a roller support a beam under a downward point force and a partial uniform load.",
+            className: "workflow-card-preview"
+        });
+        g.rect(42, 80, 336, 9);
+        g.pinSupport(52, 89, 10);
+        g.rollerSupport(368, 89, 10);
+        g.arrow(157, 44, 157, 79, { kind: "force", label: "Point load", labelY: 31 });
+        g.line(248, 45, 368, 45, "ff-outline-thin");
+        for (let x = 248; x <= 368; x += 24) g.arrow(x, 45, x, 77, { kind: "force" });
+        g.text(306, 31, "Uniform load", { anchor: "middle" });
+        g.dimension(52, 100, 368, 100, "Support span", { offset: 22, extensions: false });
+        return g.svg;
+    }
+
     const previews = {
+        "beam-studio": drawBeamPreview,
         "fluid-system": drawFluidPreview,
         "shaft-bearing": drawShaftPreview
     };
