@@ -18,6 +18,15 @@
         "t-section": "T-section"
     };
 
+    const defaults = {
+        rectangular: { width: 0.06, height: 0.09 },
+        "solid-circular": { diameter: 0.08 },
+        "hollow-circular": { outerDiameter: 0.1, innerDiameter: 0.06 },
+        "hollow-rectangular": { outerWidth: 0.1, outerHeight: 0.075, wallThickness: 0.01 },
+        "i-beam": { height: 0.12, flangeWidth: 0.09, flangeThickness: 0.016, webThickness: 0.012 },
+        "t-section": { height: 0.12, flangeWidth: 0.09, flangeThickness: 0.016, webThickness: 0.012 }
+    };
+
     function positive(name, value) {
         if (!Number.isFinite(value) || value <= 0) {
             throw new Error(name + " must be a positive finite dimension.");
@@ -41,6 +50,7 @@
         }
         return {
             area,
+            width, height,
             centroidX,
             centroidY,
             inertiaX,
@@ -228,7 +238,7 @@
     }
 
     root.BeamSectionProperties = {
-        calculate,
+        names: PROFILE_NAMES, defaults, calculate,
         createDiagram,
         equations(profile) {
             if (!PROFILE_EQUATIONS[profile]) throw new Error("Select a supported cross-section profile.");

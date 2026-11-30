@@ -54,21 +54,12 @@
         }
     };
 
-    const defaults = {
-        rectangular: { width: 0.06, height: 0.09 },
-        "solid-circular": { diameter: 0.08 },
-        "hollow-circular": { outerDiameter: 0.1, innerDiameter: 0.06 },
-        "hollow-rectangular": { outerWidth: 0.1, outerHeight: 0.075, wallThickness: 0.01 },
-        "i-beam": { height: 0.12, flangeWidth: 0.09, flangeThickness: 0.016, webThickness: 0.012 },
-        "t-section": { height: 0.12, flangeWidth: 0.09, flangeThickness: 0.016, webThickness: 0.012 }
-    };
-
     function updateDiagram(document, profile, axis) {
         const definition = profiles[profile];
         const figure = document.getElementById("profileDiagram");
         const caption = document.getElementById("profileDiagramCaption");
         const complete = definition.fields.every((field) => document.getElementById(field.id).value.trim() !== "");
-        let dimensions = { ...defaults[profile] };
+        let dimensions = { ...root.BeamSectionProperties.defaults[profile] };
         const dimensionLabels = [];
 
         if (complete) {
