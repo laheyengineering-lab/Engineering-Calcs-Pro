@@ -147,3 +147,25 @@
         gap: var(--space-2);
     }
 }
+
+@media (max-width:680px) {
+    .home .card-container { gap: 8px; }
+    .home .category-card { padding: 0; border: 1px solid var(--color-border); box-shadow: none; }
+    .home .category-card h2 { margin: 0; }
+    .category-card h2 button {
+        display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px;
+        min-height: 48px; border: 0; background: transparent; color: var(--color-text);
+        font-size: var(--text-base); text-align: left;
+    }
+    .category-card h2 button span { margin-left: auto; font-size: .82rem; font-weight: 500; color: var(--color-text-muted); }
+    .category-card h2 button::after {
+        content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+        transform: rotate(-45deg);
+    }
+    .category-card h2 button[aria-expanded=true]::after { transform: rotate(45deg); }
+    .home .calculator-grid { grid-template-columns: 1fr; gap: 0; }
+    .home .calculator-grid[hidden] { display: none; }
+    .home .calculator-card { border: 0; border-top: 1px solid var(--color-border); border-radius: 0; padding: 10px 14px; background: transparent; }
+    .home .calculator-card h3 { font-size: var(--text-base); }
+    .home .calculator-card p { font-size: .86rem; line-height: 1.4; }
+}

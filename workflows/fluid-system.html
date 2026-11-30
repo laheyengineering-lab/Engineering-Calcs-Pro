@@ -15,6 +15,7 @@
     <link rel="icon" type="image/svg+xml" href="../assets/brand/icons/formula-foundry-icon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="../assets/brand/icons/formula-foundry-favicon-64.png">
     <link rel="apple-touch-icon" sizes="180x180" href="../assets/brand/icons/formula-foundry-favicon-180.png">
+<link rel="stylesheet" href="../css/studio.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to Fluid System Designer</a>
@@ -38,6 +39,9 @@
         </div>
     </div>
 </header>
+<script src="../js/calculator-data.js"></script>
+<script src="../js/workflow-data.js"></script>
+<script src="../js/studio-shell.js"></script>
 
 <main class="container fluid-workspace" id="main">
     <header class="calculator-header fluid-intro">
@@ -273,8 +277,8 @@
         <h3>Workflow project file</h3>
         <p class="fluid-help">Save one project in this browser. Export a JSON file to keep another copy, move it to another browser, or archive a separate project. The file includes configurations and calculation status.</p>
         <div class="fluid-actions">
-            <button type="button" class="secondary-button" id="saveWorkflow">Save locally</button>
-            <button type="button" class="secondary-button" id="exportWorkflow">Export workflow JSON</button>
+            <button type="button" class="secondary-button" id="saveWorkflow" data-workspace-action="save">Save locally</button>
+            <button type="button" class="secondary-button" id="exportWorkflow" data-workspace-action="export">Export workflow JSON</button>
             <button type="button" class="secondary-button" id="importWorkflow">Import workflow JSON</button>
             <button type="button" class="secondary-button" id="newWorkflow">New project</button>
             <input type="file" id="workflowFile" accept=".json,application/json" hidden>

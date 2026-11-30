@@ -262,6 +262,8 @@ try {
     assert.equal(await evaluate('window.workflowPrintRequested'), true);
     await send('Emulation.setEmulatedMedia', { media: 'print' });
     assert.equal(await evaluate('getComputedStyle(document.querySelector("#reportControls")).display'), 'none');
+    assert(await evaluate('[".studio-bar", "#studio-sidebar"].every(s => getComputedStyle(document.querySelector(s)).display === "none")'));
+    assert.equal(await evaluate('getComputedStyle(document.querySelector("main")).paddingInlineStart'), '0px');
     const pdf = await send('Page.printToPDF', { printBackground: true, paperWidth: 8.27, paperHeight: 11.69, preferCSSPageSize: true });
     assert(Buffer.from(pdf.data, 'base64').length > 20_000, 'The generated report PDF is unexpectedly small.');
     await writeFile(join(output, 'shaft-bearing-report.pdf'), Buffer.from(pdf.data, 'base64'));

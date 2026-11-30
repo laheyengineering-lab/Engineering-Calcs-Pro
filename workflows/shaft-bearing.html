@@ -16,37 +16,28 @@
 </head>
 <body class="studio">
 <a class="skip-link" href="#main">Skip to Shaft &amp; Bearing System Designer</a>
-<header class="site-header studio-bar">
-    <button type="button" id="studio-toggle" aria-label="Toggle navigation" aria-controls="studio-nav" hidden><svg aria-hidden="true" width="19" height="19"><use href="../assets/studio-icons.svg#toggle"/></svg></button>
-    <a class="brand" href="../index.html" aria-label="Formula Foundry home">
-        <img class="brand-logo" src="../assets/brand/logos/formula-foundry-logo-horizontal-reversed.svg" alt="Formula Foundry" width="274" height="34">
-    </a>
-    <span class="studio-context">Mechanical workspace</span>
-    <button type="button" id="studio-search" hidden><svg aria-hidden="true" width="19" height="19"><use href="../assets/studio-icons.svg#search"/></svg><span>Find a tool</span><kbd>⌘ K</kbd></button>
-</header>
-<aside id="studio-sidebar" aria-label="Application navigation">
-    <div class="site-navigation" id="studio-nav">
-        <a class="studio-home" href="../index.html" aria-label="Home" title="Home"><svg aria-hidden="true" width="19" height="19"><use href="../assets/studio-icons.svg#home"/></svg><span>Home</span></a>
-        <nav class="site-nav" aria-label="Primary">
-            <a href="../index.html#catalog" aria-label="Calculators" title="Calculators"><svg aria-hidden="true" width="19" height="19"><use href="../assets/studio-icons.svg#calculator"/></svg><span>Calculators</span></a>
-            <a class="studies-nav-link" href="../design-studies.html" aria-label="Design Studies" title="Design Studies"><svg aria-hidden="true" width="19" height="19"><use href="../assets/studio-icons.svg#studies"/></svg><span>Design Studies</span></a>
-            <a class="workflows-nav-link" href="index.html" aria-current="true" aria-label="Engineering Workflows" title="Engineering Workflows"><svg aria-hidden="true" width="19" height="19"><use href="../assets/studio-icons.svg#workflows"/></svg><span>Engineering Workflows</span></a>
-            <a class="report-nav-link" href="../report.html" aria-label="Project Reports" title="Project Reports"><svg aria-hidden="true" width="19" height="19"><use href="../assets/studio-icons.svg#reports"/></svg><span>Project Reports <span class="report-count" hidden aria-hidden="true"></span></span></a>
-        </nav>
-        <nav class="site-nav site-nav-secondary" aria-label="Resources">
-            <a href="../references.html" aria-label="References" title="References"><svg aria-hidden="true" width="19" height="19"><use href="../assets/studio-icons.svg#references"/></svg><span>References</span></a>
-            <a href="../methodology.html" aria-label="Methodology" title="Methodology"><svg aria-hidden="true" width="19" height="19"><use href="../assets/studio-icons.svg#methodology"/></svg><span>Methodology</span></a>
-            <a href="../about.html" aria-label="About" title="About"><svg aria-hidden="true" width="19" height="19"><use href="../assets/studio-icons.svg#about"/></svg><span>About</span></a>
-        </nav>
+<header class="site-header">
+    <div class="site-header-inner">
+        <a class="brand" href="../index.html" aria-label="Formula Foundry home">
+            <img class="brand-logo" src="../assets/brand/logos/formula-foundry-logo-horizontal-reversed.svg" alt="Formula Foundry" width="274" height="34">
+        </a>
+        <div class="site-navigation">
+            <nav class="site-nav" aria-label="Primary">
+                <a href="../index.html#catalog">Calculators</a>
+                <a class="studies-nav-link" href="../design-studies.html">Design Studies</a>
+                <a class="workflows-nav-link" href="index.html" aria-current="true">Engineering Workflows</a>
+                <a class="report-nav-link" href="../report.html">Project Reports <span class="report-count" hidden aria-hidden="true"></span></a>
+            </nav>
+            <nav class="site-nav site-nav-secondary" aria-label="Resources">
+                <a href="../references.html">References</a>
+                <a href="../methodology.html">Methodology</a>
+                <a href="../about.html">About</a>
+            </nav>
+        </div>
     </div>
-</aside>
-<dialog id="studio-drawer" aria-label="Navigation"><button type="button" class="studio-close">Close navigation</button></dialog>
-<dialog id="studio-palette" aria-labelledby="studio-search-label">
-    <div class="studio-dialog-head"><label id="studio-search-label" for="studio-query">Find a tool</label><button type="button" class="studio-close">Close</button></div>
-    <input type="search" id="studio-query" placeholder="Search by name, discipline, or keyword" role="combobox" aria-expanded="true" aria-controls="studio-matches" aria-autocomplete="list" autocomplete="off">
-    <p id="studio-count" role="status"></p>
-    <div id="studio-matches" role="listbox" aria-label="Destinations"></div>
-</dialog>
+</header>
+<script src="../js/calculator-data.js"></script>
+<script src="../js/workflow-data.js"></script>
 <script src="../js/studio-shell.js"></script>
 
 <main class="container fluid-workspace shaft-workspace" id="main">
@@ -57,7 +48,7 @@
     </header>
     <div class="studio-actions" aria-label="Project actions">
         <button type="submit" form="analysisForm">Calculate shaft system</button>
-        <button id="saveProject" type="button" class="secondary-button">Save locally</button>
+        <button id="saveProject" data-workspace-action="save" type="button" class="secondary-button">Save locally</button>
         <a href="#report">Report &amp; export</a>
     </div>
     <p id="saveStatus" class="fluid-status" role="status"></p>
@@ -285,7 +276,7 @@
         <p class="fluid-help">Save one project on this browser or use workflow JSON to move configurations between browsers. Saved calculations are recomputed from their inputs on reload.</p>
         <div class="fluid-actions">
             <button id="reloadProject" type="button" class="secondary-button">Reload saved project</button>
-            <button id="exportProject" type="button" class="secondary-button">Export workflow JSON</button>
+            <button id="exportProject" data-workspace-action="export" type="button" class="secondary-button">Export workflow JSON</button>
         </div>
         <div class="shaft-import"><label for="importProject">Import workflow JSON</label><input id="importProject" type="file" accept=".json,application/json"></div>
     </section>
@@ -426,8 +417,6 @@
     </nav>
 </footer>
 
-<script src="../js/calculator-data.js"></script>
-<script src="../js/workflow-data.js"></script>
 <script src="../js/katex-loader.js"></script>
 <script src="../js/engineering-units.js"></script>
 <script src="../js/calculator-utils.js"></script>
