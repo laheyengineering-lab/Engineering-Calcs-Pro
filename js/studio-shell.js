@@ -146,7 +146,7 @@
         const exportButton = document.querySelector('[data-workspace-action="export"]');
         if (!save || !exportButton || !("showPopover" in HTMLElement.prototype)) return;
         header.insertAdjacentHTML("beforeend", `
-            <button type="button" popovertarget="studio-project-actions" aria-label="Workspace actions">Actions</button>
+            <button type="button" popovertarget="studio-project-actions" aria-label="Workspace actions" title="Workspace actions">${icon("more")}<span>Actions</span></button>
             <div id="studio-project-actions" popover aria-label="Workspace actions">
                 <button type="submit" form="analysisForm">Calculate system</button>
                 <button type="button" data-command="save">Save locally</button>
