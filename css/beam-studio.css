@@ -36,9 +36,10 @@
 .beam-tool-group { gap: 2px; padding-right: 8px; border-right: 1px solid var(--color-border); }
 .beam-tool-group:last-child { border: 0; padding-right: 0; }
 .beam-tool-group button { display: grid; justify-items: center; gap: 3px; min-width: 45px; min-height: 44px; padding: 4px 6px; background: transparent; color: var(--color-text); border: 1px solid transparent; box-shadow: none; font-size: .72rem; font-weight: 550; }
-.beam-tool-group button:not(:disabled):hover { background: var(--color-surface); }
-.beam-tool-group button[aria-pressed=true] { color: var(--color-accent-hover); background: var(--color-surface-accent); border-color: var(--color-accent); }
+.beam-tool-group button:not(:disabled, [aria-pressed=true]):hover { background: var(--color-surface); }
+.beam-tool-group button[aria-pressed=true] { color: var(--color-accent-hover); background: var(--color-surface-accent); border-color: var(--color-accent); font-weight: 700; }
 .beam-tool-group:nth-child(3) svg { color: var(--color-accent-hover); }
+.beam-support-hint { padding: 6px 13px; border-bottom: 1px solid var(--studio-line); color: var(--color-text-muted); font-size: .75rem; }
 .beam-model-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(250px, 24%, 320px); }
 .beam-canvas-column, #inspector { min-width: 0; }
 .beam-panel-head { min-height: 47px; padding: 7px 13px; border-bottom: 1px solid var(--studio-line); }
@@ -56,6 +57,7 @@
 #canvas[data-placing=false] [data-object] { cursor: grab; touch-action: pan-y; }
 #canvas .beam-elevation { user-select: none; -webkit-user-select: none; width: 100%; height: auto; max-width: none; min-width: 0; background: transparent; display: block; }
 .beam-prompt { align-items: baseline; padding: 8px 13px; border-block: 1px solid var(--studio-line); font-size: .8rem; color: var(--color-text-muted); }
+#canvas[data-placing=true] + .beam-prompt { color: var(--color-accent-hover); background: var(--color-surface-accent); }
 .beam-prompt a { white-space: nowrap; font-weight: 600; }
 .beam-tree { padding: 3px 13px 12px; }
 .beam-tree .beam-panel-head { border: 0; padding-inline: 0; min-height: 34px; }
@@ -70,6 +72,8 @@
 #inspector { border-left: 1px solid var(--studio-line); }
 #propertyForm { overflow-y: auto; max-height: 435px; padding: 12px; scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
 #propertyForm h3 { padding-bottom: 10px; }
+#placementPanel { margin: 0; padding: 8px 12px 12px; border: 0; border-top: 1px solid var(--studio-line); border-radius: 0; background: transparent; }
+#placementForm button[type=submit] { justify-self: start; }
 .beam-property-body { display: grid; gap: 10px; }
 .beam-field > label { margin-bottom: 4px; }
 .beam-workspace .studio-quantity { display: grid; grid-template-columns: minmax(35px,1fr) auto; gap: 0; }
@@ -187,7 +191,7 @@
 @media print {
     .beam-workspace, .beam-workspace #canvas { background: white; }
     .beam-workspace .beam-tools, .beam-workspace .beam-nav, .beam-workspace button, .beam-workspace #inspector,
-    .beam-workspace .beam-tree, .beam-workspace .beam-prompt, .beam-handle { display: none !important; }
+    .beam-workspace .beam-tree, .beam-workspace .beam-prompt, .beam-workspace .beam-support-hint, .beam-handle { display: none !important; }
     .report-calc-diagram .beam-elevation { max-height: 175mm; }
     .report-entry:has(.beam-elevation) .report-table:not(.report-data-table) td.num { white-space: normal; overflow-wrap: anywhere; }
     .report-entry:has(.beam-elevation) .report-table:not(.report-data-table) :is(th, td):last-child { white-space: nowrap; min-width: 4.2em; }

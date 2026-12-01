@@ -126,9 +126,10 @@ def review(browser, origin, output, katex):
     click_beam(.30)
     set_number("#object-name", "Service load")
     set_number("#object-value", -7)
-    pick("P1")
     top()
     shot("point-inspector")
+    tool("select")
+    pick("P1")
     tool("uniform")
     click_beam(.5)
     page.keyboard.press("Escape")
@@ -137,6 +138,7 @@ def review(browser, origin, output, katex):
     click_beam(.5)
     click_beam(.9)
     set_number("#object-value", -1.25)
+    tool("select")
     drag("W1", -.1, "start")
     assert math.isclose(float(loc("#object-start").input_value()), 2, abs_tol=.02)
     set_number("#object-start", 2)
@@ -148,21 +150,18 @@ def review(browser, origin, output, katex):
     tool("moment")
     click_beam(.7)
     set_number("#object-value", -1.2)
+    tool("select")
     drag("M1", -.1)
     assert math.isclose(float(loc("#object-x").input_value()), 3, abs_tol=.02)
-    # Exact placement, rejected coincident supports and rejection without history.
-    tool("pin")
-    set_number("#place-x", 0)
-    loc("#propertyForm button[type=submit]").click()
-    expect(loc("#feedback")).to_have_class("beam-error")
-    page.keyboard.press("Escape")
+    expect(loc('[data-tool="pin"]')).to_be_disabled()
     tool("moment")
     set_number("#place-x", 0)
-    loc("#propertyForm button[type=submit]").click()
+    loc("#placementForm button[type=submit]").click()
     expect(loc("#selectedId")).to_have_text("M2")
     tool("delete")
     expect(loc('[data-select="M2"]')).to_have_count(0)
 
+    tool("select")
     pick("P1")
     loc("#zoomIn").click()
     loc("#panRight").click()
@@ -396,6 +395,234 @@ def review(browser, origin, output, katex):
     context.close()
 
 
+def repeated_placement(browser, origin):
+    path = origin + "/workflows/beam-studio.html"
+    for mobile in (False, True):
+        context = browser.new_context(viewport={"width": 390, "height": 844} if mobile else {"width": 1440, "height": 900},
+                                      is_mobile=mobile, has_touch=mobile)
+        context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin + "/") else route.abort())
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(path)
+        loc = page.locator
+        press = page.touchscreen.tap if mobile else page.mouse.click
+
+        def tool(name):
+            button = loc(f'[data-tool="{name}"]')
+            (button.tap if mobile else button.click)()
+
+        def beam(station):
+            member = loc("#canvas .beam-member")
+            member.scroll_into_view_if_needed()
+            pos = loc("#canvas svg").evaluate("""(s, fraction) => {
+                const p = s.createSVGPoint();
+                p.x = +s.dataset.left + fraction * (s.dataset.right - s.dataset.left);
+                p.y = +s.dataset.beamY;
+                const point = p.matrixTransform(s.getScreenCTM());
+                return [point.x, point.y];
+            }""", station / 4)
+            press(*pos)
+
+        def selected(id_):
+            expect(loc("#selectedId")).to_have_text(id_)
+            expect(loc(f'#objects [data-select="{id_}"]')).to_have_attribute("aria-pressed", "true")
+            expect(loc(f'#canvas [data-object="{id_}"]')).to_have_class("beam-object is-selected")
+            expect(loc("#propertyForm")).to_be_visible()
+
+        def active(name):
+            expect(loc(f'[data-tool="{name}"]')).to_have_attribute("aria-pressed", "true")
+
+        def count(loads):
+            expect(loc("#objectCount")).to_contain_text(f"· {loads} / 20 loads")
+
+        def disabled_supports(*names):
+            for name in names:
+                expect(loc(f'[data-tool="{name}"]')).to_be_disabled()
+
+        if mobile:
+            tool("point")
+            for n, position in enumerate((.8, .8, 2.4), 1):
+                beam(position)
+                selected(f"P{n}")
+                active("point")
+                count(n)
+            tool("uniform")
+            for n, interval in enumerate(((.4, 1.2), (2, 3.2)), 1):
+                for position in interval:
+                    beam(position)
+                selected(f"W{n}")
+                active("uniform")
+            tool("moment")
+            beam(1.4)
+            beam(3.6)
+            selected("M2")
+            active("moment")
+            count(7)
+            tool("select")
+            active("select")
+            assert not errors, errors
+            context.close()
+            continue
+
+        expect(loc("#supportHint")).to_contain_text("overhangs allowed")
+        tool("fixed")
+        beam(2)
+        expect(loc("#feedback")).to_contain_text("at a beam end")
+        expect(loc('[data-tool="undo"]')).to_be_disabled()
+        beam(4)
+        selected("S1")
+        expect(loc("#object-x")).to_have_value("4")
+        disabled_supports("pin", "roller", "fixed")
+        expect(loc("#supportHint")).to_contain_text("One end clamp")
+        tool("undo")
+        loc("#material-id").select_option("carbon-steel")
+        tool("pin")
+        beam(0)
+        disabled_supports("pin", "fixed")
+        expect(loc("#supportHint")).to_contain_text("Add a roller")
+        tool("roller")
+        beam(0)
+        expect(loc("#feedback")).to_contain_text("Separate the supports")
+        active("roller")
+        expect(loc("#objectCount")).to_contain_text("1 support ·")
+        beam(4)
+        disabled_supports("pin", "roller", "fixed")
+        expect(loc("#supportHint")).to_contain_text("pair complete")
+        loc("#solve").click()
+        expect(loc("#modelStatus")).to_have_text("Solved")
+        tool("point")
+        expect(loc("#toolHint")).to_contain_text("Esc to exit")
+        for n, position in enumerate((.8, 1.6, 2.4), 1):
+            beam(position)
+            selected(f"P{n}")
+            active("point")
+            expect(loc("#object-x")).to_have_value(str(position))
+            expect(loc("#resultBody")).to_be_hidden()
+            expect(loc("#addReport")).to_be_disabled()
+            count(n)
+
+        tool("uniform")
+        beam(.4)
+        expect(loc(".beam-placement-line")).to_have_count(1)
+        count(3)
+        page.keyboard.press("Escape")
+        active("select")
+        expect(loc(".beam-placement-line")).to_have_count(0)
+        count(3)
+        tool("uniform")
+        for n, (first, second) in enumerate(((.4, 1.2), (3.2, 2.0)), 1):
+            beam(first)
+            expect(loc("#toolHint")).to_contain_text("other endpoint")
+            count(n + 2)
+            if n == 1:
+                beam(first)
+                expect(loc("#feedback")).to_contain_text("after its start")
+                count(3)
+            beam(second)
+            selected(f"W{n}")
+            expect(loc("#object-start")).to_have_value(f"{min(first, second):g}")
+            expect(loc("#object-end")).to_have_value(f"{max(first, second):g}")
+            expect(loc(".beam-placement-line")).to_have_count(0)
+            active("uniform")
+            expect(loc("#toolHint")).to_contain_text("first endpoint")
+            count(n + 3)
+        tool("moment")
+        for n, position in enumerate((1.4, 3.6), 1):
+            beam(position)
+            selected(f"M{n}")
+            active("moment")
+            count(n + 5)
+
+        ids = ["@beam", "S1", "S2", "P1", "P2", "P3", "W1", "W2", "M1", "M2"]
+        def model_ids():
+            return loc("#objects [data-select]").evaluate_all("items => items.map(item => item.dataset.select)")
+
+        assert model_ids() == ids
+        for existing in range(6, -1, -1):
+            tool("undo")
+            assert model_ids() == ids[:existing + 3]
+        for existing in range(1, 8):
+            tool("redo")
+            assert model_ids() == ids[:existing + 3]
+        expect(loc("#addReport")).to_be_disabled()
+        loc("#solve").click()
+        expect(loc("#modelStatus")).to_have_text("Solved")
+        # Independent equilibrium: total downward force is 5 kN. Taking moments
+        # about the pin, 4 RB = 4.8 + .8(.8) + 1.2(2.6) - 2 kN·m.
+        reactions = loc("#detailTables table").filter(has_text="Support reactions")
+        expect(reactions).to_contain_text("3.36 kN")
+        expect(reactions).to_contain_text("1.64 kN")
+        # At 2 m, V = 3.36 - 2 - .8, and M = 3.36(2) - 1.2 - .4 - .8(1.2) - 1.
+        loc("#stationExact").fill("2")
+        loc("#stationExact").press("Tab")
+        expect(loc("#stationValues")).to_contain_text("0.56 kN")
+        expect(loc("#stationValues")).to_contain_text("3.16 kN·m")
+        # Independent virtual work: integral of M times the unit-load moment
+        # min(x, 4-x)/2 is 5.6772 kN·m³. Divide by EI = 5461.3333 kN·m².
+        expect(loc("#stationValues")).to_contain_text("-1.03953 mm")
+        loc("#stationExact").fill("1.4")
+        loc("#stationExact").press("Tab")
+        expect(loc("#stationValues tbody tr")).to_have_count(2)
+        expect(loc("#stationValues tbody tr").first).to_contain_text("3.624 kN·m")
+        expect(loc("#stationValues tbody tr").last).to_contain_text("2.624 kN·m")
+
+        tool("point")
+        loc("#place-x").fill("0.333333")
+        loc("#placementForm button[type=submit]").click()
+        selected("P4")
+        active("point")
+        expect(loc("#object-x")).to_have_value("0.333333")
+        # The focused edit must commit before the next viewport placement.
+        loc("#object-value").fill("-7.123")
+        beam(1.8)
+        selected("P5")
+        count(9)
+        tool("undo")
+        loc('[data-select="P4"]').click()
+        expect(loc("#object-value")).to_have_value("-7.123")
+        tool("undo")
+        expect(loc("#object-value")).to_have_value("-1")
+        # Selecting another object graphically also commits a focused numeric edit.
+        loc("#object-value").fill("-6.125")
+        loc('#canvas [data-object="P1"] .beam-tag-text').click()
+        selected("P1")
+        loc('[data-select="P4"]').click()
+        expect(loc("#object-value")).to_have_value("-6.125")
+        tool("point")
+        for i in range(12):
+            beam(.12 + .34 * i)
+        count(20)
+        active("point")
+        expect(loc("#toolHint")).to_contain_text("Delete a load")
+        loc("#solve").click()
+        expect(loc("#modelStatus")).to_have_text("Solved")
+        loc("#object-value").fill("-4")
+        expect(loc("#addReport")).to_be_disabled()
+        page.keyboard.press("Escape")
+        active("select")
+        expect(loc("#object-value")).to_have_value("-1")
+        expect(loc("#addReport")).to_be_enabled()
+        tool("point")
+        beam(2)
+        count(20)
+        expect(loc("#modelStatus")).to_have_text("Solved")
+        expect(loc("#addReport")).to_be_enabled()
+        tool("uniform")
+        beam(1)
+        expect(loc(".beam-placement-line")).to_have_count(0)
+        expect(loc("#placementForm button[type=submit]")).to_have_count(0)
+        tool("undo")
+        count(19)
+        expect(loc("#addReport")).to_be_disabled()
+        tool("redo")
+        count(20)
+        assert len(set(model_ids())) == 23
+        assert not errors, errors
+        context.close()
+    print("E  Repeat placement, exact edits, support restrictions, history, 20-load limit, equilibrium and mobile taps passed.", flush=True)
+
+
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[2]
     os.chdir(root)
@@ -409,7 +636,9 @@ if __name__ == "__main__":
                                      args=["--no-sandbox", "--disable-dev-shm-usage"])
         print("Chromium", browser.version, flush=True)
         try:
-            review(browser, "http://127.0.0.1:" + str(server.server_port), output, katex)
+            origin = "http://127.0.0.1:" + str(server.server_port)
+            repeated_placement(browser, origin)
+            review(browser, origin, output, katex)
         finally:
             browser.close()
             server.shutdown()

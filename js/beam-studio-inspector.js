@@ -111,32 +111,28 @@
         box.append(del);
         return box;
     }
-    function render(form, c, obj, tool, start, valuesOnly = false) {
-        const placement = Object.hasOwn(M.types, tool);
+    function render(form, c, obj, valuesOnly = false) {
         const state = { material: document.querySelector("#materialDetails")?.open, section: document.querySelector("#sectionDetails")?.open };
-        document.querySelector("#selectedId").textContent = placement ? "Placement" : obj?.id || "Beam";
-        const name = placement ? "Place " + M.types[tool].toLowerCase() : obj ? M.types[obj.type] : "Beam geometry";
-        if (!placement) {
-            const body = obj ? object(c, obj) : geometry(c, state);
-            if (valuesOnly) {
-                // Preserve input nodes, focus and scroll while tabbing through scalar edits.
-                for (const selector of [".beam-cross-section", "#sectionDetails", ".beam-resultant", ".beam-basis"]) {
-                    const fresh = body.querySelectorAll(selector);
-                    form.querySelectorAll(selector).forEach((el, i) => { if (fresh[i]) el.replaceWith(fresh[i]); });
-                }
-                return;
+        const body = obj ? object(c, obj) : geometry(c, state);
+        if (valuesOnly) {
+            // Preserve input nodes, focus and scroll while tabbing through scalar edits.
+            for (const selector of [".beam-cross-section", "#sectionDetails", ".beam-resultant", ".beam-basis"]) {
+                const fresh = body.querySelectorAll(selector);
+                form.querySelectorAll(selector).forEach((el, i) => { if (fresh[i]) el.replaceWith(fresh[i]); });
             }
-            form.replaceChildren(node("h3", name), body);
             return;
         }
-        form.replaceChildren(node("h3", name));
+        form.replaceChildren(node("h3", obj ? M.types[obj.type] : "Beam geometry"), body);
+    }
+
+    function placement(form, c, tool, start, blocked) {
+        if (blocked) { form.replaceChildren(node("p", blocked, "beam-help")); return; }
         const body = node("div", undefined, "beam-property-body");
-        body.append(node("p", "Tap the beam or enter an exact station.", "beam-help"));
         const x = start ?? (tool === "pin" || tool === "fixed" ? 0 : tool === "roller" ? c.model.length : c.model.length / 2);
         body.append(numeric("place-x", tool === "uniform" ? "Start station" : "Axial position", x, "length", c.units));
         if (tool === "uniform") body.append(numeric("place-end", "End station", c.model.length, "length", c.units));
         const add = node("button", "Place " + M.types[tool].toLowerCase(), "beam-secondary");
-        add.type = "submit"; body.append(add); form.append(body);
+        add.type = "submit"; body.append(add); form.replaceChildren(body);
     }
-    root.BeamStudioInspector = { render, node, select };
+    root.BeamStudioInspector = { render, placement, node, select };
 })(window);

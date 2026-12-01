@@ -3,13 +3,16 @@
     const M = window.BeamStudioModel, C = window.BeamStudioCore, P = window.BeamStudioProject;
     const I = window.BeamStudioInspector, D = window.BeamStudioDiagram, R = window.BeamStudioReport, results = window.BeamStudioResults;
     const $ = id => document.getElementById(id), canvas = $("canvas"), editor = P.editor();
+    const propertyForm = $("propertyForm"), placementPanel = $("placementPanel"), placementForm = $("placementForm");
     const active = editor.active, m = () => active().model;
     const objects = () => [...m().supports, ...m().loads];
     const find = id => objects().find(o => o.id === id);
     const fmt = (v, key) => R.quantity(v, key, active().units);
     const addTool = () => Object.hasOwn(M.types, tool);
+    const loadLimit = () => m().loads.length >= M.MAX_LOADS && !M.isSupport(tool);
+    const limitMessage = `The model already has ${M.MAX_LOADS} loads. Delete a load to place another.`;
     let selected = "@beam", tool = "select", gesture = null, start = null, zoom = 1, inspectX = 0;
-    let sweep = null, sweepRange = [0, m().length], dirty = false;
+    let sweep = null, sweepRange = [0, m().length], dirty = false, discardPropertyChange = false;
     try {
         const saved = localStorage.getItem(P.STORAGE_KEY);
         if (saved !== null) editor.restore(saved);
@@ -40,6 +43,7 @@
         const wrapper = I.node("div", undefined, "beam-tool-group");
         for (const [id, label, title] of group) {
             const b = I.node("button"); b.type = "button"; b.dataset.tool = id;
+            if (M.isSupport(id)) b.setAttribute("aria-describedby", "supportHint");
             b.setAttribute("aria-label", title); b.title = title; b.append(icon(id), I.node("span", label)); wrapper.append(b);
         }
         $("tools").append(wrapper);
@@ -61,45 +65,80 @@
             if (previous) previous.replaceWith(svg);
             else canvas.append(svg);
         } else canvas.replaceChildren(svg);
-        canvas.dataset.placing = addTool();
+        canvas.dataset.placing = addTool() && !loadLimit();
         $("zoomLevel").textContent = Math.round(zoom * 100) + "%";
         $("zoomIn").disabled = zoom >= 2;
         $("zoomOut").disabled = zoom <= 1;
         $("panLeft").hidden = $("panRight").hidden = zoom <= 1;
     }
+    function supportTools() {
+        const [first, second] = m().supports;
+        if (!first) return { allowed: ["pin", "roller", "fixed"], hint: "Use one pin and one roller (overhangs allowed), or one fixed support at either beam end." };
+        if (second) return { allowed: [], hint: "Pin–roller pair complete. Delete a support to change the arrangement." };
+        if (first.type === "fixed") return { allowed: [], hint: "One end clamp is the complete support arrangement. Delete it to add a pin or roller." };
+        const other = first.type === "pin" ? "roller" : "pin";
+        return { allowed: [other], hint: `Add a ${other} to complete the pin–roller pair. Delete the existing support to use an end clamp.` };
+    }
     function tools() {
+        const { allowed, hint: supportHint } = supportTools();
+        $("supportHint").textContent = supportHint;
         $("tools").querySelectorAll("button").forEach(button => {
             const t = button.dataset.tool;
             if (["delete", "undo", "redo"].includes(t)) button.disabled = t === "delete" ? !find(selected) : t === "undo" ? !editor.canUndo : !editor.canRedo;
             else button.setAttribute("aria-pressed", String(t === tool));
+            if (M.isSupport(t)) {
+                button.disabled = !allowed.includes(t);
+                button.title = button.disabled ? supportHint : button.getAttribute("aria-label");
+            }
         });
         let hint;
-        if (tool === "uniform") hint = start === null ? "Tap the beam at the start of the distributed load." : "Start at " + fmt(start, "length") + " · tap the other endpoint.";
+        if (addTool() && loadLimit()) hint = limitMessage;
+        else if (tool === "uniform") hint = start === null ? "Click or tap the first endpoint of a distributed load." : "First endpoint at " + fmt(start, "length") + ". Click or tap the other endpoint.";
         else if (tool === "fixed") hint = "Tap the left or right beam end to place the clamp.";
-        else if (addTool()) hint = "Tap the beam to place a " + M.types[tool].toLowerCase() + ".";
+        else if (addTool()) hint = "Click or tap the beam to place a " + M.types[tool].toLowerCase() + ".";
         else if (!m().supports.length) hint = "Set geometry and material, then choose a support tool.";
         else if (selected === "@beam") hint = "Select a support or load on the drawing to edit it.";
         else hint = find(selected)?.type === "uniform" ? "Drag either square endpoint or edit its exact station." : "Drag the selected object along the beam or edit its station.";
-        $("toolHint").textContent = hint + (addTool() ? " Graphic step " + fmt(m().length / 1000, "length") + "." : "");
-        $("inspectLink").textContent = addTool() ? "Enter station ↓" : "Properties ↓";
+        if (addTool()) {
+            if (!loadLimit()) hint += " Graphic step " + fmt(m().length / 1000, "length") + ".";
+            hint += " Choose Select or press Esc to exit.";
+        }
+        if ($("toolHint").textContent !== hint) $("toolHint").textContent = hint;
+        const exact = addTool() && !find(selected);
+        $("inspectLink").href = exact ? "#placementPanel" : "#inspector";
+        $("inspectLink").textContent = exact ? "Enter station ↓" : "Properties ↓";
     }
     function list() {
         const entries = [{ id: "@beam", type: "geometry" }, ...objects()];
+        const selectedId = addTool() && selected === "@beam" ? null : selected;
         $("objects").replaceChildren(...entries.map(obj => {
             const b = I.node("button");
-            b.type = "button"; b.dataset.select = obj.id; b.setAttribute("aria-pressed", String(obj.id === selected && !addTool()));
+            b.type = "button"; b.dataset.select = obj.id; b.setAttribute("aria-pressed", String(obj.id === selectedId));
             let detail = obj.type === "geometry" ? fmt(m().length, "length") : M.types[obj.type];
             if (obj.name) detail = obj.name;
             b.append(icon(obj.type), I.node("strong", obj.type === "geometry" ? "Beam" : obj.id), I.node("span", detail));
             return b;
         }));
-        $("objectCount").textContent = m().supports.length + " supports · " + m().loads.length + " / 20 loads";
+        const supportCount = m().supports.length;
+        $("objectCount").textContent = `${supportCount} ${supportCount === 1 ? "support" : "supports"} · ${m().loads.length} / ${M.MAX_LOADS} loads`;
     }
-    function inspector(valuesOnly = false) { I.render($("propertyForm"), active(), find(selected), tool, start, valuesOnly); }
+    function inspector(valuesOnly = false) {
+        const obj = find(selected);
+        propertyForm.hidden = addTool() && !obj;
+        placementPanel.hidden = !addTool();
+        $("selectedId").textContent = propertyForm.hidden ? "Placement" : obj?.id || "Beam";
+        if (!propertyForm.hidden) I.render(propertyForm, active(), obj, valuesOnly);
+    }
+    function placementFields() {
+        if (addTool()) I.placement(placementForm, active(), tool, start, loadLimit() ? limitMessage : "");
+    }
     function selection(id, mode = "select") {
         selected = id; tool = mode; start = null;
         draw(); tools(); list(); inspector();
+        placementPanel.open = addTool();
+        placementFields();
     }
+    $("inspectLink").onclick = () => { if (addTool() && !find(selected)) placementPanel.open = true; };
     function completeness() {
         const hasE = m().material.youngsModulus !== null;
         const supported = m().supports.length === 2 || m().supports[0]?.type === "fixed";
@@ -139,20 +178,29 @@
         sweep = null;
         sweepRange = [0, m().length];
     }
-    function commit(next, id = selected, valuesOnly = false) {
+    function applyEdit(next) {
         const edited = editor.commit(next);
-        selected = id; tool = id === "@beam" && tool === "geometry" ? "geometry" : "select"; start = null;
         if (edited) { invalidateStudy(); changed(); }
+        return edited;
+    }
+    function commit(next, id = selected, valuesOnly = false) {
+        const edited = applyEdit(next);
+        selected = id;
         render(valuesOnly); tell(edited ? "Model edit committed." : "");
     }
     function replaceObj(model, obj) {
         const key = M.isSupport(obj.type) ? "supports" : "loads";
         return { ...model, [key]: model[key].map(o => o.id === obj.id ? obj : o) };
     }
-    function place(x, end) {
+    function place(x, end, exact = false) {
+        if (loadLimit()) throw Error(limitMessage);
         const obj = M.makeObject(m(), tool, x, end);
         const key = M.isSupport(tool) ? "supports" : "loads";
-        commit({ ...m(), [key]: [...m()[key], obj] }, obj.id);
+        applyEdit({ ...m(), [key]: [...m()[key], obj] });
+        selected = obj.id; start = null;
+        if (M.isSupport(tool)) tool = "select";
+        placementPanel.open = addTool() && exact && !loadLimit();
+        render(); placementFields();
         tell(obj.id + " placed.");
     }
     function remove() {
@@ -160,6 +208,8 @@
         if (!obj) return;
         const key = M.isSupport(obj.type) ? "supports" : "loads";
         commit({ ...m(), [key]: m()[key].filter(o => o.id !== selected) }, "@beam");
+        placementFields();
+        if (addTool()) placementPanel.open = true;
         tell(obj.id + " deleted.");
     }
     function history(direction) {
@@ -173,7 +223,7 @@
         cancelGesture();
         if (name === "delete") remove();
         else if (name === "undo" || name === "redo") history(name);
-        else { selection(name === "geometry" || Object.hasOwn(M.types, name) ? "@beam" : selected, name); tell(""); }
+        else if (name !== tool) { selection(name === "geometry" || Object.hasOwn(M.types, name) ? "@beam" : selected, name); tell(""); }
     }
     $("tools").addEventListener("click", e => { const b = e.target.closest("[data-tool]"); if (b) action(b.dataset.tool); });
     $("objects").addEventListener("click", e => {
@@ -185,7 +235,7 @@
             const el = $(id);
             return el && Number.isFinite(el.valueAsNumber) ? [[id, P.toSI(el.valueAsNumber, "length", active().units)]] : [];
         }) : [];
-        cancelGesture(); editor.changeUnits(value); changed(); render();
+        cancelGesture(); editor.changeUnits(value); changed(); render(); placementFields();
         for (const [id, x] of stations) $(id).value = Number(P.fromSI(x, "length", value).toPrecision(14));
         tell("Display units changed.");
     }
@@ -215,31 +265,39 @@
         $("resultStatus").textContent = "Finish the current edit to inspect the response.";
         $("reportStatus").textContent = "Finish the current edit before capturing a report.";
     }
-    $("propertyForm").addEventListener("input", e => {
-        if (!addTool() && e.target.tagName !== "SELECT") pendingEdit("Editing property");
+    propertyForm.addEventListener("input", e => {
+        if (e.target.tagName !== "SELECT") pendingEdit("Editing property");
     });
-    $("propertyForm").addEventListener("focusout", () => {
-        if (!addTool() && $("modelStatus").textContent === "Editing property") {
+    propertyForm.addEventListener("focusout", () => {
+        if ($("modelStatus").textContent === "Editing property") {
             completeness(); results.render(active(), inspectX);
         }
     });
-    $("propertyForm").addEventListener("change", e => {
+    propertyForm.addEventListener("change", e => {
+        if (discardPropertyChange) return;
         const el = e.target;
         if (el.hasAttribute("data-unit")) return setUnits(el.value);
-        if (el.id.startsWith("place-")) return;
         try { editField(el); }
         catch (error) { render(); tell("Edit rejected. " + error.message, true); }
     });
-    $("propertyForm").addEventListener("click", e => { if (e.target.closest('[data-action="delete"]')) remove(); });
-    $("propertyForm").onsubmit = e => {
+    propertyForm.addEventListener("click", e => { if (e.target.closest('[data-action="delete"]')) remove(); });
+    propertyForm.onsubmit = e => { e.preventDefault(); document.activeElement?.blur(); };
+    placementForm.onchange = e => { if (e.target.hasAttribute("data-unit")) setUnits(e.target.value); };
+    placementForm.onsubmit = e => {
         e.preventDefault();
-        if (!addTool()) { document.activeElement?.blur(); return; }
-        try { place(read($("place-x")), tool === "uniform" ? read($("place-end")) : undefined); }
+        if (!addTool() || loadLimit()) return;
+        try { place(read($("place-x")), tool === "uniform" ? read($("place-end")) : undefined, true); }
         catch (error) { tell(error.message, true); }
     };
-    $("propertyForm").addEventListener("keydown", e => {
-        if (e.key === "Enter" && e.target.tagName === "INPUT" && !addTool()) { e.preventDefault(); e.target.blur(); }
+    propertyForm.addEventListener("keydown", e => {
+        if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); }
     });
+    function finishPropertyEdit(discard = false) {
+        if (!propertyForm.contains(document.activeElement)) return;
+        discardPropertyChange = discard;
+        try { document.activeElement.blur(); }
+        finally { discardPropertyChange = false; }
+    }
 
     function cancelGesture() {
         const old = gesture;
@@ -259,6 +317,7 @@
         const p = position(e);
         if (addTool() && (p.pixel < p.left - 8 || p.pixel > p.right + 8 || Math.abs(p.y - p.beamY) > 36)) return;
         if (!addTool() && !hit) return;
+        if (addTool() && loadLimit()) { tell(limitMessage, true); return; }
         const id = hit?.dataset.object;
         const obj = find(id);
         const field = e.target.closest("[data-handle]")?.dataset.handle || (obj?.type === "uniform" ? null : "x");
@@ -280,7 +339,7 @@
         const dx = e.clientX - g.clientX, dy = e.clientY - g.clientY;
         if (!g.moved && Math.hypot(dx, dy) < 5) return;
         if (addTool() || !g.field || !find(g.id) || (!g.moved && Math.abs(dy) > Math.abs(dx))) { cancelGesture(); return; }
-        if (!g.moved) pendingEdit("Move preview");
+        if (!g.moved) { finishPropertyEdit(); pendingEdit("Move preview"); }
         g.moved = true;
         if (selected !== g.id) { selected = g.id; list(); inspector(); tools(); }
         try { const { next, x } = preview(e); draw(next, true); tell(g.id + " preview · " + fmt(x, "length") + " · release to commit."); }
@@ -298,10 +357,11 @@
         try {
             if (g.moved) { const { next } = preview(e); commit(next, g.id); }
             else if (Math.hypot(e.clientX - g.clientX, e.clientY - g.clientY) < 5) {
+                finishPropertyEdit();
                 if (addTool()) {
                     const x = snap(p.x, m().length * 8 / (p.right - p.left));
                     if (x < 0 || x > m().length || Math.abs(p.y - p.beamY) > 36) throw Error("Tap a station on the beam.");
-                    if (tool === "uniform" && start === null) { start = x; draw(); inspector(); tools(); }
+                    if (tool === "uniform" && start === null) { start = x; draw(); placementFields(); tools(); tell(""); }
                     else if (tool === "uniform") place(Math.min(start, x), Math.max(start, x));
                     else place(x);
                 } else { selection(g.id); tell(""); }
@@ -319,7 +379,10 @@
     });
     document.addEventListener("keydown", e => {
         if (document.querySelector("dialog[open]")) return;
-        if (e.key === "Escape" && (addTool() || gesture)) { cancelGesture(); selection(selected); tell("Placement or move canceled."); return; }
+        if (e.key === "Escape" && (addTool() || gesture)) {
+            finishPropertyEdit(true);
+            cancelGesture(); selection(selected); tell("Placement or move canceled."); return;
+        }
         if (e.target.closest?.("input,textarea,select,[contenteditable=true]")) return;
         const key = e.key.toLowerCase();
         if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === "z" || key === "y")) {

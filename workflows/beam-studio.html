@@ -58,6 +58,7 @@
     <noscript>Enable JavaScript to edit and solve the beam.</noscript>
     <section id="model" class="beam-workbench" aria-label="Beam model editor">
         <div id="tools" class="beam-tools" role="group" aria-label="Modeling tools"></div>
+        <p id="supportHint" class="beam-support-hint"></p>
         <div class="beam-model-grid">
             <div class="beam-canvas-column">
                 <div class="beam-panel-head">
@@ -72,7 +73,7 @@
                     </div>
                 </div>
                 <div id="canvas" tabindex="0" role="region" aria-label="Beam modeling viewport"></div>
-                <div class="beam-prompt"><span id="toolHint"></span><a href="#inspector" id="inspectLink">Properties ↓</a></div>
+                <div class="beam-prompt"><span id="toolHint" role="status"></span><a href="#inspector" id="inspectLink">Properties ↓</a></div>
                 <div class="beam-tree">
                     <div class="beam-panel-head"><h3>Model objects</h3><span id="objectCount"></span></div>
                     <div id="objects" role="group" aria-label="Model objects"></div>
@@ -81,6 +82,10 @@
             <aside id="inspector" aria-labelledby="inspectorHeading">
                 <div class="beam-panel-head"><h2 id="inspectorHeading">Properties</h2><span id="selectedId"></span></div>
                 <form id="propertyForm" novalidate></form>
+                <details id="placementPanel" hidden>
+                    <summary>Place by exact station</summary>
+                    <form id="placementForm" novalidate></form>
+                </details>
             </aside>
         </div>
         <div class="beam-model-foot"><span id="feedback" role="status" aria-live="polite"></span></div>

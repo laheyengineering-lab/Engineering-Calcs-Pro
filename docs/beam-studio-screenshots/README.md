@@ -5,8 +5,8 @@ The Chromium acceptance script builds and solves these models through the worksp
 | View | Capture |
 | --- | --- |
 | Initial 1440 px workspace | [Empty beam and geometry inspector](initial-workspace.jpg) |
-| Graphical construction | [Placing the roller after the pin](support-placement.jpg) |
-| Point force and selected-object inspector | [Point-load properties](point-inspector.jpg) · [Repositioned and solved load](selected-object.jpg) |
+| Graphical construction | [Placing the roller with incompatible support tools disabled](support-placement.jpg) |
+| Point force and selected-object inspector | [Editing a point load while its placement tool remains active](point-inspector.jpg) · [Repositioned and solved load](selected-object.jpg) |
 | Uniform load | [Interval grips and exact endpoints](distributed-load-editing.jpg) |
 | Solved models | [Simply supported beam](simply-supported.jpg) · [Cantilever with tip couple](cantilever.jpg) |
 | Response profile | [Shear, moment and exaggerated displacement](engineering-plots.jpg) |
