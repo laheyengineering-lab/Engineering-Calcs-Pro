@@ -489,3 +489,5 @@ Calculator and shared-site styling primarily lives in `css/style.css`; the Desig
 - [ ] Browser console is clean
 
 For new workspaces or migration of existing pages, follow the [Studio shell and component conventions](studio.md).
+
+For a graphical workflow, use a versioned physical model shared by the viewport, numeric inspector, solver and project importer. Test known-answer cases before wiring controls, then exercise transformed pointer coordinates, draft state, history and report snapshots in a browser. [Beam Design Studio implementation](beam-studio.md)

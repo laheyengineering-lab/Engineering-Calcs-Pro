@@ -9,6 +9,11 @@ const { WORKFLOWS, getWorkflow, getRelatedWorkflows, searchWorkflows } = registr
 const calculators = registryWindow.eval('calculators').filter((calculator) => calculator.status !== 'coming-soon');
 const calculatorPaths = new Map(calculators.map(({ id, path }) => [id, path]));
 const expectedWorkflows = {
+    'beam-studio': {
+        path: 'workflows/beam-studio.html',
+        discipline: 'Structural Mechanics',
+        related: ['beam-deflection', 'beam-bending-stress', 'moment']
+    },
     'fluid-system': {
         path: 'workflows/fluid-system.html',
         discipline: 'Fluid Mechanics',
@@ -78,11 +83,12 @@ describe('engineering workflow discovery', () => {
         ['  HYDRAULIC HEAD  ', 'fluid-system'],
         ['shaft', 'shaft-bearing'],
         ['Bearing', 'shaft-bearing'],
-        ['Deflection', 'shaft-bearing'],
+        ['Deflection', 'shaft-bearing', 'beam-studio'],
+        ['overhang', 'beam-studio'],
         ['Conveyor', 'shaft-bearing'],
         ['Torque transmission', 'shaft-bearing']
-    ])('finds the relevant workflow for "%s"', (query, id) => {
-        expect(searchWorkflows(query).map((workflow) => workflow.id)).toEqual([id]);
+    ])('finds the relevant workflow for "%s"', (query, ...ids) => {
+        expect(searchWorkflows(query).map((workflow) => workflow.id)).toEqual(ids);
     });
 
     it('returns no workflows for an unrelated query', () => {

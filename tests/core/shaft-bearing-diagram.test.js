@@ -9,7 +9,7 @@ function setup() {
         'js/shaft-torsion-calculation.js',
         'js/factor-of-safety-calculation.js',
         'js/bearing-life-calculation.js',
-        'js/shaft-bearing-core.js',
+        'js/polynomial-roots.js', 'js/shaft-bearing-core.js',
         'js/shaft-bearing-project.js',
         'js/shaft-bearing-example.js',
         'js/engineering-diagram.js',

@@ -6,7 +6,7 @@ import { loadCalculatorPage } from '../helpers/browser-test-utils.js';
 const scripts = [
     'engineering-units', 'beam-section-properties', 'beam-study-calculations',
     'shaft-torsion-calculation', 'bearing-life-calculation', 'factor-of-safety-calculation',
-    'shaft-bearing-core', 'shaft-bearing-project', 'shaft-bearing-example'
+    'polynomial-roots', 'shaft-bearing-core', 'shaft-bearing-project', 'shaft-bearing-example'
 ].map((script) => `js/${script}.js`);
 const katexAssets = process.env.FORMULA_FOUNDRY_KATEX_DIR;
 let page, model, input;

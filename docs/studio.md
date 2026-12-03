@@ -30,9 +30,9 @@ The #42 SVG renderers, #43 verified examples, #44 and #45 project models, and #4
 
 ## Beam Design Studio integration
 
-Use the workspace action group for support, point-load, distributed-load and moment tools. Place undo and redo beside those commands, with native disabled states derived from the future beam editor's history. Place the selectable SVG in the viewport. A labeled object list should select the same support or load as a keyboard or pointer action on the SVG.
+The third workflow opens on a dimensioned beam elevation with a modeling toolbar, selectable object list and contextual properties. Its compact inspector moves below the viewport on phones. The shared Actions popover delegates solve, save and export to the same page controls.
 
-Show the selected object's position, magnitude, extent and units in the inspector. Dragging and direct numerical entry should commit through one model-edit operation. Keep transient pointer movement and selection outside the persisted engineering values. Connect solve status, validation, result cards and plots to model changes. Follow the existing graphics and worked-example standards and use the report adapter for snapshots.
+The drawing and inspector select objects by ID. An inverse screen transformation maps both mouse and touch positions to beam stations. Numerical edits and completed drags pass through the same validation and history boundary. A canceled gesture restores the current solved view immediately. Model snapshots, presentation state and pointer capture have separate lifetimes. See the [engineering specification and implementation guide](beam-studio.md).
 
 ## Browser review
 

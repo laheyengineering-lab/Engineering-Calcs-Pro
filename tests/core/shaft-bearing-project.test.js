@@ -7,7 +7,7 @@ beforeAll(() => {
     const context = createContext({ window: {}, Blob });
     for (const script of ['engineering-units', 'beam-section-properties', 'beam-study-calculations',
         'shaft-torsion-calculation', 'factor-of-safety-calculation', 'bearing-life-calculation',
-        'shaft-bearing-core', 'shaft-bearing-project', 'shaft-bearing-example']) {
+        'polynomial-roots', 'shaft-bearing-core', 'shaft-bearing-project', 'shaft-bearing-example']) {
         runInContext(readFileSync('js/' + script + '.js', 'utf8'), context, { filename: script });
     }
     model = context.window.FormulaFoundryShaftBearing;
