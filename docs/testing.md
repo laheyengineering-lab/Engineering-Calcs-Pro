@@ -119,3 +119,7 @@ For a Chromium review, start a local HTTP server. Check the Electrical Engineeri
 ## Beam Design Studio
 
 The core suite checks beam equilibrium, station jumps, curvature integration, independently located extrema, fiber stresses, material provenance, SI and US units, project history and report portability. The Chromium review builds a beam through actual pointer and keyboard input, compares alternatives, reimports both file formats, prints an A4 report and exercises touch cancellation. [Verification procedure and acceptance captures](beam-studio.md#browser-acceptance)
+
+## Fluid Power System Designer
+
+Run the independent decimal worksheet with `python tests/fixtures/fluid-power-reference.py`. The Vitest cases verify force inequalities, coupled port flows, pressure references, cycle energy, air demand, rod applicability, units, history, alternatives and mixed schema-v1 reports. The Chromium acceptance script exercises the actual page and produces its own review PDF. [Procedure and browser results](fluid-power-studio.md#browser-acceptance)
