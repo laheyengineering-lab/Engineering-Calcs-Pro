@@ -71,6 +71,14 @@ function computePipePressureDrop({ length, roughness, minorCoefficient = 0, ...p
     return { ...r, relativeRoughness, darcyFactor, major, minor, total, headLoss: total / (pipe.density * STANDARD_GRAVITY) };
 }
 
+// Shared SI pressure-duty calculation. Callers validate pressure rise (Pa),
+// inlet flow (m³/s), pump efficiency and optional operating duration (s).
+function computePressureDuty({ flow, pressure, efficiency, duration }) {
+    const hydraulicPower = flow * pressure;
+    const shaftPower = hydraulicPower / efficiency;
+    return { hydraulicPower, shaftPower, energy: duration == null ? undefined : shaftPower * duration };
+}
+
 function computePumpPower({ flow, pressure, head, density, efficiency, duration }) {
     requireEngineeringNumber(flow, "Flow rate", 0, true);
     requireEngineeringNumber(density, "Density");
@@ -84,9 +92,7 @@ function computePumpPower({ flow, pressure, head, density, efficiency, duration 
         head = pressure / (density * STANDARD_GRAVITY);
     }
     if (duration != null) requireEngineeringNumber(duration, "Operating duration", 0, true);
-    const hydraulicPower = flow * pressure;
-    const shaftPower = hydraulicPower / efficiency;
-    return { pressure, head, hydraulicPower, shaftPower, energy: duration == null ? undefined : shaftPower * duration };
+    return { pressure, head, ...computePressureDuty({ flow, pressure, efficiency, duration }) };
 }
 
 function computeCylinderVolumes(bore, rod, stroke) {
