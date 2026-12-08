@@ -9,6 +9,11 @@ const { WORKFLOWS, getWorkflow, getRelatedWorkflows, searchWorkflows } = registr
 const calculators = registryWindow.eval('calculators').filter((calculator) => calculator.status !== 'coming-soon');
 const calculatorPaths = new Map(calculators.map(({ id, path }) => [id, path]));
 const expectedWorkflows = {
+    'fluid-power-studio': {
+        path: 'workflows/fluid-power.html',
+        discipline: 'Fluid Power',
+        related: ['cylinder-force', 'hydraulic-cylinder-speed', 'pneumatic-air-consumption', 'pump-hydraulic-power', 'column-buckling']
+    },
     'beam-studio': {
         path: 'workflows/beam-studio.html',
         discipline: 'Structural Mechanics',
@@ -78,7 +83,8 @@ describe('engineering workflow discovery', () => {
     });
 
     it.each([
-        ['Pump', 'fluid-system'],
+        ['Pump', 'fluid-system', 'fluid-power-studio'],
+        ['reference air', 'fluid-power-studio'],
         ['Piping', 'fluid-system'],
         ['  HYDRAULIC HEAD  ', 'fluid-system'],
         ['shaft', 'shaft-bearing'],
@@ -173,7 +179,7 @@ describe('calculator catalog discovery', () => {
             expect(calculatorLinks()).toHaveLength(0);
             expect(document.querySelector('#emptyState').hidden).toBe(false);
             expect(workflowResults.hidden).toBe(false);
-            expect(document.querySelector('#searchStatus').textContent).toMatch(/1 (engineering )?workflow/i);
+            expect(document.querySelector('#searchStatus').textContent).toMatch(/2 (engineering )?workflows/i);
 
             search.value = 'no matching engineering tool';
             search.dispatchEvent(new window.Event('input'));

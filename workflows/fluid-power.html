@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Size a double-acting cylinder and assess its directional forces, supply duty and complete machine cycle.">
+    <meta name="theme-color" content="#26282B">
+    <title>Fluid Power System Designer | Formula Foundry</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/study-chart.css">
+    <link rel="icon" type="image/svg+xml" href="../assets/brand/icons/formula-foundry-icon.svg">
+    <link rel="stylesheet" href="../css/studio.css">
+    <link rel="stylesheet" href="../css/fluid-power.css">
+    <link rel="stylesheet" href="../css/fluid-power-results.css">
+    <link rel="stylesheet" href="../css/fluid-power-diagram.css">
+</head>
+<body class="studio">
+<a class="skip-link" href="#main">Skip to Fluid Power System Designer</a>
+<header class="site-header">
+    <div class="site-header-inner">
+        <a class="brand" href="../index.html" aria-label="Formula Foundry home">
+            <img class="brand-logo" src="../assets/brand/logos/formula-foundry-logo-horizontal-reversed.svg" alt="Formula Foundry" width="274" height="34">
+        </a>
+        <div class="site-navigation">
+            <nav class="site-nav" aria-label="Primary">
+                <a href="../index.html#catalog">Calculators</a>
+                <a class="studies-nav-link" href="../design-studies.html">Design Studies</a>
+                <a class="workflows-nav-link" href="index.html" aria-current="true">Engineering Workflows</a>
+                <a class="report-nav-link" href="../report.html">Project Reports <span class="report-count" hidden aria-hidden="true"></span></a>
+            </nav>
+            <nav class="site-nav site-nav-secondary" aria-label="Resources">
+                <a href="../references.html">References</a>
+                <a href="../methodology.html">Methodology</a>
+                <a href="../about.html">About</a>
+            </nav>
+        </div>
+    </div>
+</header>
+<script src="../js/calculator-data.js"></script>
+<script src="../js/workflow-data.js"></script>
+<script src="../js/studio-shell.js"></script>
+
+<main id="main" class="fp-workspace">
+    <header class="fp-heading">
+        <div><a class="fp-crumb" href="index.html">Engineering Workflows</a><h1>Fluid Power System Designer</h1>
+            <div class="fp-identity"><a id="projectLabel" href="#project">Actuator project</a><a id="modelStatus" href="#results"></a></div></div>
+        <div class="fp-actions"><label for="units" class="fp-sr">Display units</label><select id="units"><option value="si">SI metric</option><option value="us">US customary</option></select>
+            <form id="analysisForm"><button id="solve" type="submit" class="fp-primary"><svg aria-hidden="true"><use href="../assets/beam-tools.svg#solve"></use></svg>Solve model</button></form></div>
+    </header>
+    <nav class="fp-nav" aria-label="Workspace sections">
+        <a href="#model">System model</a><a href="#cycle">Motion cycle</a><a href="#results">Results</a><a href="#comparison">Alternatives</a><a href="#project">Project</a><a href="#report">Report</a><a href="#worked-examples">Worked examples</a>
+    </nav>
+    <noscript>Enable JavaScript to configure and solve the actuator.</noscript>
+    <section id="model" class="fp-panel" aria-label="System model">
+        <header class="fp-tools">
+            <div class="fp-switch" role="group" aria-label="Operating mode"><button data-mode="hydraulic">Hydraulic</button><button data-mode="pneumatic">Pneumatic</button></div>
+            <div id="designTools" class="fp-design-tools" aria-label="Sizing and assessment" role="group"></div>
+            <div class="fp-history"><button id="undo" title="Undo model edit" aria-label="Undo model edit"><svg aria-hidden="true"><use href="../assets/beam-tools.svg#undo"></use></svg></button><button id="redo" title="Redo model edit" aria-label="Redo model edit"><svg aria-hidden="true"><use href="../assets/beam-tools.svg#redo"></use></svg></button></div>
+        </header>
+        <div class="fp-model-grid">
+            <div class="fp-drawing">
+                <div class="fp-panel-head"><h2>Actuator schematic</h2><span id="stageReadout"></span></div>
+                <div id="canvas" tabindex="0" role="region" aria-label="Selectable actuator schematic"></div>
+                <div class="fp-preview-transport" role="group" aria-label="Schematic cycle preview">
+                    <button type="button" id="previewPlay" aria-label="Play cycle preview">Play cycle</button>
+                    <label class="fp-sr" for="previewCursor">Schematic time cursor in seconds</label><input id="previewCursor" type="range" min="0" step="any" value="0">
+                    <output id="previewTime" for="previewCursor"></output>
+                </div>
+                <div class="fp-object-panel"><h3>Model objects</h3><div id="objects" aria-label="Select a component" role="group"></div></div>
+            </div>
+            <aside id="inspector" aria-labelledby="inspectorLabel">
+                <div class="fp-panel-head"><h2 id="inspectorLabel">Properties</h2><span id="componentType"></span></div>
+                <div class="fp-property-inner"><h3 id="inspectorHeading"></h3><form id="propertyForm" novalidate></form></div>
+            </aside>
+        </div>
+        <p id="feedback" role="status"></p>
+    </section>
+    <section id="cycle" class="fp-panel fp-section">
+        <div class="fp-section-head"><h2>Motion cycle</h2><label class="fp-inline">Profile<select id="profile"><option value="velocity">Signed velocity</option><option value="pressure">Chamber pressures</option><option value="force">Pressure force</option><option value="flow">Flow demand</option></select></label></div>
+        <div id="stages" role="group" aria-label="Cycle stages"></div>
+        <div id="cycleChart" tabindex="0" role="region" aria-label="Cycle response chart"></div>
+        <div class="fp-transport">
+            <div class="fp-actions"><button id="play">▶ Play</button><button id="pause" hidden>Ⅱ Pause</button><button id="reset">Reset</button></div>
+            <label class="fp-sr" for="cursor">Cycle time cursor in seconds</label><input id="cursor" type="range" min="0" step="any" value="0"><output id="timeReading" for="cursor"></output>
+        </div>
+        <p class="fp-help">Ideal constant-speed strokes. The cursor follows commanded motion. Dwell pressure and power are unspecified. Acceleration, valve switching, pressure buildup, compressibility and impacts require a dynamic model.</p>
+    </section>
+    <section id="results" class="fp-panel fp-section"><h2>Engineering results</h2><p id="resultStatus" role="status"></p><div id="resultBody"></div></section>
+    <section id="comparison" class="fp-panel fp-section">
+        <div class="fp-section-head"><h2>Design alternatives</h2><button id="duplicate">Duplicate configuration</button></div>
+        <div class="fp-config-fields"><label>Active configuration<select id="configSelect"></select></label><label>Configuration name<input id="configName" maxlength="70"></label>
+        <div class="fp-actions"><button id="baseline">Set baseline</button><button id="deleteConfig">Delete alternative</button></div></div><div id="comparisonTable" class="fp-scroll"></div>
+        <h3>Parametric studies</h3><div id="studies"></div>
+    </section>
+    <section id="project" class="fp-panel fp-section"><h2>Engineering project</h2>
+        <div class="fp-project-fields"><label>Project title<input id="projectTitle" maxlength="100" placeholder="Untitled actuator project"></label><label>Application description<textarea id="projectDescription" maxlength="400" rows="2"></textarea></label><label>Engineering notes<textarea id="projectNotes" maxlength="800" rows="2"></textarea></label></div>
+        <div class="fp-actions"><button id="newProject">New project</button><button id="save" data-workspace-action="save">Save locally</button><button id="reload">Reload saved project</button><button id="export" data-workspace-action="export">Export workflow JSON</button><button id="import">Import workflow JSON</button><input id="projectFile" type="file" accept=".json,application/json" hidden></div><p id="saveStatus" role="status"></p>
+    </section>
+    <section id="report" class="fp-panel fp-section"><div class="fp-section-head"><h2>Project Report</h2><div class="fp-actions"><button id="addReport" disabled>Add analysis to report</button><a href="../report.html">Open report ↗</a></div></div><p id="reportStatus" role="status"></p></section>
+    <section id="worked-examples" class="fp-panel fp-section"><h2>Worked examples</h2><div id="fluidPowerExamples"></div></section>
+</main>
+<script src="../js/engineering-units.js"></script>
+<script src="../js/cylinder-geometry.js"></script>
+<script src="../js/fluid-thermal-calculations.js"></script>
+<script src="../js/column-buckling-calculation.js"></script>
+<script src="../js/engineering-diagram.js"></script>
+<script src="../js/calculator-diagrams.js"></script>
+<script src="../js/report-builder.js"></script>
+<script src="../js/study-chart.js"></script>
+<script src="../js/fluid-power-model.js"></script>
+<script src="../js/fluid-power-project.js"></script>
+<script src="../js/fluid-power-report.js"></script>
+<script src="../js/fluid-power-results.js"></script>
+<script src="../js/fluid-power-diagram.js"></script>
+<script src="../js/fluid-power-inspector.js"></script>
+<script src="../js/fluid-power-examples.js"></script>
+<script src="../js/fluid-power-page.js"></script>
+<script src="../js/katex-loader.js"></script>
+</body>
+</html>

@@ -37,3 +37,7 @@ The drawing and inspector select objects by ID. An inverse screen transformation
 ## Browser review
 
 The [screenshot directory](studio-screenshots/) contains matched 1440 px before/after views of all three pilot pages, the standalone calculator and report editor, pinned and temporary navigation, the rail, palette, mobile catalog and drawer, tablet workspaces, plots, comparison, results and a rasterized A4 report page. The automated shaft Chromium review also exercises drawer modality, preference reload, print CSS, engineering edits, units, workflow JSON, report JSON and print-to-PDF. Run it with the pinned KaTeX distribution as described in its file header.
+
+## Fluid Power System Designer
+
+Select a chamber, port path, cylinder or motion stage to edit the corresponding operating condition. The sectional drawing and position/velocity chart share a time cursor. Only the physical editor can commit a model revision. Cursor movement, selection and display units use view state. The report captures an independent static projection of the solved configuration. [Engineering model and verification](fluid-power-studio.md)

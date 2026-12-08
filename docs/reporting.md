@@ -50,5 +50,10 @@ Fluid System Designer appends the active calculated configuration with the desig
 
 Each analysis adds one schema-v1 entry with the shaft geometry, material condition and property basis, signed transverse loads, torque stations, bearing inputs, and calculated results. The report reconstructs the assembly schematic and plots the saved nominal equivalent stress samples. The signed transverse and bending results, configuration comparison, and diameter sweep use the existing report tables. Reports preserve the selected presentation units at the time of capture. [Shaft & Bearing System Designer](shaft-bearing-workflow.md)
 
+## Fluid Power System Designer snapshots
+
+A solved actuator configuration adds its pressure basis, geometry, directional forces, supply duty, four-stage cycle, design margins and optional rod check to a schema-v1 report. The section is reconstructed at mid-extension. A position-versus-time chart preserves both dwells. The five-table limit allows grouped engineering details and a side-by-side comparison of up to eight configurations. A failed design requirement remains reportable. [Fluid Power System Designer](fluid-power-studio.md)
+
 ## Tests
+
 `tests/core/report-builder.test.js`, `tests/smoke/project-report.test.js`, `tests/smoke/new-calculators-registry.test.js`.

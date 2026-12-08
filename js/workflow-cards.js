@@ -61,7 +61,26 @@
         return g.svg;
     }
 
+    function drawActuatorPreview(document) {
+        const g = root.FormulaFoundryDiagram.scene(document, {
+            size: [420, 147], label: "Double-acting single-rod cylinder", title: "Actuator section",
+            description: "The cap port supplies the full piston face during extension. Fluid leaves the rod-side port.",
+            className: "workflow-card-preview"
+        });
+        g.rect(60, 54, 232, 48, "ff-body-muted");
+        g.rect(66, 60, 118, 36, "ff-accent-body");
+        g.rect(184, 60, 12, 36);
+        g.rect(196, 72, 138, 12);
+        g.line(79, 101, 79, 118, "ff-outline");
+        g.line(271, 101, 271, 118, "ff-outline");
+        g.text(80, 138, "Cap port", { anchor: "middle" });
+        g.text(271, 138, "Rod port", { anchor: "middle" });
+        g.arrow(255, 39, 329, 39, { kind: "force", label: "Extension", labelY: 24 });
+        return g.svg;
+    }
+
     const previews = {
+        "fluid-power-studio": drawActuatorPreview,
         "beam-studio": drawBeamPreview,
         "fluid-system": drawFluidPreview,
         "shaft-bearing": drawShaftPreview

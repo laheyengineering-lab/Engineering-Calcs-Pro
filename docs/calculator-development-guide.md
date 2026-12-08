@@ -491,3 +491,5 @@ Calculator and shared-site styling primarily lives in `css/style.css`; the Desig
 For new workspaces or migration of existing pages, follow the [Studio shell and component conventions](studio.md).
 
 For a graphical workflow, use a versioned physical model shared by the viewport, numeric inspector, solver and project importer. Test known-answer cases before wiring controls, then exercise transformed pointer coordinates, draft state, history and report snapshots in a browser. [Beam Design Studio implementation](beam-studio.md)
+
+For time-dependent views of a specified operating cycle, calculate the stages once from authoritative physical inputs. Map elapsed time to an immutable solution and keep animation, cursor position, selection and presentation units outside the project history. Capture the graphical hit before blur can redraw the edited object. Provide keyboard-accessible equivalents and verify a real touch pan alongside tap selection. [Actuator editing and project exchange](fluid-power-studio.md#graphical-editing-alternatives-and-project-exchange)

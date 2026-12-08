@@ -49,6 +49,23 @@
                 "Configuration comparison, point-load position study and report snapshots"
             ],
             limits: "Straight, prismatic, linear-elastic beams in one plane with an end clamp or one pin and one roller. Static transverse bending only."
+        },
+        {
+            id: "fluid-power-studio",
+            name: "Fluid Power System Designer",
+            discipline: "Fluid Power",
+            description: "Size a single-rod actuator and inspect chamber forces, cycle timing, hydraulic pump duty and pneumatic air demand.",
+            path: "workflows/fluid-power.html",
+            keywords: ["actuator", "cylinder", "hydraulic", "pneumatic", "pump", "machine cycle", "reference air", "buckling"],
+            relatedCalculators: ["cylinder-force", "hydraulic-cylinder-speed", "pneumatic-air-consumption", "pump-hydraulic-power", "column-buckling"],
+            capabilities: [
+                "Sectional cylinder and synchronized motion cycle",
+                "Directional force balance and inverse bore sizing",
+                "Hydraulic supply and return flow, power and motion energy",
+                "Pneumatic swept-volume demand at specified reference conditions",
+                "Rod assessment, requirements, design alternatives and sensitivity"
+            ],
+            limits: "One double-acting cylinder with specified steady stroke conditions. Acceleration, valve dynamics, transient filling, dwell power and equipment performance curves are outside the model."
         }
     ];
 
