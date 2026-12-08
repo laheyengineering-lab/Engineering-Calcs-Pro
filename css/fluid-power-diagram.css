@@ -1,0 +1,65 @@
+/* Shared by the Studio viewport and reconstructed schema-v1 report figures. */
+.fp-section-view, .fp-cycle-view {
+    --fp-ink: #34393c;
+    --fp-muted: #5c6568;
+    --fp-rule: #bcb8ad;
+    --fp-copper: #ad4a20;
+    color: var(--fp-ink);
+    font-variant-numeric: tabular-nums;
+}
+.fp-section-view { min-width: 640px; }
+.fp-cycle-view { min-width: 550px; }
+.fp-object[data-object] { cursor: pointer; }
+.fp-object.fp-picked .fp-drawing-label, .fp-object.fp-picked .fp-drawing-key,
+.fp-object[data-object]:hover .fp-drawing-label { fill: #9a3f14; font-weight: 700; }
+.fp-object.fp-picked .fp-metal, .fp-object.fp-picked .fp-head, .fp-object.fp-picked .fp-valve,
+.fp-object.fp-picked .fp-charge, .fp-object.fp-picked .fp-neutral, .fp-object.fp-picked .fp-discharge,
+.fp-object.fp-picked .fp-shaft, .fp-object.fp-picked .fp-symbol-open { stroke: var(--fp-copper); stroke-width: 2.7; }
+.fp-object.fp-picked .fp-pipe { stroke: var(--fp-copper); stroke-width: 3.2; }
+.fp-charge { fill: #eecab4; stroke: #c98964; }
+.fp-discharge { fill: #dce7e7; stroke: #99acb1; }
+.fp-neutral { fill: #ecebe5; stroke: #acaaa2; }
+.fp-metal, .fp-head, .fp-shaft, .fp-hole, .fp-piston, .fp-valve, .fp-symbol-open { stroke: var(--fp-ink); stroke-width: 1.7; }
+.fp-metal { fill: #e6e5de; }
+.fp-head { fill: #b9bdbb; }
+.fp-piston { fill: #7d8586; }
+.fp-seal, .fp-symbol-fill { fill: var(--fp-ink); }
+.fp-shaft { fill: #d5d9d7; }
+.fp-hole, .fp-valve, .fp-symbol-open { fill: #fffdf8; }
+.fp-shine { stroke: #fffdf8; stroke-width: 2; }
+.fp-bolt { stroke: #555e5d; stroke-width: 2; }
+.fp-pipe { fill: none; stroke: var(--fp-ink); stroke-width: 2; stroke-linejoin: round; }
+.fp-pipe.fp-charged-line { stroke: var(--fp-copper); }
+.fp-section-view .ff-arrow-flow .ff-arrow-head { fill: var(--fp-ink); }
+.fp-leader, .fp-rule { stroke: var(--fp-rule); stroke-width: 1; }
+.fp-drawing-value, .fp-drawing-label, .fp-drawing-key, .fp-flow-value, .fp-stage-label, .fp-stage-active-label, .fp-port-id {
+    fill: var(--fp-ink); font-size: 14px; font-weight: 600;
+}
+.fp-drawing-label { font-weight: 500; }
+.fp-drawing-key, .fp-port-id, .fp-stage-label, .fp-stage-active-label { font-size: 13px; }
+.fp-port-id, .fp-drawing-key, .fp-tick, .fp-flow-value, .fp-drawing-note { fill: var(--fp-muted); }
+.fp-flow-value, .fp-tick, .fp-drawing-note { font-size: 12px; }
+.fp-tick, .fp-drawing-value, .fp-flow-value { font-family: ui-monospace, monospace; }
+.fp-muted-mark, .fp-live-mark { stroke-width: 3; stroke: #7a9096; }
+.fp-live-mark { stroke: var(--fp-copper); }
+.fp-grid-line { stroke: #d5d3ca; stroke-dasharray: 3 4; }
+.fp-stage, .fp-stage-active { fill: #e8e5dd; stroke: #fffdf9; stroke-width: 1; }
+.fp-stage-active { fill: #383e40; }
+.fp-stage-active-label { fill: #fff; }
+.fp-picked .fp-stage, .fp-picked .fp-stage-active { stroke: var(--fp-copper); stroke-width: 2; }
+.fp-position-line, .fp-profile-line, .fp-profile-secondary { fill: none; stroke-linejoin: round; stroke-width: 2.8; }
+.fp-position-line { stroke: var(--fp-copper); }
+.fp-profile-line { stroke: #436571; }
+.fp-profile-secondary { stroke: #8e441f; stroke-dasharray: 6 4; }
+.fp-time-line { stroke: #484b4c; stroke-dasharray: 4 3; stroke-width: 1.4; }
+.fp-position-cursor { fill: #fffdf8; stroke: var(--fp-copper); stroke-width: 2; }
+@media print {
+    .fp-section-view, .fp-cycle-view { min-width: 0; width: 100%; print-color-adjust: exact; }
+}
+
+.fp-section-view .ff-centerline, .fp-section-view .fp-shine { pointer-events:none; }
+.fp-guide { fill:#b68353; stroke:var(--fp-ink); stroke-width:1.1; }
+.fp-section-view .ff-section { fill:#eeede7; }
+.fp-section-view .ff-hatch-line { stroke:#6f7575; }
+.fp-section-view .fp-picked .ff-section { stroke:var(--fp-copper); }
+.fp-external-load { fill:#466877; font-weight:650; font-size:12px; }

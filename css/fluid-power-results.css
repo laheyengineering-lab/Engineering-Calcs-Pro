@@ -1,0 +1,17 @@
+.fp-table-scroll { max-width: 100%; overflow-x: auto; margin: 1rem 0; }
+.fp-table-scroll table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: .88rem; }
+.fp-table-scroll caption { text-align: left; font-weight: 700; color: #393733; padding: .45rem 0; }
+.fp-table-scroll :is(td,th) { padding: .5rem .65rem; border-bottom: 1px solid #ddd8cf; text-align: left; }
+.fp-table-scroll th { background: #f1eee8; }
+.fp-table-scroll tr:nth-child(even) { background: #faf9f6; }
+.fp-result-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 1px; background: #d7d4cc; border: 1px solid #d7d4cc; }
+.fp-result-metrics div { background: #faf9f6; padding: .8rem 1rem; }
+.fp-result-metrics dt { font-size: .78rem; }
+.fp-result-metrics dd { font-size: 1.22rem; font-variant-numeric: tabular-nums; font-weight: 700; margin: .2rem 0 0; }
+.fp-constraint-summary { border-inline-start: 4px solid currentColor; padding: .55rem .85rem; }
+.fp-table-scroll [data-status="not met"],.fp-constraint-summary[data-status="not met"] { color: #92371e; background: #fff0e8; font-weight: 700; }
+.fp-table-scroll [data-status=met],.fp-constraint-summary[data-status=met] { color: #285844; background: #eef5ef; }
+.fp-study-form { display: flex; gap: .7rem; align-items: end; flex-wrap: wrap; }
+.fp-study-form label { display: grid; gap: .25rem; font-size: .85rem; }
+.fp-study-form input { width: 7rem; }
+.fp-study-output .study-chart { display:block; width: min(100%,720px); height:auto; margin: 1rem auto; }
