@@ -27,3 +27,11 @@ Checkpoint 1 is `8f5d04e`. The model and inspector now share an SI edit transact
 The 57 numerical tests and three DOM interaction journeys pass. Chromium 156 selected the roof directly from the drawing, synchronized the inspector and returned to the south wall. Initial screenshot inspected. Commit subject: “Add graphical building and thermal assembly editing”.
 
 Next add portable projects, independent configurations, requirements, sensitivity, report snapshots and registry discovery. Full browser journeys, published examples, final visual review and the full test suite remain outstanding.
+
+## Checkpoint 3 · Integrated workspace
+
+Checkpoint 2 is `a9e3f8b`. Added complete result schedules, signed/gross balances, project criteria, constant-condition energy and optional entered efficiency/COP, independent alternatives, two solver-backed sweeps, workflow discovery, validated portable JSON and local save. Schema-v1 reports store detached results, individual openings, continuous and path layers, material bases, per-path films/fractions, comparisons, a reconstructible envelope and a path temperature section.
+
+Nine additional project, sensitivity and report tests pass, including restoration alongside legacy schema-v1 entries. Registry and contextual discovery tests pass. The fourth checkpoint will publish the three numerical examples, exercise actual browser journeys, inspect desktop/mobile captures and printed pages, run regressions and submit one PR.
+
+Chromium verified that a duplicated 200 mm alternative solves to 3008.531609 W, generates the study chart, survives local save/reload and appends to Project Reports. Commit subject: “Integrate thermal studies, alternatives, persistence and Project Reports”.

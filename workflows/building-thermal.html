@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="../css/study-chart.css">
     <link rel="icon" type="image/svg+xml" href="../assets/brand/icons/formula-foundry-icon.svg">
     <link rel="stylesheet" href="../css/studio.css">
+    <link rel="stylesheet" href="../css/building-thermal-drawing.css">
     <link rel="stylesheet" href="../css/building-thermal.css">
 </head>
 <body class="studio">
@@ -45,7 +46,7 @@
         <div class="bt-actions"><label class="bt-sr" for="units">Display units</label><select id="units"><option value="si">SI metric</option><option value="us">US customary</option></select>
             <form id="analysisForm"><button class="bt-primary" type="submit" id="solve">Solve model</button></form></div>
     </header>
-    <nav class="bt-nav" aria-label="Workspace sections"><a href="#model">Building model</a><a href="#construction">Assemblies</a><a href="#results">Results</a></nav>
+    <nav class="bt-nav" aria-label="Workspace sections"><a href="#model">Building model</a><a href="#construction">Assemblies</a><a href="#results">Results</a><a href="#alternatives">Alternatives</a><a href="#studies">Studies</a><a href="#project">Project</a><a href="#report">Report</a><a href="#worked-examples">Examples</a></nav>
     <section id="model" class="bt-panel" aria-label="Building model">
         <div class="bt-panelbar"><h2>Building model</h2><div class="bt-actions"><button id="undo" aria-label="Undo model edit">↶ Undo</button><button id="redo" aria-label="Redo model edit">↷ Redo</button></div></div>
         <div class="bt-model-grid"><div class="bt-board">
@@ -65,15 +66,44 @@
         <div id="assemblyBody"></div>
     </section>
     <section id="results" class="bt-panel bt-section"><h2>Engineering results</h2><p id="resultStatus"></p><div id="resultBody"></div></section>
+    <section id="criteria" class="bt-panel bt-section"><h2>Operating period and design criteria</h2>
+        <div id="periodFields"></div><details class="bt-details" id="limits"><summary>User design limits</summary>
+        <p class="bt-help">Leave a criterion empty to omit it. Limits apply to this configuration.</p><div id="requirementFields" class="bt-fields"></div></details></section>
+    <section id="alternatives" class="bt-panel bt-section"><div class="bt-section-head"><h2>Design alternatives</h2><button id="duplicate">Duplicate configuration</button></div>
+        <div class="bt-config-row"><label class="bt-field">Active configuration<select id="configSelect"></select></label>
+        <label class="bt-field">Configuration name<input id="configName" maxlength="70"></label><div class="bt-actions"><button id="baseline">Set baseline</button><button id="deleteConfig">Delete alternative</button></div></div><div id="comparisonTable"></div></section>
+    <section id="studies" class="bt-panel bt-section"><h2>Parametric studies</h2>
+        <div class="bt-config-row"><label class="bt-field">Study<select id="studyKind"><option value="thickness">Layer thickness</option><option value="infiltration">Operating infiltration</option></select></label>
+        <label id="studySurfaceLabel" class="bt-field">Study surface<select id="studySurface"></select></label>
+        <label id="studyLayerLabel" class="bt-field">Material layer<select id="studyLayer"></select></label></div>
+        <p id="studyBasis" class="bt-help"></p><div class="bt-config-row"><label class="bt-field">Start <span id="startUnit"></span><input type="number" step="any" id="studyStart"></label>
+        <label class="bt-field">End <span id="endUnit"></span><input type="number" step="any" id="studyEnd"></label><label class="bt-field">Samples<input type="number" id="studyCount" min="2" max="41" value="7"></label><button id="runStudy">Run study</button></div>
+        <div id="studyOutput" aria-live="polite"></div></section>
+    <section id="project" class="bt-panel bt-section"><h2>Engineering project</h2>
+        <div class="bt-config-row"><label class="bt-field">Project title<input id="projectTitle" maxlength="100"></label>
+        <label class="bt-field">Application description<textarea id="projectDescription" rows="2" maxlength="400"></textarea></label>
+        <label class="bt-field">Engineering notes<textarea id="projectNotes" rows="2" maxlength="800"></textarea></label></div>
+        <div class="bt-actions"><button id="newProject">New project</button><button id="save" data-workspace-action="save">Save locally</button><button id="reload">Reload local save</button>
+            <button id="export" data-workspace-action="export">Export workflow JSON</button><button id="import">Import workflow JSON</button><input id="projectFile" type="file" accept=".json,application/json" hidden></div>
+        <p id="saveStatus" role="status"></p></section>
+    <section id="report" class="bt-panel bt-section"><div class="bt-section-head"><h2>Project Report</h2><div class="bt-actions"><button id="addReport">Add analysis to report</button><a href="../report.html">Open report ↗</a></div></div><p id="reportStatus" role="status"></p></section>
+    <section id="worked-examples" class="bt-panel bt-section"><h2>Worked examples</h2><div id="thermalExamples"></div></section>
 </main>
 <script src="../js/engineering-units.js"></script>
 <script src="../js/fluid-thermal-calculations.js"></script>
 <script src="../js/engineering-diagram.js"></script>
+<script src="../js/calculator-diagrams.js"></script>
+<script src="../js/report-builder.js"></script>
+<script src="../js/study-chart.js"></script>
 <script src="../js/building-thermal-model.js"></script>
 <script src="../js/building-thermal-units.js"></script>
 <script src="../js/building-thermal-project.js"></script>
 <script src="../js/building-thermal-diagram.js"></script>
 <script src="../js/building-thermal-inspector.js"></script>
+<script src="../js/building-thermal-report-diagram.js"></script>
+<script src="../js/building-thermal-analysis.js"></script>
+<script src="../js/building-thermal-report.js"></script>
+<script src="../js/building-thermal-workspace.js"></script>
 <script src="../js/building-thermal-page.js"></script>
 </body>
 </html>

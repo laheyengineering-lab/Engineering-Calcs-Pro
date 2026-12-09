@@ -9,6 +9,11 @@ const { WORKFLOWS, getWorkflow, getRelatedWorkflows, searchWorkflows } = registr
 const calculators = registryWindow.eval('calculators').filter((calculator) => calculator.status !== 'coming-soon');
 const calculatorPaths = new Map(calculators.map(({ id, path }) => [id, path]));
 const expectedWorkflows = {
+    'building-thermal-studio': {
+        path: 'workflows/building-thermal.html',
+        discipline: 'Thermal / HVAC',
+        related: ['multilayer-insulation', 'wall-heat-loss']
+    },
     'fluid-power-studio': {
         path: 'workflows/fluid-power.html',
         discipline: 'Fluid Power',

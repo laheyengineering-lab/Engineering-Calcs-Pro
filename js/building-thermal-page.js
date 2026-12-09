@@ -125,6 +125,9 @@
                 m.air.ventilation=0; m.air.recovery=0;
             }
             m.air.mode=value;
+        } else if (scope==="supply") {
+            m.period.supply=value===null?"delivered":key;
+            m.period.performance=value;
         } else if (scope==="layer" && key==="method") {
             if (value==="direct") {
                 layer.resistance=layer.thickness/layer.conductivity; delete layer.thickness; delete layer.conductivity;
@@ -239,7 +242,10 @@
             else if (data.place) startPlacement(data.place);
             else if (data.action) action(data.action);
             else if (data.layer) chooseLayer(data.layer);
-            else if (data.object) setSelection(data.object);
+            else if (data.object) {
+                setSelection(data.object);
+                if (el?.closest("#resultBody")) $("model").scrollIntoView();
+            }
             render();
         } catch(err) {render();tell(err.message,true);}
     });
@@ -270,7 +276,7 @@
     $("view").onchange=e=>{const value=e.target.value;if(finish()){placement=null;v.orientation=value;if(value!=="axon")setSelection(value,false);render();}};
     $("assemblySurface").onchange=e=>{const value=e.target.value;if(finish()){setSelection(value);render();}};
     $("heatView").onclick=()=>{if(finish()){v.heat=!v.heat;render();}};
-    if (window.BuildingThermalWorkspace) services=BuildingThermalWorkspace.attach({editor,v,render,resetView,finish,commit,tell,setSelection});
+    if (window.BuildingThermalWorkspace) services=BuildingThermalWorkspace.attach({editor,v,render,resetView,finish,commit,tell,setSelection,sync});
     render();
     if (window.ResizeObserver) {
         let lastWidth=0;
