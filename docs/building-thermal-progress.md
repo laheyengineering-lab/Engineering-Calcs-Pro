@@ -1,0 +1,21 @@
+# Building Thermal Studio development record
+
+Feature branch `feature/building-thermal-studio` starts at merged PR #50, `d69b689`. Checkpoint commits can be located by their subjects in this branch's first-parent history.
+
+## Engineering contract before implementation
+
+One rectangular conditioned zone. South/north span length, east/west span width. Wall opening coordinates start at the lower left as seen from outdoors. Subtract openings once from the host. One flat upper boundary and one floor each use footprint area. Positive watts leave the zone. Each component uses its own boundary and H = UA. An adiabatic boundary has zero active H and heat rate.
+
+Store metres, kelvin, m³/s, s, W, J and area-normalized SI thermal properties. Store operating air changes as a frequency in s⁻¹. Assemblies define interior film, ordered continuous interior layers, area-weighted parallel path layers, ordered continuous exterior layers and exterior film. Reuse computeInsulation for each complete path and computeWallHeatTransfer for each active component. Sum transmittances weighted by area fraction. Infiltration and mechanical outdoor air are independent only in separate-stream mode. Total outdoor-air mode replaces both with one unrecovered stream.
+
+Primary interaction uses shared SVG drawing primitives and wall elevations backed by the same SI model as the inspector. One validated edit per history transaction. Store physical inputs separately from display and drafts. Snapshot solved configurations in the existing schema-v1 report system.
+
+An independent rational-arithmetic worksheet checks the workshop, 200 mm upgrade and parallel framing examples before workspace development. The user-specified wall properties are illustrative. Reference presets use identified records in EnergyPlus v24.2.0. The repository's structural metadata and standalone equations stay intact.
+
+**Scope.** Steady sensible loads at specified temperatures. Ground coupling, latent loads, solar gains, detailed thermal bridges, pressure-network effects and annual energy are outside the model.
+
+## Checkpoint 1 · Engineering foundation
+
+Completed the versioned solver, two layer bases, parallel paths, opening geometry, thermal boundaries, signed loads, air accounting, delivered/purchased energy, design criteria and SI/US adapters. All 57 focused tests and the independent Python worksheet pass. Public entry points are BuildingThermalModel.solve(model), validate(model), solveAssembly(assembly, insideK, boundaryK) and example(kind). Commit subject: “Implement and verify the single-zone thermal model”.
+
+Next implement the schematic, elevation placement, contextual inspector, section editor and bounded history. Full-suite, integration and browser verification remain outstanding.
