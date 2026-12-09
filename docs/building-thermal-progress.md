@@ -19,3 +19,11 @@ An independent rational-arithmetic worksheet checks the workshop, 200 mm upgrade
 Completed the versioned solver, two layer bases, parallel paths, opening geometry, thermal boundaries, signed loads, air accounting, delivered/purchased energy, design criteria and SI/US adapters. All 57 focused tests and the independent Python worksheet pass. Public entry points are BuildingThermalModel.solve(model), validate(model), solveAssembly(assembly, insideK, boundaryK) and example(kind). Commit subject: “Implement and verify the single-zone thermal model”.
 
 Next implement the schematic, elevation placement, contextual inspector, section editor and bounded history. Full-suite, integration and browser verification remain outstanding.
+
+## Checkpoint 2 · Graphical modeling and interaction
+
+Checkpoint 1 is `8f5d04e`. The model and inspector now share an SI edit transaction with 50-step undo/redo. All six boundaries have selectable views. Exterior elevations accept repeated window/door placement, exact coordinates and confirmed graphical repositioning. The section editor supports shared or independently copied assemblies, continuous layers, parallel paths, material overrides and path-specific temperatures. The property sheet identifies the affected surfaces.
+
+The 57 numerical tests and three DOM interaction journeys pass. Chromium 156 selected the roof directly from the drawing, synchronized the inspector and returned to the south wall. Initial screenshot inspected. Commit subject: “Add graphical building and thermal assembly editing”.
+
+Next add portable projects, independent configurations, requirements, sensitivity, report snapshots and registry discovery. Full browser journeys, published examples, final visual review and the full test suite remain outstanding.

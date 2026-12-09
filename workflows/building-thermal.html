@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Model a rectangular building envelope, compare thermal assemblies and assess steady-state sensible heating demand.">
+    <meta name="theme-color" content="#26282B">
+    <title>Building Thermal System Designer | Formula Foundry</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/study-chart.css">
+    <link rel="icon" type="image/svg+xml" href="../assets/brand/icons/formula-foundry-icon.svg">
+    <link rel="stylesheet" href="../css/studio.css">
+    <link rel="stylesheet" href="../css/building-thermal.css">
+</head>
+<body class="studio">
+<a class="skip-link" href="#main">Skip to Building Thermal System Designer</a>
+<header class="site-header">
+    <div class="site-header-inner">
+        <a class="brand" href="../index.html" aria-label="Formula Foundry home">
+            <img class="brand-logo" src="../assets/brand/logos/formula-foundry-logo-horizontal-reversed.svg" alt="Formula Foundry" width="274" height="34">
+        </a>
+        <div class="site-navigation">
+            <nav class="site-nav" aria-label="Primary">
+                <a href="../index.html#catalog">Calculators</a>
+                <a class="studies-nav-link" href="../design-studies.html">Design Studies</a>
+                <a class="workflows-nav-link" href="index.html" aria-current="true">Engineering Workflows</a>
+                <a class="report-nav-link" href="../report.html">Project Reports <span class="report-count" hidden aria-hidden="true"></span></a>
+            </nav>
+            <nav class="site-nav site-nav-secondary" aria-label="Resources">
+                <a href="../references.html">References</a>
+                <a href="../methodology.html">Methodology</a>
+                <a href="../about.html">About</a>
+            </nav>
+        </div>
+    </div>
+</header>
+<script src="../js/calculator-data.js"></script>
+<script src="../js/workflow-data.js"></script>
+<script src="../js/studio-shell.js"></script>
+
+<main id="main" class="bt-workspace">
+    <header class="bt-heading">
+        <div><a class="bt-crumb" href="index.html">Engineering Workflows</a><h1>Building Thermal System Designer</h1>
+            <div class="bt-identity"><span id="projectLabel"></span><span id="modelStatus" role="status"></span></div></div>
+        <div class="bt-actions"><label class="bt-sr" for="units">Display units</label><select id="units"><option value="si">SI metric</option><option value="us">US customary</option></select>
+            <form id="analysisForm"><button class="bt-primary" type="submit" id="solve">Solve model</button></form></div>
+    </header>
+    <nav class="bt-nav" aria-label="Workspace sections"><a href="#model">Building model</a><a href="#construction">Assemblies</a><a href="#results">Results</a></nav>
+    <section id="model" class="bt-panel" aria-label="Building model">
+        <div class="bt-panelbar"><h2>Building model</h2><div class="bt-actions"><button id="undo" aria-label="Undo model edit">↶ Undo</button><button id="redo" aria-label="Redo model edit">↷ Redo</button></div></div>
+        <div class="bt-model-grid"><div class="bt-board">
+            <div class="bt-toolbar"><label class="bt-inline">View<select id="view"><option value="axon">Axonometric</option></select></label>
+                <div class="bt-actions"><button id="heatView" aria-pressed="false">Heat transfer</button><button data-place="window">+ Window</button><button data-place="door">+ Door</button></div></div>
+            <div class="bt-paper"><div class="bt-drawing-head"><span id="drawingTitle"></span><span id="conditions"></span></div><div id="canvas"></div>
+                <div class="bt-drawing-foot"><span id="drawingCaption"></span><span id="drawingScale"></span></div></div>
+            <div id="placement" hidden></div>
+            <div id="modelMetrics" class="bt-metrics"></div>
+            <div class="bt-object-box"><h3>Model objects</h3><div id="objects" role="group" aria-label="Select model object"></div></div>
+        </div><aside id="inspector" aria-labelledby="inspectorHeading"><div class="bt-overline">Properties</div><h2 id="inspectorHeading"></h2><div id="propertyForm" class="bt-fields"></div></aside></div>
+    </section>
+    <p id="feedback" role="status" aria-live="polite"></p>
+    <section id="construction" class="bt-panel bt-section" aria-labelledby="sectionTitle">
+        <div class="bt-section-head"><div><div class="bt-overline">Envelope construction</div><h2 id="sectionTitle">Assembly editor</h2></div>
+            <label class="bt-inline">Surface<select id="assemblySurface"></select></label></div>
+        <div id="assemblyBody"></div>
+    </section>
+    <section id="results" class="bt-panel bt-section"><h2>Engineering results</h2><p id="resultStatus"></p><div id="resultBody"></div></section>
+</main>
+<script src="../js/engineering-units.js"></script>
+<script src="../js/fluid-thermal-calculations.js"></script>
+<script src="../js/engineering-diagram.js"></script>
+<script src="../js/building-thermal-model.js"></script>
+<script src="../js/building-thermal-units.js"></script>
+<script src="../js/building-thermal-project.js"></script>
+<script src="../js/building-thermal-diagram.js"></script>
+<script src="../js/building-thermal-inspector.js"></script>
+<script src="../js/building-thermal-page.js"></script>
+</body>
+</html>
