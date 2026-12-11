@@ -39,12 +39,15 @@
     function properties(c,v) {
         const m = c.model, r = c.result, u = v.units, q = (n,k)=>U.quantity(n,k,u);
         const {surface:s, opening:o, assembly:a} = selected(m,v);
+        const component = r?.components.find(c=>c.id===v.selected);
+        const transfer = [["Conductance (UA)",q(component?.h,"conductance")],["Overall component R",q(component?.componentR,"overallR")],
+            ["Signed heat transfer",q(component?.watts,"power")]];
         const f = (label,scope,key,value,type,optional)=>field(label,scope,key,value,type,u,optional);
         if (v.selected==="building") {
             const g = M.geometry(m);
             return {heading:"Conditioned zone",html:["length","width","height"].map(k=>f(k==="height"?"Conditioned height":k[0].toUpperCase()+k.slice(1),
                 "geometry",k,m.geometry[k],"length")).join("")+f("Indoor design","model","indoor",m.indoor,"temperature")+
-                f("Outdoor design","model","outdoor",m.outdoor,"temperature")+facts([["Footprint",q(g.footprint,"area")],["Conditioned volume",q(g.volume,"volume")]])};
+                f("Outdoor design","model","outdoor",m.outdoor,"temperature")+facts([["Footprint",q(g.footprint,"area")],["Conditioned volume",q(g.volume,"volume")],["Geometric envelope",q(g.envelopeArea,"area")],["Active transfer area",q(r?.geometry.transmittingArea,"area")]])};
         }
         if (v.selected==="air") {
             const a=m.air, total=a.mode==="total";
@@ -62,7 +65,7 @@
                 m.surfaces.filter(s=>M.walls.includes(s.id)).map(s=>[s.id,s.name]),o.wall)+
                 [["Width","width"],["Height","height"],["Left offset","x"],["Sill height","sill"]].map(([label,k])=>f(label,"opening",k,o[k],"length")).join("")+
                 f("Whole-product U","opening","u",o.u,"u")+f("Property basis","opening","source",o.source)+f("Notes","opening","notes",o.notes)+
-                facts([["Signed heat transfer",q(r?.components.find(c=>c.id===o.id)?.watts,"power")]])+
+                facts(transfer)+
                 '<div class="bt-actions">'+btn("move","Reposition on wall")+btn("remove-opening","Delete opening")+'</div>'};
         }
         const wall=M.walls.includes(s.id), gross=wall?M.span(m.geometry,s.id)*m.geometry.height:M.geometry(m).footprint;
@@ -72,7 +75,7 @@
             select("Thermal boundary","surface","boundary",Object.entries(M.boundaries),s.boundary)+
             (s.temperature!==null?f("Boundary temperature","surface","temperature",s.temperature,"temperature"):note(s.boundary==="outdoor"?"Tracks outdoor design temperature.":"Excluded from transmission heat transfer."))+
             facts([["Gross area",q(gross,"area")],...(wall?[["Openings",q(open,"area")]]:[]),["Net area",q(gross-open,"area")],
-                ["Effective R",q(response.r,"r")],["Effective U",q(response.u,"u")],["Signed heat transfer",q(r?.components.find(c=>c.id===s.id)?.watts,"power")]])+
+                ["Effective R",q(response.r,"r")],["Effective U",q(response.u,"u")],...transfer])+
             '<a href="#construction">Edit construction ↓</a>'};
     }
     function construction(c,v) {
@@ -87,9 +90,9 @@
         const metrics=facts([["Effective assembly R",q(response.r,"r")],["Effective U",q(response.u,"u")],["Selected path R",q(pr.r,"r")]]);
         return '<div class="bt-scope"><div><strong>'+esc(a.name)+'</strong><p>'+esc((shared.length>1?"Shared edits affect ":"Assigned to ")+shared.map(s=>s.name).join(", ")+".")+'</p></div>'+
             btn("local","Duplicate for this surface")+'</div><div class="bt-section-grid"><div><div id="sectionDrawing"></div>'+
-            '<p class="bt-help">Layer widths are illustrative. Each row is a complete one-dimensional path.</p>'+metrics+
+            '<p class="bt-help">Layer widths are illustrative. Each row is a complete path. Face temperatures refer to the boundary side of each layer.</p>'+metrics+
             '<details class="bt-details"><summary>Assembly and film properties</summary><div class="bt-fields">'+f("Assembly name","assembly","name",a.name)+
-            f("Interior surface R","assembly","insideFilm",a.insideFilm,"r")+f("Exterior surface R","assembly","outsideFilm",a.outsideFilm,"r")+'</div></details>'+
+            f("Interior surface R","assembly","insideFilm",a.insideFilm,"r")+f("Exterior surface R","assembly","outsideFilm",a.outsideFilm,"r")+'</div>'+note("A whole-assembly R that already includes films uses zero additional film resistance.")+'</details>'+
             '<div class="bt-fields">'+select("Thermal path","view","path",a.paths.map(p=>[p.id,p.name]),p.id)+
             f("Path name","path","name",p.name)+(a.paths.length>1?f("Area fraction","path","fraction",p.fraction,"percent"):"")+'</div>'+
             (a.paths.length>1?note("Fraction edits balance against "+(a.paths.find(other=>other!==p)?.name)+". Shared continuous layers span every path."):"")+

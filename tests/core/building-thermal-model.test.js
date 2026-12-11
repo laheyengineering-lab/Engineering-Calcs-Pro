@@ -111,3 +111,43 @@ describe('rejection before use', ()=>{
     ];
     it.each(invalid)('%s',(_,fn)=>expect(()=>M.solve(change(fn))).toThrow());
 });
+
+it('accepts coincident decimal edges but rejects a measurable overlap', () => {
+    const m=M.example('empty'), o=workshop().openings[0];
+    m.geometry.length=.5;
+    m.openings=[{...o,id:'first',x:.1,width:.2},{...o,id:'second',x:.3,width:.2}];
+    expect(M.solve(m).geometry.openingArea).toBeCloseTo(.6,12);
+    m.openings[1].x-=1e-8;
+    expect(()=>M.solve(m)).toThrow(/overlaps/);
+});
+
+it('distinguishes physical envelope area from active transmission area', () => {
+    const m=workshop();
+    m.surfaces[0].boundary='adiabatic';
+    const g=M.solve(m).geometry;
+    near(g.envelopeArea,250);
+    near(g.transmittingArea,225);
+});
+
+it('validates finite results even for reusable assemblies awaiting assignment', () => {
+    const m=workshop();
+    m.surfaces.forEach(s=>s.assembly='wall-assembly');
+    m.assemblies[2].paths[0].layers[0].resistance=Number.MIN_VALUE;
+    expect(()=>M.solve(m)).toThrow(/finite/);
+});
+
+it('new projects start with explicit reference constructions and no outdoor-air or period demand assumed', () => {
+    const m=M.example('empty');
+    expect(m.openings).toHaveLength(0);
+    const r=M.solve(m);
+    expect(r.air).toBe(0);
+    expect(r.energy).toBeNull();
+});
+
+it('treats floating-point equality as zero design margin', () => {
+    const m=workshop();
+    m.requirements.wallR=2.72;
+    expect(M.solve(m).requirements[0]).toMatchObject({status:'Met',margin:0});
+    m.requirements.wallR+=1e-9;
+    expect(M.solve(m).requirements[0].status).toBe('Not met');
+});

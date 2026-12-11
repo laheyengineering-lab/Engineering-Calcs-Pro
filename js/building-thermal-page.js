@@ -47,8 +47,16 @@
         services?.state(Boolean(pending));
     }
     function draw() {
-        const c=config(), m=c.model, axon=v.orientation==="axon", view={...v,compact:compact(),result:pending?null:c.result};
+        const c=config(), m=c.model, axon=v.orientation==="axon", view={...v,placement,compact:compact(),result:pending?null:c.result};
         $("canvas").replaceChildren(axon?D.building(document,m,view):D.elevation(document,m,v.orientation,view));
+        const heat=v.heat && !!view.result;
+        $("heatLegend").hidden=!heat;
+        if (heat) {
+            const selected=c.result.components.find(component=>component.id===v.selected);
+            const share=selected?.outwardPercent;
+            $("heatShare").textContent=selected ? selected.name+" · "+q(selected.watts,"power",5)+(share==null?"":" · "+Number(share.toFixed(1))+"% of gross outward heat") :
+                "Whole-zone net · "+q(c.result.net,"power",5);
+        }
         $("drawingTitle").textContent=axon?"Southeast axonometric":m.surfaces.find(s=>s.id===v.orientation).name+(M.walls.includes(v.orientation)?" · exterior elevation":" · plan");
         $("conditions").textContent="Inside "+q(m.indoor,"temperature",4)+"  /  Outside "+q(m.outdoor,"temperature",4);
         $("drawingCaption").textContent=placement?"Choose the lower-left corner on the elevation":v.heat&&c.result?"Arrows show signed component heat transfer":"Select a face or opening to inspect";
@@ -69,7 +77,7 @@
         sync($("placement"),'<h3>'+(move?"Reposition ": "Place ")+I.esc(p.kind)+" · "+I.esc(p.wall)+" wall</h3>"+
             I.note("Click the lower-left corner or enter its coordinates. Confirm each placement.")+'<div class="bt-fields">'+
             field("Left offset","x","length")+field("Sill height","sill","length")+field("Width","width","length")+field("Height","height","length")+
-            field("Whole-product U","u","u")+'</div><div class="bt-actions">'+I.btn("place",move?"Apply move":"Place "+p.kind)+I.btn("cancel","Finish placement")+'</div>');
+            field("Whole-product U","u","u")+field("Product U basis","source")+'</div><div class="bt-actions">'+I.btn("place",move?"Apply move":"Place "+p.kind)+I.btn("cancel","Finish placement")+'</div>');
     }
     function render() {
         reconcile();
@@ -99,6 +107,7 @@
             v.surface=o?o.wall:id;
             if (orientation && (v.orientation!=="axon" || !["south","east","roof"].includes(v.surface))) v.orientation=v.surface;
         }
+        if (orientation && (id==="air" || id==="building")) v.orientation="axon";
         placement=null;
     }
     function resetView() {
@@ -154,7 +163,10 @@
         const input=pending,{scope,key}=input.dataset; pending=null;
         try {
             const value=I.read(input,v.units);
-            if (scope==="placement") placement[key]=value;
+            if (scope==="placement") {
+                if (key==="u" && placement.u!==value) placement.source="User-entered whole-product U.";
+                placement[key]=value;
+            }
             else if (scope==="view") { v[key]=value; v.layer=null; }
             else commit(m=>assign(m,scope,key,value));
             if (scope==="opening" && key==="wall") {v.surface=value;v.orientation=value;}
@@ -172,8 +184,9 @@
         if (!e.target.dataset.scope) return;
         pending=e.target; finish();
     });
-    function chooseLayer(id) {
-        const {assembly,path}=I.selected(config().model,v);
+    function chooseLayer(id,pathId) {
+        if (pathId) v.path=pathId;
+        const {assembly}=I.selected(config().model,v);
         if (assembly.insideLayers.some(l=>l.id===id)) v.group="inside";
         else if (assembly.outsideLayers.some(l=>l.id===id)) v.group="outside";
         else {
@@ -187,19 +200,22 @@
         const m=config().model, s=I.selected(m,v);
         const wall=move?s.opening.wall:M.walls.includes(v.surface)?v.surface:"south";
         const width=kind==="door"?1:1.2, height=kind==="door"?2:1;
-        placement=move?{...s.opening,move:s.opening.id}:{kind,wall,x:0,sill:kind==="door"?0:.8,width,height,u:kind==="door"?2:1.6};
+        placement=move?{...s.opening,move:s.opening.id}:{kind,wall,x:0,sill:kind==="door"?0:.8,width,height,u:kind==="door"?2:1.6,
+            source:"Illustrative whole-product U, workshop Example A."};
         v.surface=wall;v.orientation=wall;v.selected=move?s.opening.id:wall;
         tell(move?"Choose the new lower-left corner, then apply the move.":"Place "+kind+" on the "+wall+" elevation.");
     }
     function commitPlacement() {
-        const {kind,wall,x,sill,width,height,u,move}=placement;
+        const {kind,wall,x,sill,width,height,u,source,move}=placement;
         const id=move||P.uid();
         commit(m=>{
-            if (move) Object.assign(m.openings.find(o=>o.id===id),{x,sill,width,height,u});
-            else {
+            if (move) {
+                const o=m.openings.find(o=>o.id===id);
+                Object.assign(o,{x,sill,width,height,u,source});
+            } else {
                 const number=m.openings.filter(o=>o.kind===kind).length+1;
                 m.openings.push({id,kind,wall,x,sill,width,height,u,name:(kind==="door"?"Door ":"Window ")+number,
-                    source:"User-specified whole-product U.",notes:""});
+                    source,notes:""});
             }
         });
         v.selected=id;
@@ -218,7 +234,10 @@
             else if (k==="add-layer" || k==="copy-layer") {
                 const next=k==="copy-layer"?{...l,id:P.uid()}:M.materialLayer(P.uid(),M.materials[0].name,.0127,M.materials[0].conductivity,M.materials[0].source);
                 list.splice(index+1,0,next);v.layer=next.id;
-            } else if (k==="remove-layer") list.splice(index,1);
+            } else if (k==="remove-layer") {
+                list.splice(index,1);
+                v.layer=list[Math.min(index,list.length-1)]?.id ?? null;
+            }
             else if (k==="up-layer" || k==="down-layer") list.splice(index+(k==="up-layer"?-1:1),0,list.splice(index,1)[0]);
             else if (k==="add-path") {
                 const next={...p,id:P.uid(),name:"Secondary path",fraction:p.fraction*.15,layers:p.layers.map(l=>({...l,id:P.uid()}))};
@@ -241,7 +260,7 @@
             if (point) { Object.assign(placement,point);tell("Position selected. Confirm the opening dimensions and location."); }
             else if (data.place) startPlacement(data.place);
             else if (data.action) action(data.action);
-            else if (data.layer) chooseLayer(data.layer);
+            else if (data.layer) chooseLayer(data.layer,data.pathId);
             else if (data.object) {
                 setSelection(data.object);
                 if (el?.closest("#resultBody")) $("model").scrollIntoView();
@@ -260,7 +279,7 @@
         if (e.key==="Enter" && e.target.matches("input[data-scope]")) { e.preventDefault();finish();return; }
         if ((e.key==="Enter"||e.key===" ") && e.target.matches("g[data-object],g[data-layer]")) {
             e.preventDefault();const {object,layer}=e.target.dataset;
-            if (finish()) {if (object) setSelection(object);else chooseLayer(layer);render();
+            if (finish()) {if (object) setSelection(object);else chooseLayer(layer,e.target.dataset.pathId);render();
                 const attr=object?"data-object":"data-layer";main.querySelector('svg ['+attr+'="'+(object||layer)+'"]')?.focus();}
             return;
         }

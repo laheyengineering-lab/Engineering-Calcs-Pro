@@ -17,7 +17,8 @@
 .bt-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 .bt-heading,.bt-panelbar,.bt-section-head,.bt-toolbar,.bt-drawing-head,.bt-drawing-foot,.bt-scope,.bt-actions,.bt-identity,.bt-inline {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .bt-heading,.bt-panelbar,.bt-section-head,.bt-drawing-head,.bt-drawing-foot,.bt-scope,.bt-toolbar {justify-content:space-between;}
-.bt-heading {gap:12px;}
+.bt-heading {gap:12px;margin-bottom:0;}
+.bt-heading select,.bt-toolbar select {width:auto;}
 .bt-heading .bt-crumb,.bt-overline,.bt-drawing-head,.bt-drawing-foot,.bt-metrics small {font-size:.72rem;letter-spacing:.06em;font-weight:700;}
 .bt-crumb {display:inline-block;margin-bottom:5px;text-decoration:none;}
 .bt-identity {margin-top:8px;color:var(--bt-muted);font-size:.84rem;}
@@ -108,3 +109,27 @@
 #requirementFields {margin:9px 0;}
 .bt-workspace :is(#reportStatus,#saveStatus) {font-size:.84rem;margin-top:6px;}
 @media(max-width:850px) {.bt-result-split {grid-template-columns:1fr;} .bt-bar-row {gap:6px;}}
+#sectionDrawing {max-width:100%;overflow:auto;}
+#thermalExamples details {border-top:1px solid var(--bt-line);padding:12px 0;}
+#thermalExamples summary {cursor:pointer;font-weight:650;color:var(--bt-copper);}
+#thermalExamples h3 {margin-top:14px;}
+#thermalExamples p {max-width:90ch;font-size:.91rem;line-height:1.6;margin:5px 0;}
+#thermalExamples button {margin:10px 0 0;}
+#thermalExamples .formula-box {overflow:auto;max-width:100%;padding:10px 15px;border:1px solid var(--bt-line);border-left:3px solid var(--bt-copper);background:#faf9f6;margin:10px 0;}
+#thermalExamples .katex-display {text-align:left;}
+
+.bt-legend {display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap;padding:6px 14px;background:#fff9ec;border-top:1px solid var(--bt-line);font-size:.78rem;}
+.bt-legend strong {color:var(--bt-copper);}
+.bt-legend .bt-cool {color:#216778;}
+@media(max-width:600px) {
+    .bt-heading {padding-left:10px;gap:7px;}
+    .bt-heading .bt-crumb {margin:0 0 2px;}
+    .bt-heading>.bt-actions {width:auto;justify-content:start;}
+    .bt-heading .bt-actions select {width:auto;}
+    .bt-nav {flex-wrap:nowrap;overflow-x:auto;gap:16px;margin:10px 0 8px;white-space:nowrap;}
+    .bt-panelbar {padding:7px 10px;}
+    .bt-toolbar {padding:6px 8px;}
+    .bt-toolbar .bt-inline {gap:5px;}
+    .bt-drawing-foot {padding:6px 9px;}
+    .bt-workspace #feedback:not(:empty) {position:static;}
+}

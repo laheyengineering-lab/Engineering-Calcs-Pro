@@ -3,13 +3,15 @@
     const M=root.BuildingThermalModel, U=root.BuildingThermalUnits, A=root.BuildingThermalAnalysis;
     const table=(caption,columns,rows)=>({caption,columns,rows});
     function componentTable(m,r,system) {
-        const q=(n,k)=>U.quantity(n,k,system);
-        return table("Envelope balances · positive heat leaves the zone",["Component","Construction / host","Boundary","Gross area","Net area","R per area","U","Boundary temp.","ΔT","Signed load"],
-            r.components.map(c=>{
-                const o=m.openings.find(o=>o.id===c.id),s=m.surfaces.find(s=>s.id===(o?.wall||c.id));
-                return [c.name,o?"Whole "+o.kind+" · "+s.name:m.assemblies.find(a=>a.id===s.assembly).name,M.boundaries[s.boundary],
-                    q(c.gross,"area"),q(c.area,"area"),q(c.r,"r"),q(c.u,"u"),q(c.boundary,"temperature"),q(c.delta,"delta"),q(c.watts,"power")];
-            }));
+        const value=(n,k)=>n===null?"—":U.fromSI(n,k,system);
+        const heading=(label,k)=>label+" ("+U.unit(k,system)+")";
+        const columns=["Component","Assembly / host","Boundary",heading("Gross","area"),heading("Net","area"),
+            heading("R","r"),heading("U","u"),heading("Boundary","temperature"),heading("ΔT","delta"),heading("Load","power")];
+        return table("Envelope balances · positive heat leaves the zone",columns,r.components.map(c=>{
+            const o=m.openings.find(o=>o.id===c.id),s=m.surfaces.find(s=>s.id===(o?.wall||c.id));
+            return [c.name,o?s.name:m.assemblies.find(a=>a.id===s.assembly).name,M.boundaries[s.boundary],value(c.gross,"area"),
+                value(c.area,"area"),value(c.r,"r"),value(c.u,"u"),value(c.boundary,"temperature"),value(c.delta,"delta"),value(c.watts,"power")];
+        }));
     }
     function snapshot(project,system="si") {
         const c=project.configurations.find(c=>c.id===project.activeId);
@@ -19,6 +21,7 @@
         const inputs=[item("Project ID",project.id),item("Configuration",c.name),item("Configuration ID",c.id),item("Zone ID",m.id),
             ...["length","width","height"].map(k=>item("Building "+k,m.geometry[k],"length")),
             item("Floor area",r.geometry.footprint,"area"),item("Conditioned volume",r.geometry.volume,"volume"),
+            item("Geometric envelope area",r.geometry.envelopeArea,"area"),item("Active transfer area",r.geometry.transmittingArea,"area"),
             item("Indoor design",m.indoor,"temperature"),item("Outdoor design",m.outdoor,"temperature"),
             item("Air accounting",m.air.mode==="total"?"Total outdoor air, unrecovered":"Separate additive infiltration and mechanical outdoor air"),
             item(m.air.mode==="total"?"Total outdoor-air input":"Operating infiltration",m.air.rate,m.air.basis),
@@ -46,15 +49,21 @@
         }
         const tables=[componentTable(m,r,system),openingTable,table("Complete thermal paths",["Assembly","Path","Area fraction","Inside film R","Outside film R","Path R","Effective R","Effective U"],paths),
             table("Construction schedule · interior to boundary",["Assembly","Region / path","Order","Layer","Thickness","Conductivity","Layer R","Property basis","Notes"],layers)];
-        if(project.configurations.length>1) tables.push(A.comparison(project,system));
+        if(project.configurations.length>1) {
+            const comparison=A.comparison(project,system);
+            const keep=["Calculation","Design conditions","Preliminary heating","Heating change vs baseline","Delivered heating energy","Energy change vs baseline"];
+            comparison.caption="Independent configurations · outcomes and differing inputs";
+            comparison.rows=comparison.rows.filter(([label,first,...rest])=>keep.includes(label)||rest.some(value=>value!==first));
+            tables.push(comparison);
+        }
         const diagram={type:"calc-diagram",id:"building-thermal-studio",model:root.BuildingThermalReportGeometry.describe(m,system)};
         const s=m.surfaces.find(s=>s.id==="south"),p=r.assemblies.south.paths[0];
         const temperatures=[m.indoor,p.innerSurface,...p.profile.map(l=>l.temperature),s.temperature??m.outdoor];
         if(temperatures.length<=64 && s.boundary!=="adiabatic") diagram.companion={id:"building-thermal-path",model:{temperatures:temperatures.map(t=>U.fromSI(t,"temperature",system)),
             unit:U.unit("temperature",system),path:m.assemblies.find(a=>a.id===s.assembly).paths[0].name}};
-        // A signed heat-transfer chart along a physically meaningful axis: elapsed time at constant design conditions.
-        const hours=m.period.duration??3600;
-        const points=(hours===0?[0]:[0,.25,.5,.75,1]).map(f=>({x:hours*f/3600,y:U.fromSI(r.net*(hours*f),"energy",system)}));
+        // At constant design conditions the slope of cumulative signed energy is net thermal power.
+        const seconds=m.period.duration??3600;
+        const points=(seconds===0?[0]:[0,.25,.5,.75,1]).map(f=>({x:seconds*f/3600,y:U.fromSI(r.net*(seconds*f),"energy",system)}));
         const assumptions=["One conditioned zone. Areas use rectangular thermal boundary dimensions. Windows and doors inherit the host boundary and use whole-product U.",
             "Positive heat leaves the zone. Parallel paths assume one-dimensional conduction through each complete path. Continuous layers and films occur once per path.",
             "Specified floor temperature represents an adjacent space. Ground coupling, thermal bridges, solar and latent gains, moisture, equipment sizing and annual weather are outside the model.",
@@ -66,8 +75,8 @@
             chart:{type:"line",title:m.period.duration===null?"Signed thermal energy over one illustrative design hour":"Signed thermal energy over the specified period",
                 xLabel:"Elapsed time (h)",yLabel:"Net thermal energy ("+U.unit("energy",system)+")",points},
             equations:["R_p=R_{si}+\\sum_j R_j+R_{se},\\quad R_j=t_j/k_j\\ \\mathrm{or}\\ R_{j,\\mathrm{entered}}",
-                "U=\\sum_p f_p/R_p,\\quad Q_{tr}=\\sum_i U_i A_i(T_i^{zone}-T_{b,i})",
-                "\\dot V_{inf}=n_{ACH}V/3600,\\quad Q_{air}=\\rho c_p[\\dot V_{inf}+(1-\\epsilon)\\dot V_{oa}](T_{in}-T_{out})",
+                "U=\\sum_p f_p/R_p,\\quad Q_{tr}=\\sum_i U_i A_i(T_{in}-T_{b,i})",
+                m.air.mode==="total" ? "Q_{air}=\\rho c_p\\dot V_{total}(T_{in}-T_{out})" : "\\dot V_{inf}=n_{ACH}V/3600,\\quad Q_{air}=\\rho c_p[\\dot V_{inf}+(1-\\epsilon)\\dot V_{oa}](T_{in}-T_{out})",
                 "Q_{net}=Q_{tr}+Q_{air},\\quad E_{thermal}=Q_{net}t,\\quad E_{delivered}=\\max(0,Q_{net})t"],
             assumptions,method:"Subtract opening areas from each host wall. Weight complete path transmittances, solve each thermal boundary independently, then add signed transmission and sensible outdoor-air loads."};
     }

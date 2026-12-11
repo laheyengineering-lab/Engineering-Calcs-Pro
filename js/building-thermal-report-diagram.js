@@ -10,10 +10,14 @@
     function valid(v) {
         if (![v.length,v.width,v.height].every(n=>n>0) || !v.units || !v.rectangles || !v.hosts || !v.doors ||
             v.rectangles.length!==v.hosts.length || v.hosts.length!==v.doors.length) return false;
-        return v.rectangles.every(([x,z,w,h],i)=>{
-            const host=v.hosts[i], span=host%2===0?v.length:v.width;
-            return Number.isInteger(host)&&host>=0&&host<4&&[0,1].includes(v.doors[i])&&x>=0&&z>=0&&w>0&&h>0&&x+w<=span&&z+h<=v.height &&
-                !v.rectangles.slice(0,i).some(([px,pz,pw,ph],j)=>v.hosts[j]===host&&px<x+w&&x<px+pw&&pz<z+h&&z<pz+ph);
+        const earlier=[];
+        return v.rectangles.every(([x,sill,width,height],i)=>{
+            const index=v.hosts[i], opening={x,sill,width,height,wall:walls[index]};
+            if (!Number.isInteger(index) || !opening.wall || ![0,1].includes(v.doors[i]) ||
+                x<0 || sill<0 || width<=0 || height<=0 || !root.BuildingThermalModel.contained(v,opening) ||
+                earlier.some(other=>root.BuildingThermalModel.overlaps(other,opening))) return false;
+            earlier.push(opening);
+            return true;
         });
     }
     registry.register("building-thermal-studio",{title:"Building envelope",caption:"Southeast axonometric. Opening dimensions and hosts are recorded in the schedule.",

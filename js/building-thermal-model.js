@@ -71,9 +71,9 @@
                 temperature: id === "floor" ? 283.15 : null })),
             assemblies: [wall, effective("roof", "Roof / ceiling assembly", .2), effective("floor", "Floor assembly", .3)],
             openings: kind === "empty" ? [] : openings,
-            air: { mode: "separate", basis: "ach", rate: .5 / 3600, ventilation: 60 / 3600,
-                recovery: .75, density: 1.2, specificHeat: 1005 },
-            period: { duration: 86400, supply: "delivered", performance: null },
+            air: { mode: "separate", basis: "ach", rate: kind === "empty" ? 0 : .5 / 3600, ventilation: kind === "empty" ? 0 : 60 / 3600,
+                recovery: kind === "empty" ? 0 : .75, density: 1.2, specificHeat: 1005 },
+            period: { duration: kind === "empty" ? null : 86400, supply: "delivered", performance: null },
             requirements: Object.fromEntries(Object.keys(criteria).map(k => [k, null])) };
     }
     function layerGroups(a) { return [a.insideLayers, ...a.paths.map(p => p.layers), a.outsideLayers]; }
@@ -130,6 +130,17 @@
         return assemblyResponse(assembly, inside, boundary);
     }
     function span(geometry, wall) { return wall === "south" || wall === "north" ? geometry.length : geometry.width; }
+    // Treat edges within four relative machine epsilons as coincident after unit conversion.
+    function beyond(a, b) {
+        return !Number.isFinite(a) || a - b > 4 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b));
+    }
+    function contained(g, o) {
+        return !beyond(o.x + o.width, span(g, o.wall)) && !beyond(o.sill + o.height, g.height);
+    }
+    function overlaps(p, o) {
+        return p.wall === o.wall && beyond(o.x + o.width, p.x) && beyond(p.x + p.width, o.x)
+            && beyond(o.sill + o.height, p.sill) && beyond(p.sill + p.height, o.sill);
+    }
     function geometry(m) {
         const {length, width, height} = m.geometry;
         const footprint = length * width;
@@ -147,7 +158,11 @@
         Object.entries(m.geometry).forEach(([k, n]) => positive(n, "Building " + k));
         positive(m.indoor, "Indoor kelvin"); positive(m.outdoor, "Outdoor kelvin");
         list(m.assemblies, "Assemblies", 1, 24);
-        m.assemblies.forEach(a => validateAssembly(a, ids));
+        m.assemblies.forEach(a => {
+            validateAssembly(a, ids);
+            // Unassigned reusable constructions must also be computable after import.
+            assemblyResponse(a, m.indoor, m.indoor);
+        });
         const totalLayers = m.assemblies.flatMap(layerGroups).reduce((sum, group) => sum + group.length, 0);
         if (totalLayers > 192) throw Error("Use at most 192 physical layers per configuration.");
         list(m.surfaces, "Envelope surfaces", 6, 6);
@@ -155,7 +170,7 @@
             shape(s, ["id", "name", "assembly", "boundary", "temperature"], "surface");
             register(ids, s.id); string(s.name, "surface name");
             if (!faces.includes(s.id) || !m.assemblies.some(a => a.id === s.assembly)) throw Error("Unknown surface or assembly reference.");
-            if (!Object.hasOwn(boundaries, s.boundary)) throw Error("Unknown thermal boundary.");
+            if (typeof s.boundary !== "string" || !Object.hasOwn(boundaries, s.boundary)) throw Error("Unknown thermal boundary.");
             if (["outdoor", "adiabatic"].includes(s.boundary)) {
                 if (s.temperature !== null) throw Error("Only independent space boundaries accept a specified temperature.");
             } else positive(s.temperature, "Boundary kelvin");
@@ -169,10 +184,9 @@
             if (!walls.includes(o.wall) || !["window", "door"].includes(o.kind)) throw Error("Choose a parent wall and opening type.");
             positive(o.width, "Opening width"); positive(o.height, "Opening height"); positive(o.u, "Whole-product U");
             nonnegative(o.x, "Left offset"); nonnegative(o.sill, "Sill height");
-            if (o.x + o.width > span(m.geometry, o.wall) || o.sill + o.height > m.geometry.height)
+            if (!contained(m.geometry, o))
                 throw Error(o.name + " extends beyond the " + o.wall + " wall.");
-            const hit = prior.find(p => p.wall === o.wall && p.x < o.x + o.width && o.x < p.x + p.width &&
-                p.sill < o.sill + o.height && o.sill < p.sill + p.height);
+            const hit = prior.find(p => overlaps(p, o));
             if (hit) throw Error(o.name + " overlaps " + hit.name + ".");
             prior.push(o);
         }
@@ -206,6 +220,7 @@
     function solve(m) {
         validate(m);
         const g = geometry(m), components = [], assemblies = {};
+        positive(g.footprint, "Representable footprint"); positive(g.volume, "Representable zone volume");
         const groups = { wall: 0, window: 0, door: 0, roof: 0, floor: 0 };
         for (const s of m.surfaces) {
             const wall = walls.includes(s.id);
@@ -220,6 +235,7 @@
             components.push(component(s.id, s.name, wall ? "wall" : s.id, gross, net, response.u, m.indoor, boundary));
             for (const o of openings) components.push(component(o.id, o.name, o.kind, o.width*o.height, o.width*o.height, o.u, m.indoor, boundary));
         }
+        g.transmittingArea = components.reduce((sum, c) => sum + (c.boundary === null ? 0 : c.area), 0);
         components.forEach(c => { groups[c.kind] += c.watts; });
         const transmission = components.reduce((sum, c) => sum + c.watts, 0);
         const a = m.air, delta = m.indoor - m.outdoor;
@@ -247,12 +263,14 @@
             roofU: components.find(c => c.id === "roof" && c.h > 0)?.u ?? null };
         const requirements = Object.entries(criteria).filter(([key]) => m.requirements[key] !== null).map(([key, [name, quantity]]) => {
             const limit = m.requirements[key], actual = actuals[key];
-            const margin = actual === null ? null : key === "wallR" ? actual - limit : limit - actual;
+            const difference = key === "wallR" ? actual - limit : limit - actual;
+            const rounding = 4 * Number.EPSILON * Math.max(Math.abs(actual), Math.abs(limit));
+            const margin = actual === null ? null : Math.abs(difference) <= rounding ? 0 : difference;
             return { key, name, quantity, actual, limit, margin, status: margin === null ? "Unavailable" : margin >= 0 ? "Met" : "Not met" };
         });
         return finiteTree({ geometry: g, components, assemblies, groups, transmission, streams, air, net, heating, gain, outward, inward,
             intensity, energy, delivered, purchased, requirements });
     }
-    root.BuildingThermalModel = { example, validate, solve, solveAssembly, span, geometry, layerGroups, materialLayer, directLayer,
+    root.BuildingThermalModel = { example, validate, solve, solveAssembly, span, geometry, contained, overlaps, layerGroups, materialLayer, directLayer,
         walls, faces, boundaries, materials, criteria, validId, fractionTolerance };
 })(typeof window !== "undefined" ? window : globalThis);

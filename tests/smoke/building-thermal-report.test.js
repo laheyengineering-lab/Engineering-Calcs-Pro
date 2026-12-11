@@ -29,3 +29,13 @@ it('preserves an immutable report with numerical assembly and opening schedules,
     legacy.entries.at(-1).diagram.model.rectangles[0][2]=999;
     expect(api.parseProjectJSON(JSON.stringify(legacy)).ok).toBe(false);
 });
+
+it('captures total outdoor air with its own governing equation and basis',()=>{
+    const e=w.BuildingThermalProject.editor('workshop');
+    e.edit(m=>Object.assign(m.air,{mode:'total',basis:'flow',rate:160/3600,ventilation:0,recovery:0}));
+    e.solve();
+    const saved=w.BuildingThermalReport.snapshot(e.project);
+    expect(saved.equations.join(' ')).toContain('V_{total}');
+    expect(saved.inputs.find(i=>i.label==='Total outdoor-air input').value).toBe(160);
+    expect(saved.outputs.find(i=>i.label==='Total outdoor air').value).toBe(1608);
+});

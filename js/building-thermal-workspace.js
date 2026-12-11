@@ -3,10 +3,11 @@
     const M=root.BuildingThermalModel,P=root.BuildingThermalProject,I=root.BuildingThermalInspector,U=root.BuildingThermalUnits;
     const A=root.BuildingThermalAnalysis,R=root.BuildingThermalReport;
     const $=id=>document.getElementById(id);
+    const cellText=value=>typeof value==="number"?Number(value.toPrecision(6)):value;
     function tableHTML(table,ids) {
         return '<div class="bt-scroll" tabindex="0" role="region" aria-label="'+I.esc(table.caption)+'"><table><caption>'+I.esc(table.caption)+
             '</caption><thead><tr>'+table.columns.map(col=>'<th scope="col">'+I.esc(col)+'</th>').join("")+'</tr></thead><tbody>'+
-            table.rows.map((row,i)=>'<tr>'+row.map((cell,j)=>j===0?'<th scope="row">'+(ids?'<button data-object="'+I.esc(ids[i])+'">'+I.esc(cell)+'</button>':I.esc(cell))+'</th>':'<td>'+I.esc(cell)+'</td>').join("")+'</tr>').join("")+
+            table.rows.map((row,i)=>'<tr>'+row.map((cell,j)=>j===0?'<th scope="row">'+(ids?'<button data-object="'+I.esc(ids[i])+'">'+I.esc(cell)+'</button>':I.esc(cell))+'</th>':'<td>'+I.esc(cellText(cell))+'</td>').join("")+'</tr>').join("")+
             '</tbody></table></div>';
     }
     function results(c,units) {
@@ -77,7 +78,8 @@
                 m.air.mode==="total"?"Select separate outdoor-air accounting to study uncontrolled infiltration.":"Mechanical outdoor flow and sensible recovery stay fixed.";
             const n=thickness?selected?.layer.thickness:m.air.rate;
             if(resetRange) {
-                const end=n>0?n*2:thickness?.1:m.air.basis==="ach"?1/3600:.05;
+                const defaultEnd=thickness ? .1 : (m.air.basis==="ach" ? 1/3600 : .05);
+                const end=n>0 ? n*2 : defaultEnd;
                 $("studyStart").value=Number(U.fromSI(thickness && n>0?n*.5:0,key,v.units).toPrecision(7));
                 $("studyEnd").value=Number(U.fromSI(end,key,v.units).toPrecision(7));
             }

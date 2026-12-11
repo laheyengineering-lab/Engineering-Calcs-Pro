@@ -53,21 +53,33 @@
         const {length:l,width:w,height:h} = m.geometry;
         const W = view.compact ? 410 : 760, H = view.compact ? 302 : 334;
         const g = scene(doc,W,H,"Axonometric building envelope viewed from the southeast",view);
-        const scale = Math.min((W-(view.compact?104:148))/(l+.64*w),(H-104)/(.23*l+.42*w+h));
+        const scale = Math.min((W-(view.compact?128:148))/(l+.64*w),(H-104)/(.23*l+.42*w+h));
         const fullWidth = scale*(l+.64*w), fullHeight = scale*(.23*l+.42*w+h);
-        const ox = (W-fullWidth)/2, oy = (H-fullHeight)/2+scale*(h+.42*w)-3;
+        const ox = (W-fullWidth)/2+(view.compact?7:0), oy = (H-fullHeight)/2+scale*(h+.42*w)-3;
         const p = (x,y,z) => [ox + scale*(x+.64*y), oy + scale*(.23*x-.42*y-z)];
         const south = (x,z) => p(x,0,z), east = (x,z) => p(l,x,z);
+        if (view.selected==="building" && !view.static) {
+            g.polygon([p(0,0,0),p(l,0,0),p(l,w,0),p(0,w,0)],"bt-zone-outline");
+        }
         facade(g,"south",south,l,h,m.openings,view);
         facade(g,"east",east,w,h,m.openings,view);
         const roof = target(g,"roof","Select roof or ceiling",view);
         roof.polygon([p(0,0,h),p(l,0,h),p(l,w,h),p(0,w,h)],"bt-face bt-roof");
         for (let i=1; i<14; i++) roof.line(...p(l*i/14,0,h),...p(l*i/14,w,h),"bt-roof-seam");
         const q = n => U.quantity(n,"length",view.units,4);
-        g.dimension(...p(0,0,0),...p(l,0,0),q(l),{offset:20});
-        g.dimension(...p(l,0,0),...p(l,w,0),q(w),{offset:21});
+        const dimensions=target(g,"building","Select building geometry",view);
+        dimensions.dimension(...p(0,0,0),...p(l,0,0),(view.static?"":"S · ")+q(l),{offset:20});
+        dimensions.dimension(...p(l,0,0),...p(l,w,0),(view.static?"":"E · ")+q(w),{offset:21});
         // Place the vertical dimension on the left, away from the depth dimension.
-        g.dimension(...p(0,0,0),...p(0,0,h),q(h),{offset:-11});
+        dimensions.dimension(...p(0,0,0),...p(0,0,h),q(h),{offset:-11});
+        if (!view.static) {
+            const air=target(g,"air","Inspect outdoor air exchange",view);
+            air.rect(8,6,view.selected==="air" && view.result ? 155 : 127,25,"bt-face bt-air-box",{rx:3});
+            const inbound=view.result?.air<0;
+            air.arrow(inbound?30:14,19,inbound?14:30,19,{kind:"flow"});
+            const readout=view.selected==="air" && view.result?"Air · "+U.quantity(view.result.air,"power",view.units,4):"Air exchange";
+            text(air,38,23,readout,"bt-path-name","start");
+        }
         if (view.heat && view.result) {
             const row = id => view.result.components.find(c=>c.id===id);
             heatArrow(g,...p(l*.50,w*.54,h),0,-30,row("roof"),view.units);
@@ -88,6 +100,13 @@
         g.dimension(...p(0,0),...p(l,0),U.quantity(l,"length",view.units),{offset:20});
         g.dimension(...p(0,0),...p(0,h),U.quantity(h,"length",view.units),{offset:-12});
         if (view.heat) heatArrow(g,...p(l*.5,h*.52),0,-23,view.result?.components.find(c=>c.id===face),view.units);
+        if (view.placement && wall) {
+            const o=view.placement, coords=[o.x,o.sill,o.width,o.height].map(n=>n*scale);
+            if (coords.every(Number.isFinite) && o.width>0 && o.height>0) {
+                const [x,y]=p(o.x,o.sill+o.height);
+                if ([x,y].every(Number.isFinite)) g.rect(x,y,o.width*scale,o.height*scale,"bt-opening-draft");
+            }
+        }
         if (wall) Object.assign(g.svg.dataset,{x0,z0,scale,wall:face});
         return g.svg;
     }
@@ -99,34 +118,58 @@
         return { x: Number(((local.x-x0)/scale).toFixed(4)), sill: Number(((z0-local.y)/scale).toFixed(4)) };
     }
     function section(doc, a, view) {
-        const W = view.compact ? 410 : 740, H = 64 + 68*a.paths.length;
-        const g = scene(doc,W,H,"Assembly thermal paths, interior to boundary. Layer widths illustrative.",view);
-        text(g,12,21,"INTERIOR","bt-drawing-key","start"); text(g,W-12,21,"BOUNDARY","bt-drawing-key","end");
-        const groups = M.layerGroups(a), maxPathLayers = Math.max(1,...a.paths.map(p=>p.layers.length));
-        const count = a.insideLayers.length + maxPathLayers + a.outsideLayers.length;
-        const band = (W-40)/count;
-        function layer(l,x,y,w,n) {
-            const part = target(g,l.id,"Select "+l.name,view,"layer");
-            part.rect(x,y,w,32,"bt-face bt-layer bt-material-"+(n%4));
-            const hatch = g.hatchPattern();
-            part.el("rect",{x,y,width:w,height:32,fill:"url(#"+hatch+")",opacity:.5});
-            const label = l.name.length > w/7 ? l.name.slice(0,Math.max(0,Math.floor(w/7)-1))+"…" : l.name;
-            if (w>24) text(part,x+w/2,y+21,label,"bt-layer-label");
+        const maxColumns = a.insideLayers.length + Math.max(1,...a.paths.map(p=>p.layers.length)) + a.outsideLayers.length;
+        const W = Math.max(view.compact ? 400 : 600, maxColumns*116+40), H = 66 + 118*a.paths.length;
+        const g = scene(doc,W,H,"Assembly paths from interior to boundary. Layer thickness is bounded for legibility.",view);
+        if (maxColumns>3) g.svg.style.minWidth = (maxColumns*108)+"px";
+        text(g,16,22,"INTERIOR","bt-drawing-key","start");
+        text(g,W-16,22,"BOUNDARY","bt-drawing-key","end");
+        // Bound the drawn widths so thin membranes and directly entered resistances remain selectable.
+        const weight = l => l.thickness ? Math.max(1,Math.min(2.6,Math.sqrt(l.thickness/.025))) : 1.3;
+        const sum = stack => stack.reduce((v,l)=>v+weight(l),0);
+        const middle = Math.max(1,...a.paths.map(p=>sum(p.layers)));
+        const scale = (W-36)/(sum(a.insideLayers)+middle+sum(a.outsideLayers));
+        function layer(l,x,y,width,region,path,commonIndex) {
+            const part = target(g,l.id,"Select "+l.name+" in "+path.name,view,"layer");
+            part.parent.dataset.pathId = path.id;
+            const code = l.resistance!=null ? 3 : region==="path" ? 1+commonIndex%2 : 0;
+            part.rect(x,y,width,48,"bt-face bt-layer bt-material-"+code);
+            if (code===1 || code===2) {
+                for (let i=0;i<Math.floor(width/14);i++) {
+                    const left=x+3+i*14;
+                    part.polyline([[left,y+43],[left+6,y+30],[left+1,y+17],[left+7,y+5]],"bt-fiber");
+                }
+            } else part.el("rect",{x,y,width,height:48,fill:"url(#"+g.hatchPattern()+")",opacity:.55});
+            const limit=Math.max(2,Math.floor(width/7.5));
+            const label=l.name.length>limit?l.name.slice(0,limit-1)+"…":l.name;
+            text(part,x+width/2,y+22,label,"bt-layer-label");
+            text(part,x+width/2,y+39,l.resistance!=null?"Direct R":U.quantity(l.thickness,"thickness",view.units,4),"bt-layer-value");
+            const r=l.resistance??l.thickness/l.conductivity;
+            text(g,x+width/2,y+65,"R "+Number(U.fromSI(r,"r",view.units).toPrecision(4)),"bt-path-name");
+            const profile=view.response?.paths.find(p=>p.id===path.id)?.profile.find(record=>record.id===l.id);
+            if (profile) text(g,x+width/2,y+81,"Face "+U.quantity(profile.temperature,"temperature",view.units,4),"bt-path-name");
         }
-        a.paths.forEach((p,i) => {
-            const y = 48 + i*68;
-            text(g,20,y-7,p.name+" · "+U.quantity(p.fraction,"percent"),"bt-path-name","start");
-            let x=20;
-            for (const l of groups[0]) { layer(l,x,y,band,0); x+=band; }
-            const pathWidth = maxPathLayers*band;
-            p.layers.forEach((l,j)=>layer(l,x+j*pathWidth/p.layers.length,y,pathWidth/p.layers.length,j+1+i));
-            x += pathWidth;
-            for (const l of a.outsideLayers) { layer(l,x,y,band,3); x+=band; }
+        a.paths.forEach((p,i)=>{
+            const y=52+i*118;
+            text(g,18,y-8,p.name+" · "+U.quantity(p.fraction,"percent")+" of area","bt-path-name","start");
+            let x=18;
+            const stack=(layers,factor,region)=>layers.forEach(l=>{
+                const w=weight(l)*factor;
+                layer(l,x,y,w,region,p,i);
+                x+=w;
+            });
+            stack(a.insideLayers,scale,"common");
+            const middleStart=x;
+            if (p.layers.length) stack(p.layers,middle*scale/sum(p.layers),"path");
+            x=middleStart+middle*scale;
+            stack(a.outsideLayers,scale,"common");
         });
-        const flux = view.response?.paths.find(p=>p.id===view.path)?.flux;
+        const flux=view.response?.paths.find(p=>p.id===view.path)?.flux;
+        const legend="Layer R · "+U.unit("r",view.units);
+        text(g,16,H-10,legend,"bt-path-name","start");
         if (Number.isFinite(flux)) {
-            const label = flux===0 ? "Zero heat flux" : flux>0 ? "Heat flow → boundary" : "Heat flow ← interior";
-            text(g,W/2,H-9,label+" · "+U.quantity(Math.abs(flux),"flux",view.units,4),"bt-path-name");
+            const sign=flux===0?"Zero flux":flux>0?"Outward →":"← Inward";
+            text(g,W-16,H-10,sign+" "+U.quantity(Math.abs(flux),"flux",view.units,4),"bt-path-name","end");
         }
         return g.svg;
     }

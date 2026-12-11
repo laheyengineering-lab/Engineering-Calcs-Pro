@@ -2,6 +2,8 @@
 
 Feature branch `feature/building-thermal-studio` starts at merged PR #50, `d69b689`. Checkpoint commits can be located by their subjects in this branch's first-parent history.
 
+All four checkpoints are complete. The final record below links the engineering specification, verification results and browser evidence.
+
 ## Engineering contract before implementation
 
 One rectangular conditioned zone. South/north span length, east/west span width. Wall opening coordinates start at the lower left as seen from outdoors. Subtract openings once from the host. One flat upper boundary and one floor each use footprint area. Positive watts leave the zone. Each component uses its own boundary and H = UA. An adiabatic boundary has zero active H and heat rate.
@@ -35,3 +37,11 @@ Checkpoint 2 is `a9e3f8b`. Added complete result schedules, signed/gross balance
 Nine additional project, sensitivity and report tests pass, including restoration alongside legacy schema-v1 entries. Registry and contextual discovery tests pass. The fourth checkpoint will publish the three numerical examples, exercise actual browser journeys, inspect desktop/mobile captures and printed pages, run regressions and submit one PR.
 
 Chromium verified that a duplicated 200 mm alternative solves to 3008.531609 W, generates the study chart, survives local save/reload and appends to Project Reports. Commit subject: “Integrate thermal studies, alternatives, persistence and Project Reports”.
+
+## Checkpoint 4 · Engineering and browser verification
+
+Checkpoint 3 is `e0e8c0f`. The final commit is titled “Verify thermal design examples, browser journeys and engineering reports”. It completes the three loadable Given → Find → Solution → Result examples with numerical KaTeX derivations, source and model documentation, browser acceptance script and print evidence. The rational-arithmetic worksheet and the graphical workspace agree on 3409.985294 W for the workshop, 3008.531609 W for the 200 mm alternative and 3608.933544 W for the 85/15 wall.
+
+Chromium 156 passed all five local building journeys and the four existing workflow browser suites. The final full npm suite passed 1,124 tests across 70 files with KaTeX available. Reviewed desktop and emulated-touch captures at 1440, 768, 390 and 320 CSS pixels and inspected the five-page A4 report. The review led to a shorter mobile toolbar, a visible placement outline, signed annotations, path-specific section labels and compact print columns. [Acceptance captures and PDF](building-thermal-screenshots/README.md)
+
+Engineering and local acceptance work is complete. Reviewers can rerun the same building acceptance script against an authorized preview using `FORMULA_FOUNDRY_BASE_URL`. Firefox, WebKit, physical devices and an authenticated deployment were outside the available verification environment. The physical scope remains one rectangular steady-state sensible zone with prescribed thermal boundaries and one-dimensional parallel paths. Optional linear bridges and cost estimation are deferred. The next action is PR review. [Engineering specification, sources and reproduction commands](building-thermal-studio.md)

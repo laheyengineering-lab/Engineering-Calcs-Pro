@@ -18,9 +18,12 @@
             try {
                 if (kind==="thickness") locate(sample.assemblies.find(a=>a.id===assembly.id)).thickness=x;
                 else sample.air.rate=x;
-                const r=M.solve(sample), a=r.assemblies[surfaceId];
-                rows.push({x,heating:r.heating,net:r.net,air:r.air,infiltration:r.streams[0].watts,
-                    r:a?.r, u:a?.u, component:r.components.find(c=>c.id===surfaceId)?.watts});
+                const r=M.solve(sample), row={x,heating:r.heating,net:r.net,air:r.air};
+                if (kind==="thickness") {
+                    const a=r.assemblies[surfaceId];
+                    Object.assign(row,{r:a.r,u:a.u,component:r.components.find(c=>c.id===surfaceId).watts});
+                } else row.infiltration=r.streams[0].watts;
+                rows.push(row);
             } catch(err) {rows.push({x,heating:null,error:err.message});}
         }
         return rows;
@@ -50,6 +53,11 @@
             })),
             values("Length × width × height",c=>["length","width","height"].map(k=>q(c.model.geometry[k],"length")).join(" × ")),
             metric("Opening area","area",c=>M.geometry(c.model).openingArea),
+            metric("Area-weighted whole-window U","u",c=>{
+                const windows=c.model.openings.filter(o=>o.kind==="window");
+                const area=windows.reduce((sum,o)=>sum+o.width*o.height,0);
+                return area ? windows.reduce((sum,o)=>sum+(o.width*o.height/area)*o.u,0) : null;
+            }),
             metric("South wall R","r",c=>c.result?.assemblies.south.r),metric("South wall U","u",c=>c.result?.assemblies.south.u),
             metric("Roof / ceiling U","u",c=>c.result?.assemblies.roof.u),
             values("Outdoor-air input",c=>c.model.air.mode+" · "+q(c.model.air.rate,c.model.air.basis)),

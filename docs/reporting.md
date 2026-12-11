@@ -57,3 +57,7 @@ A solved actuator configuration adds its pressure basis, geometry, directional f
 ## Tests
 
 `tests/core/report-builder.test.js`, `tests/smoke/project-report.test.js`, `tests/smoke/new-calculators-registry.test.js`.
+
+## Building Thermal System Designer snapshots
+
+A solved building analysis captures signed component loads, independent boundary temperatures, the opening schedule, per-path films and fractions, material sources, air assumptions, delivered energy and design checks. The report reconstructs the envelope and a representative south-wall temperature section and plots signed energy over the stated interval. A compact comparison records each configuration's performance and differing inputs. [Thermal report details](building-thermal-studio.md#persistence-and-engineering-reports)

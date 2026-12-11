@@ -57,3 +57,24 @@ it('selects and reorders layers, isolates an assembly and edits a parallel path'
     click('#objects [data-object="east"]');
     expect(el('#assemblyBody').textContent).toContain('2.72');
 });
+
+it('keeps native field undo and cancels temporary placement without a physical edit',()=>{
+    click('[data-place="door"]');
+    change(value('placement','x'),5);
+    doc.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    expect(el('#placement').hidden).toBe(true);
+    expect(el('#undo').disabled).toBe(true);
+    click('#objects [data-object="building"]');change(value('geometry','length'),11);
+    value('geometry','width').dispatchEvent(new w.KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true}));
+    expect(value('geometry','length').value).toBe('11');
+    el('#objects button').dispatchEvent(new w.KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true}));
+    expect(value('geometry','length').value).toBe('10');
+});
+it('converts outdoor-air accounting once, preserves physical flow, and restores independent streams on undo',()=>{
+    click('#objects [data-object="air"]');
+    change(value('air','basis'),'flow'); expect(value('air','rate').value).toBe('100');
+    change(value('air','mode'),'total');expect(value('air','rate').value).toBe('160');
+    expect(value('air','ventilation')).toBeNull();expect(value('air','recovery')).toBeNull();
+    click('#undo');expect(value('air','ventilation').value).toBe('60');
+    expect(value('air','recovery').value).toBe('75');
+});
