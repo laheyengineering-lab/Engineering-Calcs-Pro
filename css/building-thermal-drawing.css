@@ -1,0 +1,35 @@
+.bt-drawing {width:100%;height:auto;display:block;background:transparent;max-width:none;}
+.bt-drawing .bt-face {stroke:#474e49;stroke-width:1.65;stroke-linejoin:round;}
+.bt-south,.bt-north {fill:#dfd6c3;} .bt-east,.bt-west {fill:#bcb9a9;} .bt-roof {fill:#f7f4e5;} .bt-floor {fill:#cccbc2;}
+.bt-window {fill:#95b9bf;} .bt-door {fill:#ae825f;} .bt-handle {fill:#454a46;}
+.bt-seam,.bt-roof-seam {stroke:#646b61;stroke-width:.8;opacity:.42;pointer-events:none;}
+.bt-rim {stroke:#62675a;stroke-width:1;pointer-events:none;}
+.bt-mullion {stroke:#4a5e5e;stroke-width:1.4;} .bt-glint {stroke:#dcecec;stroke-width:1.8;}
+.bt-part[role=button] {cursor:pointer;} .bt-part[role=button]:hover>.bt-face,.bt-part:focus-visible>.bt-face {stroke:#536d75;stroke-width:3;}
+.bt-selected>.bt-face {stroke:#995326;stroke-width:3;fill:#ebcdae;}
+.bt-placing #canvas :is(svg,.bt-part) {cursor:crosshair;}
+.bt-drawing .ff-label-dim {font:600 12px var(--font-mono,monospace);fill:#4d554e;paint-order:stroke;stroke:#f5f3eb;stroke-width:3;}
+.bt-drawing .ff-dimension {pointer-events:none;}
+.bt-material-0 {fill:#ded9ca;} .bt-material-1 {fill:#e5be85;} .bt-material-2 {fill:#ba9470;} .bt-material-3 {fill:#b6c1ae;}
+.bt-drawing-key,.bt-path-name,.bt-layer-label,.bt-heat-label {font:600 12px var(--font-mono,monospace);fill:#414940;}
+.bt-layer-label {font-family:inherit;pointer-events:none;}
+.bt-thermal-arrow {pointer-events:none;}
+.bt-thermal-arrow .ff-arrow-head {fill:#9a461e;} .bt-thermal-arrow .ff-arrow-shaft {stroke:#9a461e;}
+.bt-inward .ff-arrow-head {fill:#216778;} .bt-inward .ff-arrow-shaft {stroke:#216778;}
+.bt-heat-label {paint-order:stroke;stroke:#fff7e9;stroke-width:4px;}
+.bt-air-box {fill:#f8f7ef;}
+.bt-zone-outline {fill:#dcbf94;stroke:#a3572c;stroke-dasharray:4 4;stroke-width:5px;}
+.bt-selected .ff-dimension-line,.bt-selected .ff-extension {stroke:#935024;}
+.bt-part[role=button] .ff-dimension {pointer-events:visiblePainted;}
+.bt-opening-draft {fill:#f7ead48c;stroke:#18657b;stroke-width:3;stroke-dasharray:7 4;pointer-events:none;}
+.bt-fiber {fill:none;stroke:#82542d;stroke-width:1;opacity:.38;pointer-events:none;}
+.bt-layer-label,.bt-layer-value {paint-order:stroke;stroke:#f5e8cc;stroke-width:2.8;fill:#353b37;}
+.bt-layer-label {font:650 13px system-ui,sans-serif;}
+.bt-layer-value {font:550 11.5px var(--font-mono,monospace);}
+@media print {
+    .report-entry:has([data-diagram-id="building-thermal-studio"]) .report-data-table th {overflow-wrap:anywhere;}
+    .report-entry:has([data-diagram-id="building-thermal-studio"]) .report-table thead {break-after:avoid;}
+    .report-entry:has([data-diagram-id="building-thermal-studio"]) .report-data-table td:last-child {min-width:4em;}
+    .report-entry:has([data-diagram-id="building-thermal-studio"]) .report-table:not(.report-data-table) td:last-child {white-space:nowrap;}
+    .report-entry .bt-drawing .ff-label-dim {stroke:none;}
+}

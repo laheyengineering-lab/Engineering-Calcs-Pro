@@ -123,3 +123,7 @@ The core suite checks beam equilibrium, station jumps, curvature integration, in
 ## Fluid Power System Designer
 
 Run the independent decimal worksheet with `python tests/fixtures/fluid-power-reference.py`. The Vitest cases verify force inequalities, coupled port flows, pressure references, cycle energy, air demand, rod applicability, units, history, alternatives and mixed schema-v1 reports. The Chromium acceptance script exercises the actual page and produces its own review PDF. [Procedure and browser results](fluid-power-studio.md#browser-acceptance)
+
+## Building Thermal System Designer
+
+The independent rational-arithmetic worksheet verifies the workshop, insulation upgrade and parallel framing cases. The local Chromium acceptance runner covers construction, touch placement, configuration isolation, both sensitivity studies, stale-result gating, portable workflow files, immutable report JSON and A4 printing. Set `FORMULA_FOUNDRY_BASE_URL` to exercise the same journeys at a supplied preview origin. The full npm suite includes the established math-rendering checks when `FORMULA_FOUNDRY_KATEX_DIR` points at the pinned distribution. [Engineering verification and browser procedures](building-thermal-studio.md#browser-verification)

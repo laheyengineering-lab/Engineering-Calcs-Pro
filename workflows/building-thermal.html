@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Model a rectangular building envelope, compare thermal assemblies and assess steady-state sensible heating demand.">
+    <meta name="theme-color" content="#26282B">
+    <title>Building Thermal System Designer | Formula Foundry</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/study-chart.css">
+    <link rel="icon" type="image/svg+xml" href="../assets/brand/icons/formula-foundry-icon.svg">
+    <link rel="stylesheet" href="../css/studio.css">
+    <link rel="stylesheet" href="../css/building-thermal-drawing.css">
+    <link rel="stylesheet" href="../css/building-thermal.css">
+</head>
+<body class="studio">
+<a class="skip-link" href="#main">Skip to Building Thermal System Designer</a>
+<header class="site-header">
+    <div class="site-header-inner">
+        <a class="brand" href="../index.html" aria-label="Formula Foundry home">
+            <img class="brand-logo" src="../assets/brand/logos/formula-foundry-logo-horizontal-reversed.svg" alt="Formula Foundry" width="274" height="34">
+        </a>
+        <div class="site-navigation">
+            <nav class="site-nav" aria-label="Primary">
+                <a href="../index.html#catalog">Calculators</a>
+                <a class="studies-nav-link" href="../design-studies.html">Design Studies</a>
+                <a class="workflows-nav-link" href="index.html" aria-current="true">Engineering Workflows</a>
+                <a class="report-nav-link" href="../report.html">Project Reports <span class="report-count" hidden aria-hidden="true"></span></a>
+            </nav>
+            <nav class="site-nav site-nav-secondary" aria-label="Resources">
+                <a href="../references.html">References</a>
+                <a href="../methodology.html">Methodology</a>
+                <a href="../about.html">About</a>
+            </nav>
+        </div>
+    </div>
+</header>
+<script src="../js/calculator-data.js"></script>
+<script src="../js/workflow-data.js"></script>
+<script src="../js/studio-shell.js"></script>
+
+<main id="main" class="bt-workspace">
+    <header class="bt-heading">
+        <div><a class="bt-crumb" href="index.html">Engineering Workflows</a><h1>Building Thermal System Designer</h1>
+            <div class="bt-identity"><span id="projectLabel"></span><span id="modelStatus" role="status"></span></div></div>
+        <div class="bt-actions"><label class="bt-sr" for="units">Display units</label><select id="units"><option value="si">SI metric</option><option value="us">US customary</option></select>
+            <form id="analysisForm"><button class="bt-primary" type="submit" id="solve">Solve model</button></form></div>
+    </header>
+    <nav class="bt-nav" aria-label="Workspace sections"><a href="#model">Building model</a><a href="#construction">Assemblies</a><a href="#results">Results</a><a href="#alternatives">Alternatives</a><a href="#studies">Studies</a><a href="#project">Project</a><a href="#report">Report</a><a href="#worked-examples">Examples</a></nav>
+    <section id="model" class="bt-panel" aria-label="Building model">
+        <div class="bt-panelbar"><h2>Building model</h2><div class="bt-actions"><button id="undo" aria-label="Undo model edit">↶ Undo</button><button id="redo" aria-label="Redo model edit">↷ Redo</button></div></div>
+        <div class="bt-model-grid"><div class="bt-board">
+            <div class="bt-toolbar"><label class="bt-inline">View<select id="view"><option value="axon">Axonometric</option></select></label>
+                <div class="bt-actions"><button id="heatView" aria-pressed="false">Heat transfer</button><button data-place="window">+ Window</button><button data-place="door">+ Door</button></div></div>
+            <div class="bt-paper"><div class="bt-drawing-head"><span id="drawingTitle"></span><span id="conditions"></span></div><div id="canvas"></div>
+                <div id="heatLegend" class="bt-legend" hidden><strong>→ Outward loss</strong><strong class="bt-cool">← Inward gain</strong><span id="heatShare"></span></div>
+                <div class="bt-drawing-foot"><span id="drawingCaption"></span><span id="drawingScale"></span></div></div>
+            <div id="placement" hidden></div>
+            <div id="modelMetrics" class="bt-metrics"></div>
+            <div class="bt-object-box"><h3>Model objects</h3><div id="objects" role="group" aria-label="Select model object"></div></div>
+        </div><aside id="inspector" aria-labelledby="inspectorHeading"><div class="bt-overline">Properties</div><h2 id="inspectorHeading"></h2><div id="propertyForm" class="bt-fields"></div></aside></div>
+    </section>
+    <p id="feedback" role="status" aria-live="polite"></p>
+    <section id="construction" class="bt-panel bt-section" aria-labelledby="sectionTitle">
+        <div class="bt-section-head"><div><div class="bt-overline">Envelope construction</div><h2 id="sectionTitle">Assembly editor</h2></div>
+            <label class="bt-inline">Surface<select id="assemblySurface"></select></label></div>
+        <div id="assemblyBody"></div>
+    </section>
+    <section id="results" class="bt-panel bt-section"><h2>Engineering results</h2><p id="resultStatus"></p><div id="resultBody"></div></section>
+    <section id="criteria" class="bt-panel bt-section"><h2>Operating period and design criteria</h2>
+        <div id="periodFields"></div><details class="bt-details" id="limits"><summary>User design limits</summary>
+        <p class="bt-help">Leave a criterion empty to omit it. Limits apply to this configuration.</p><div id="requirementFields" class="bt-fields"></div></details></section>
+    <section id="alternatives" class="bt-panel bt-section"><div class="bt-section-head"><h2>Design alternatives</h2><button id="duplicate">Duplicate configuration</button></div>
+        <div class="bt-config-row"><label class="bt-field">Active configuration<select id="configSelect"></select></label>
+        <label class="bt-field">Configuration name<input id="configName" maxlength="70"></label><div class="bt-actions"><button id="baseline">Set baseline</button><button id="deleteConfig">Delete alternative</button></div></div><div id="comparisonTable"></div></section>
+    <section id="studies" class="bt-panel bt-section"><h2>Parametric studies</h2>
+        <div class="bt-config-row"><label class="bt-field">Study<select id="studyKind"><option value="thickness">Layer thickness</option><option value="infiltration">Operating infiltration</option></select></label>
+        <label id="studySurfaceLabel" class="bt-field">Study surface<select id="studySurface"></select></label>
+        <label id="studyLayerLabel" class="bt-field">Material layer<select id="studyLayer"></select></label></div>
+        <p id="studyBasis" class="bt-help"></p><div class="bt-config-row"><label class="bt-field">Start <span id="startUnit"></span><input type="number" step="any" id="studyStart"></label>
+        <label class="bt-field">End <span id="endUnit"></span><input type="number" step="any" id="studyEnd"></label><label class="bt-field">Samples<input type="number" id="studyCount" min="2" max="41" value="7"></label><button id="runStudy">Run study</button></div>
+        <div id="studyOutput" aria-live="polite"></div></section>
+    <section id="project" class="bt-panel bt-section"><h2>Engineering project</h2>
+        <div class="bt-config-row"><label class="bt-field">Project title<input id="projectTitle" maxlength="100"></label>
+        <label class="bt-field">Application description<textarea id="projectDescription" rows="2" maxlength="400"></textarea></label>
+        <label class="bt-field">Engineering notes<textarea id="projectNotes" rows="2" maxlength="800"></textarea></label></div>
+        <div class="bt-actions"><button id="newProject">New project</button><button id="save" data-workspace-action="save">Save locally</button><button id="reload">Reload local save</button>
+            <button id="export" data-workspace-action="export">Export workflow JSON</button><button id="import">Import workflow JSON</button><input id="projectFile" type="file" accept=".json,application/json" hidden></div>
+        <p id="saveStatus" role="status"></p></section>
+    <section id="report" class="bt-panel bt-section"><div class="bt-section-head"><h2>Project Report</h2><div class="bt-actions"><button id="addReport">Add analysis to report</button><a href="../report.html">Open report ↗</a></div></div><p id="reportStatus" role="status"></p></section>
+    <section id="worked-examples" class="bt-panel bt-section"><h2>Worked examples</h2>
+        <div id="thermalExamples">
+        <details id="workshopExample"><summary>Rectangular workshop · winter design condition</summary>
+            <button data-example="workshop">Load workshop example</button>
+            <h3>Given</h3><p>A 10 m by 8 m conditioned workshop has 2.5 m walls, four 2 m × 1.5 m windows and one 1 m × 2 m door. Indoor air is 20°C. Walls, openings and the upper boundary face −10°C outdoors. The floor faces a specified 10°C adjacent space. The four walls share one assembly.</p>
+            <p>The example uses 12.5 mm gypsum at 0.25 W/(m·K), 100 mm insulation at 0.040 W/(m·K), and interior/exterior film resistances of 0.13 and 0.04 m²·K/W. Whole-window, whole-door, roof and floor U-values are 1.6, 2.0, 0.20 and 0.30 W/(m²·K), respectively. These are illustrative construction inputs.</p>
+            <p>Operating infiltration is 0.5 ACH. A separate mechanical stream supplies 60 m³/h of outdoor air with 75% sensible recovery. Take air density as 1.2 kg/m³ and specific heat as 1005 J/(kg·K).</p>
+            <h3>Find</h3><p>Find the signed component rates, preliminary heating requirement and delivered thermal energy over 24 hours at these conditions.</p>
+            <h3>Solution</h3><p>Use one upper boundary. Deduct each opening from its parent wall once.</p>
+            <div class="formula-box">\[\begin{aligned}
+            A_f=A_r&=10(8)=80\ \mathrm{m^2}, & V&=80(2.5)=200\ \mathrm{m^3}\\
+            A_{w,g}&=2(10+8)(2.5)=90\ \mathrm{m^2}\\
+            A_{op}&=4(2)(1.5)+(1)(2)=14\ \mathrm{m^2}\\
+            A_{w,n}&=90-14=76\ \mathrm{m^2}
+            \end{aligned}\]</div>
+            <div class="formula-box">\[\begin{aligned}
+            R_w&=0.13+\frac{0.0125}{0.25}+\frac{0.100}{0.040}+0.04\\
+               &=2.72\ \mathrm{m^2\,K/W},\qquad U_w=1/2.72=0.367647059\ \mathrm{W/(m^2\,K)}\\
+            Q_w&=(76/2.72)(20-(-10))=838.235294\ \mathrm W\\
+            Q_{win}&=1.6(12)(30)=576\ \mathrm W,\qquad Q_d=2(2)(30)=120\ \mathrm W\\
+            Q_r&=0.20(80)(30)=480\ \mathrm W,\qquad Q_f=0.30(80)(20-10)=240\ \mathrm W\\
+            Q_{tr}&=838.235294+576+120+480+240=2254.235294\ \mathrm W
+            \end{aligned}\]</div>
+            <div class="formula-box">\[\begin{aligned}
+            \dot V_{inf}&=0.5(200)/3600=0.02777778\ \mathrm{m^3/s}\\
+            Q_{inf}&=1.2(1005)(100/3600)(30)=1005\ \mathrm W\\
+            Q_{vent}&=1.2(1005)(60/3600)(30)(1-0.75)=150.75\ \mathrm W\\
+            Q_{net}&=2254.235294+1005+150.75=3409.985294\ \mathrm W\\
+            Q_{net,US}&=3409.985294(3600/1055.05585262)=11635.35\ \mathrm{BTU/h}\\
+            E_{del}&=(3409.985294/1000)(24)=81.839647\ \mathrm{kWh}
+            \end{aligned}\]</div>
+            <h3>Result</h3><p>The zone requires 3.410 kW of sensible heating. Infiltration alone accounts for 1.005 kW. The 81.840 kWh estimate assumes the same temperatures and airflows for every hour of the specified day.</p>
+        </details>
+        <details id="upgradeExample"><summary>Insulation upgrade · 100 mm to 200 mm</summary>
+            <button data-example="upgrade">Load upgraded workshop</button>
+            <h3>Given</h3><p>Duplicate the rectangular workshop. Double the cavity insulation thickness to 200 mm in the assembly shared by all four walls. Keep the conductive properties, films, all other components, temperatures and airflows fixed.</p>
+            <h3>Find</h3><p>Find the new wall resistance, opaque-wall loss and reduction in whole-building heating demand.</p>
+            <h3>Solution</h3><div class="formula-box">\[\begin{aligned}
+            R'_w&=0.13+0.0125/0.25+0.200/0.040+0.04=5.22\ \mathrm{m^2\,K/W}\\
+            U'_w&=1/5.22=0.191570881\ \mathrm{W/(m^2\,K)}\\
+            Q'_w&=76(30)/5.22=436.781609\ \mathrm W\\
+            Q_{other}&=576+120+480+240+1005+150.75=2571.75\ \mathrm W\\
+            Q'_{net}&=436.781609+2571.75=3008.531609\ \mathrm W
+            \end{aligned}\]</div>
+            <div class="formula-box">\[\begin{aligned}
+            \Delta Q&=3409.985294-3008.531609=401.453685\ \mathrm W\\
+            100\Delta Q/Q_{base}&=100(401.453685)/3409.985294=11.772886\%
+            \end{aligned}\]</div>
+            <h3>Result</h3><p>The upgrade reduces preliminary heating demand by 401.45 W, or 11.77%. The remaining 2.572 kW of window, door, floor, upper-boundary and air-exchange losses explains why the whole-building reduction is smaller than the wall improvement.</p>
+        </details>
+        <details id="framingExample"><summary>Parallel paths · timber framing through an insulated cavity</summary>
+            <button data-example="framing">Load framing example</button>
+            <h3>Given</h3><p>Use the original 100 mm wall. Insulation covers 85% of each opaque wall. The other 15% uses an illustrative 100 mm timber path at 0.12 W/(m·K). Each path includes the continuous gypsum and both films.</p>
+            <h3>Find</h3><p>Find effective wall U and R, the increase relative to the homogeneous insulated wall and the revised workshop demand.</p>
+            <h3>Solution</h3><div class="formula-box">\[\begin{aligned}
+            R_{common}&=0.13+0.0125/0.25+0.04=0.22\ \mathrm{m^2\,K/W}\\
+            R_c&=0.22+0.100/0.040=2.72\ \mathrm{m^2\,K/W}\\
+            R_t&=0.22+0.100/0.12=1.053333333\ \mathrm{m^2\,K/W}\\
+            U_{eff}&=0.85/2.72+0.15/1.053333333=0.454905063\ \mathrm{W/(m^2\,K)}\\
+            R_{eff}&=1/0.454905063=2.198260870\ \mathrm{m^2\,K/W}
+            \end{aligned}\]</div>
+            <div class="formula-box">\[\begin{aligned}
+            100(U_{eff}/U_c-1)&=100(0.454905063\times2.72-1)=23.734177\%\\
+            Q_{w,eff}&=0.454905063(76)(30)=1037.183544\ \mathrm W\\
+            Q_{net,eff}&=1037.183544+2571.75=3608.933544\ \mathrm W
+            \end{aligned}\]</div>
+            <h3>Result</h3><p>The parallel path increases wall heat transfer by 23.73% and brings the workshop requirement to 3.609 kW. The two paths have different heat fluxes and interface temperatures. This approximation excludes lateral heat spreading and junction effects.</p>
+        </details></div></section>
+</main>
+<script src="../js/engineering-units.js"></script>
+<script src="../js/fluid-thermal-calculations.js"></script>
+<script src="../js/engineering-diagram.js"></script>
+<script src="../js/calculator-diagrams.js"></script>
+<script src="../js/report-builder.js"></script>
+<script src="../js/study-chart.js"></script>
+<script src="../js/building-thermal-model.js"></script>
+<script src="../js/building-thermal-units.js"></script>
+<script src="../js/building-thermal-project.js"></script>
+<script src="../js/building-thermal-diagram.js"></script>
+<script src="../js/building-thermal-inspector.js"></script>
+<script src="../js/building-thermal-report-diagram.js"></script>
+<script src="../js/building-thermal-analysis.js"></script>
+<script src="../js/building-thermal-report.js"></script>
+<script src="../js/building-thermal-workspace.js"></script>
+<script src="../js/building-thermal-page.js"></script>
+<script src="../js/katex-loader.js"></script>
+</body>
+</html>
