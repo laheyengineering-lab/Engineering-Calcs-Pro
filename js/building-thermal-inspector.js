@@ -8,7 +8,7 @@
     function field(label, scope, key, value, quantity, units, optional = false) {
         const symbol = quantity ? U.unit(quantity,units) : "";
         const display = quantity && value != null ? format(U.fromSI(value,quantity,units)) : value;
-        return '<label class="bt-field"><span>'+esc(label)+'</span><span class="bt-control"><input data-scope="'+scope+'" data-key="'+key+
+        return '<label class="bt-field"><span>'+esc(label)+'</span><span class="bt-control'+(symbol.length>10?' bt-long-unit':'')+'"><input data-scope="'+scope+'" data-key="'+key+
             '"'+(quantity?' type="number" step="any" data-quantity="'+quantity+'"':' type="text"')+(optional?' data-optional="true"':'')+
             ' value="'+esc(display)+'">'+(symbol?'<small>'+esc(symbol)+'</small>':'')+'</span></label>';
     }
@@ -23,6 +23,8 @@
         }
         const n = Number(input.value);
         if (!Number.isFinite(n)) throw Error("Enter a finite number.");
+        if (input.dataset.scope==="air" && input.dataset.key==="recovery" && (n<0 || n>100))
+            throw Error("Enter sensible recovery from 0% to 100%.");
         return U.toSI(n,input.dataset.quantity,units);
     }
     const facts = pairs => '<dl class="bt-facts">'+pairs.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join("")+'</dl>';

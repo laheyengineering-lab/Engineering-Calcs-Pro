@@ -134,9 +134,12 @@
     function beyond(a, b) {
         return !Number.isFinite(a) || a - b > 4 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b));
     }
-    function contained(g, o) {
-        return !beyond(o.x + o.width, span(g, o.wall)) && !beyond(o.sill + o.height, g.height);
+    function exceededEdge(g, o) {
+        if (beyond(o.x + o.width, span(g, o.wall))) return "right";
+        if (beyond(o.sill + o.height, g.height)) return "top";
+        return null;
     }
+    function contained(g, o) { return exceededEdge(g, o) === null; }
     function overlaps(p, o) {
         return p.wall === o.wall && beyond(o.x + o.width, p.x) && beyond(p.x + p.width, o.x)
             && beyond(o.sill + o.height, p.sill) && beyond(p.sill + p.height, o.sill);
@@ -184,10 +187,12 @@
             if (!walls.includes(o.wall) || !["window", "door"].includes(o.kind)) throw Error("Choose a parent wall and opening type.");
             positive(o.width, "Opening width"); positive(o.height, "Opening height"); positive(o.u, "Whole-product U");
             nonnegative(o.x, "Left offset"); nonnegative(o.sill, "Sill height");
-            if (!contained(m.geometry, o))
-                throw Error(o.name + " extends beyond the " + o.wall + " wall.");
+            const edge = exceededEdge(m.geometry, o);
+            if (edge) throw Object.assign(Error(o.name + " extends beyond the " + edge + " edge of the " + o.wall + " wall."),
+                {openingConflict:{wall:o.wall,openingId:o.id,edge}});
             const hit = prior.find(p => overlaps(p, o));
-            if (hit) throw Error(o.name + " overlaps " + hit.name + ".");
+            if (hit) throw Object.assign(Error(o.name + " overlaps " + hit.name + "."),
+                {openingConflict:{wall:o.wall,openingId:o.id,otherId:hit.id}});
             prior.push(o);
         }
         const a = m.air;

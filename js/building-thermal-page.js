@@ -3,12 +3,51 @@
     const M=BuildingThermalModel, P=BuildingThermalProject, I=BuildingThermalInspector, D=BuildingThermalDiagram, U=BuildingThermalUnits;
     const $=id=>document.getElementById(id), editor=P.editor("workshop"), config=editor.active;
     const v={selected:"south",surface:"south",orientation:"axon",units:"si",heat:false,group:"path",path:"cavity",layer:"insulation"};
-    let pending=null, placement=null, services=null;
+    const viewKey="formulaFoundry.buildingThermalStudioView";
+    try {
+        const saved=JSON.parse(localStorage.getItem(viewKey));
+        if (["si","us"].includes(saved?.units)) v.units=saved.units;
+        if (M.faces.includes(saved?.orientation)) v.selected=v.surface=v.orientation=saved.orientation;
+    } catch {}
+    function saveView() {
+        try { localStorage.setItem(viewKey,JSON.stringify({units:v.units,orientation:v.orientation})); } catch {}
+    }
+    function orient(next) {
+        if (v.orientation===next) return;
+        v.orientation=next;
+        saveView();
+    }
+    let pending=null, placement=null, services=null, inlineFeedback=null, placementTrigger=null;
+    const invalidDraftFields=new Map();
+    const modelEditPending=()=>pending && !["placement","view"].includes(pending.dataset.scope);
     const compact=()=> $("canvas").clientWidth<540;
     const q=(n,k,d)=>U.quantity(n,k,v.units,d);
     const object=(id,name)=>'<button data-object="'+I.esc(id)+'" aria-pressed="'+(id===v.selected)+'">'+I.esc(name)+'</button>';
     function tell(message,error=false) {
         $("feedback").textContent=message; $("feedback").classList.toggle("bt-error",error);
+    }
+    function reject(err,scope) {
+        const conflict=err.openingConflict, attempted=placement?placement.move:v.selected;
+        let message=err.message;
+        if (conflict) {
+            if (scope==="geometry") message+=" Move or resize the opening before changing this dimension.";
+            else if (conflict.edge==="right") message+=" Reduce the left offset or width.";
+            else if (conflict.edge==="top") message+=" Reduce the sill height or opening height.";
+            else message+=" Change the position or dimensions to leave this opening clear.";
+        }
+        if (["placement","opening","geometry","air"].includes(scope)) {
+            const highlight=conflict && {...conflict,
+                highlight:conflict.otherId && (!attempted || conflict.openingId===attempted)?conflict.otherId:conflict.openingId};
+            inlineFeedback={region:scope==="placement"?"placement":"property",message:"Edit rejected. "+message,error:true,conflict:highlight};
+            tell("");
+        } else tell(message,true);
+    }
+    function renderFeedback() {
+        for (const region of ["placement","property"]) {
+            const status=$(region+"Status"), feedback=inlineFeedback?.region===region?inlineFeedback:null;
+            if (status.textContent!==(feedback?.message??"")) status.textContent=feedback?.message??"";
+            status.classList.toggle("bt-error",Boolean(feedback?.error));
+        }
     }
     // Keep the active input and pointer targets mounted when committing a scalar with Tab or a click.
     function sync(host, html) {
@@ -36,18 +75,20 @@
         v.surface=s.surface.id; v.path=s.path.id; v.layer=s.layer?.id??null;
     }
     function state() {
-        const c=config(), r=c.result;
-        $("modelStatus").textContent=pending?"Editing property":r?"Solved":c.status==="draft"?"Ready to solve":"Solve revised model";
-        $("modelStatus").dataset.solved=!!r&&!pending;
-        $("resultStatus").textContent=pending?"Finish the current edit to review results.":r?"Steady-state sensible heat transfer at the specified design conditions.":"Solve the current configuration to view thermal results.";
-        $("resultBody").hidden=Boolean(pending||!r);
-        $("heatView").disabled=Boolean(pending||!r);
+        const c=config(), r=c.result, editing=modelEditPending();
+        $("modelStatus").textContent=editing?"Editing property":r?"Solved":c.status==="draft"?"Ready to solve":"Solve revised model";
+        $("modelStatus").dataset.solved=!!r&&!editing;
+        $("resultStatus").textContent=editing?"Finish the current edit to review results.":r?"Steady-state sensible heat transfer at the specified design conditions.":"Solve the current configuration to view thermal results.";
+        $("resultBody").hidden=Boolean(editing||!r);
+        $("heatView").disabled=Boolean(editing||!r);
         $("undo").disabled=!editor.canUndo;
         $("redo").disabled=!editor.canRedo;
-        services?.state(Boolean(pending));
+        services?.state(Boolean(editing));
     }
     function draw() {
-        const c=config(), m=c.model, axon=v.orientation==="axon", view={...v,placement,compact:compact(),result:pending?null:c.result};
+        const c=config(), m=c.model, axon=v.orientation==="axon", view={...v,placement,conflict:inlineFeedback?.conflict,
+            invalidPlacement:inlineFeedback?.region==="placement" && inlineFeedback.error,
+            compact:compact(),result:modelEditPending()?null:c.result};
         $("canvas").replaceChildren(axon?D.building(document,m,view):D.elevation(document,m,v.orientation,view));
         const heat=v.heat && !!view.result;
         $("heatLegend").hidden=!heat;
@@ -59,7 +100,7 @@
         }
         $("drawingTitle").textContent=axon?"Southeast axonometric":m.surfaces.find(s=>s.id===v.orientation).name+(M.walls.includes(v.orientation)?" · exterior elevation":" · plan");
         $("conditions").textContent="Inside "+q(m.indoor,"temperature",4)+"  /  Outside "+q(m.outdoor,"temperature",4);
-        $("drawingCaption").textContent=placement?"Choose the lower-left corner on the elevation":v.heat&&c.result?"Arrows show signed component heat transfer":"Select a face or opening to inspect";
+        $("drawingCaption").textContent=placement?"Dashed outline shows the uncommitted opening":v.heat&&c.result?"Arrows show signed component heat transfer":"Select a face or opening to inspect";
         $("drawingScale").textContent=axon?"Parallel projection":"Proportional view";
         $("heatView").setAttribute("aria-pressed",String(v.heat&&!!c.result));
         $("model").classList.toggle("bt-placing",!!placement);
@@ -67,17 +108,26 @@
     function drawSection() {
         const c=config(), s=I.selected(c.model,v);
         $("sectionDrawing").replaceChildren(D.section(document,s.assembly,{...v,compact:$("sectionDrawing").clientWidth<520,
-            response:pending?null:c.result?.assemblies[s.surface.id]}));
+            response:modelEditPending()?null:c.result?.assemblies[s.surface.id]}));
     }
     function renderPlacement() {
         $("placement").hidden=!placement;
         if (!placement) return;
         const p=placement, move=!!p.move;
         const field=(label,key,type)=>I.field(label,"placement",key,p[key],type,v.units);
-        sync($("placement"),'<h3>'+(move?"Reposition ": "Place ")+I.esc(p.kind)+" · "+I.esc(p.wall)+" wall</h3>"+
-            I.note("Click the lower-left corner or enter its coordinates. Confirm each placement.")+'<div class="bt-fields">'+
+        const wall=config().model.surfaces.find(s=>s.id===p.wall);
+        $("placementTitle").textContent=(move?"Reposition "+p.name:"Place "+p.kind)+" · "+wall.name;
+        sync($("placementFields"),
             field("Left offset","x","length")+field("Sill height","sill","length")+field("Width","width","length")+field("Height","height","length")+
-            field("Whole-product U","u","u")+field("Product U basis","source")+'</div><div class="bt-actions">'+I.btn("place",move?"Apply move":"Place "+p.kind)+I.btn("cancel","Finish placement")+'</div>');
+            field("Whole-product U","u","u")+field("Product U basis","source"));
+        for (const [key,value] of invalidDraftFields) {
+            const input=$("placementFields").querySelector('[data-key="'+key+'"]');
+            input.value=value;
+            input.setAttribute("aria-invalid","true");
+            input.setAttribute("aria-describedby","placementStatus");
+        }
+        sync($("placementActions"),I.btn("place",move?"Apply move":"Place "+p.kind)+
+            I.btn("cancel",move?"Cancel move":p.placed?"Finish placement":"Cancel placement"));
     }
     function render() {
         reconcile();
@@ -93,10 +143,10 @@
         const opened=[...detail].map(el=>el.open);
         sync($("assemblyBody"),I.construction(c,v));
         $("assemblyBody").querySelectorAll("details").forEach((el,i)=>el.open=opened[i]||false);
-        const headline=r&&!pending?(v.units==="si"?Number((r.heating/1000).toFixed(3))+" kW":q(r.heating,"power",5)):"Awaiting solve";
+        const headline=r&&!modelEditPending()?(v.units==="si"?Number((r.heating/1000).toFixed(3))+" kW":q(r.heating,"power",5)):"Awaiting solve";
         $("modelMetrics").innerHTML=[["Heating requirement",headline],["Floor area",q(M.geometry(m).footprint,"area")],
             ["Opening area",q(M.geometry(m).openingArea,"area")]].map(([k,n])=>'<div><small>'+k+'</small><strong>'+I.esc(n)+'</strong></div>').join("");
-        renderPlacement(); draw(); drawSection(); state();
+        renderPlacement(); renderFeedback(); draw(); drawSection(); state();
         if (services) services.render();
         else $("resultBody").textContent=r?"Preliminary heating requirement · "+q(r.heating,"power",10):"";
     }
@@ -105,14 +155,14 @@
         v.selected=id;
         if (o || M.faces.includes(id)) {
             v.surface=o?o.wall:id;
-            if (orientation && (v.orientation!=="axon" || !["south","east","roof"].includes(v.surface))) v.orientation=v.surface;
+            if (orientation && (v.orientation!=="axon" || !["south","east","roof"].includes(v.surface))) orient(v.surface);
         }
-        if (orientation && (id==="air" || id==="building")) v.orientation="axon";
-        placement=null;
+        if (orientation && (id==="air" || id==="building")) orient("axon");
+        placement=null;inlineFeedback=null;
     }
     function resetView() {
-        pending=null;placement=null;v.heat=false;v.orientation="axon";v.group="path";v.path=null;v.layer=null;
-        setSelection("south",false); render();
+        pending=null;v.heat=false;v.group="path";v.path=null;v.layer=null;
+        setSelection(v.orientation==="axon"?"south":v.orientation,false); render();
     }
     function commit(fn) {
         if (editor.edit(fn)) { v.heat=false; services?.changed(); }
@@ -164,21 +214,30 @@
         try {
             const value=I.read(input,v.units);
             if (scope==="placement") {
+                invalidDraftFields.delete(key);
                 if (key==="u" && placement.u!==value) placement.source="User-entered whole-product U.";
                 placement[key]=value;
             }
             else if (scope==="view") { v[key]=value; v.layer=null; }
             else commit(m=>assign(m,scope,key,value));
-            if (scope==="opening" && key==="wall") {v.surface=value;v.orientation=value;}
+            if (scope==="opening" && key==="wall") {v.surface=value;orient(value);}
+            if (scope==="placement" && invalidDraftFields.size) {
+                inlineFeedback={region:"placement",message:"Correct the highlighted fields before confirming.",error:true};
+            } else inlineFeedback=null;
             render(); tell(""); return true;
-        } catch(err) { render(); tell("Edit rejected. "+err.message,true); return false; }
+        } catch(err) {
+            if (scope==="placement") invalidDraftFields.set(key,input.value);
+            reject(err,scope); render(); return false;
+        }
     }
     const main=$("main");
     main.addEventListener("input",e=>{
         if (!e.target.dataset.scope) return;
         pending=e.target; state();
-        $("modelMetrics").firstElementChild.lastElementChild.textContent="Editing";
-        if (v.heat) draw();
+        if (modelEditPending()) {
+            $("modelMetrics").firstElementChild.lastElementChild.textContent="Editing";
+            if (v.heat) draw();
+        }
     });
     main.addEventListener("change",e=>{
         if (!e.target.dataset.scope) return;
@@ -196,16 +255,19 @@
         }
         v.layer=id;
     }
-    function startPlacement(kind,move=false) {
+    function startPlacement(kind,trigger,move=false) {
         const m=config().model, s=I.selected(m,v);
         const wall=move?s.opening.wall:M.walls.includes(v.surface)?v.surface:"south";
         const width=kind==="door"?1:1.2, height=kind==="door"?2:1;
         placement=move?{...s.opening,move:s.opening.id}:{kind,wall,x:0,sill:kind==="door"?0:.8,width,height,u:kind==="door"?2:1.6,
             source:"Illustrative whole-product U, workshop Example A."};
-        v.surface=wall;v.orientation=wall;v.selected=move?s.opening.id:wall;
-        tell(move?"Choose the new lower-left corner, then apply the move.":"Place "+kind+" on the "+wall+" elevation.");
+        invalidDraftFields.clear();
+        placementTrigger=trigger;inlineFeedback=null;
+        v.surface=wall;orient(wall);v.selected=move?s.opening.id:wall;
+        tell("");
     }
     function commitPlacement() {
+        if (invalidDraftFields.size) throw Error("Correct the highlighted fields before confirming.");
         const {kind,wall,x,sill,width,height,u,source,move}=placement;
         const id=move||P.uid();
         commit(m=>{
@@ -219,14 +281,16 @@
             }
         });
         v.selected=id;
-        if (move) placement=null;
-        else placement.x=Number((x+width).toPrecision(12));
-        tell(move?"Opening repositioned.":"Opening placed. Choose another location or finish placement.");
+        if (move) {placement=null;inlineFeedback=null;tell("Opening repositioned.");}
+        else {
+            placement.x=Number((x+width).toPrecision(12));
+            placement.placed=true;
+            inlineFeedback={region:"placement",message:"Opening placed. Choose another location or finish placement."};
+        }
     }
     function action(k) {
         if (k==="place") { commitPlacement();return; }
-        if (k==="cancel") { placement=null;tell("Placement finished.");return; }
-        if (k==="move") { startPlacement(I.selected(config().model,v).opening.kind,true);return; }
+        if (k==="cancel") { placement=null;inlineFeedback=null;tell("Placement finished.");return; }
         commit(m=>{
             const {surface,assembly:a,path:p,layer:l,list,opening:o}=I.selected(m,v), index=list.indexOf(l);
             if (k==="local") { P.duplicateAssembly(m,surface);v.layer=null;v.path=null; }
@@ -257,8 +321,13 @@
         const data={...el?.dataset};
         if (!finish()) return;
         try {
-            if (point) { Object.assign(placement,point);tell("Position selected. Confirm the opening dimensions and location."); }
-            else if (data.place) startPlacement(data.place);
+            if (point) {
+                Object.assign(placement,point);
+                invalidDraftFields.delete("x");invalidDraftFields.delete("sill");
+                inlineFeedback=invalidDraftFields.size?{region:"placement",message:"Correct the highlighted fields before confirming.",error:true}:null;
+            }
+            else if (data.place) startPlacement(data.place,el);
+            else if (data.action==="move") startPlacement(I.selected(config().model,v).opening.kind,el,true);
             else if (data.action) action(data.action);
             else if (data.layer) chooseLayer(data.layer,data.pathId);
             else if (data.object) {
@@ -266,16 +335,24 @@
                 if (el?.closest("#resultBody")) $("model").scrollIntoView();
             }
             render();
-        } catch(err) {render();tell(err.message,true);}
+            if (data.place||data.action==="move") $("placementFields").querySelector("input").focus();
+            else if (data.action==="cancel" || (data.action==="place"&&!placement)) placementTrigger?.focus({preventScroll:true});
+        } catch(err) {reject(err,data.action==="place"?"placement":null);render();}
     });
     function travel(direction) {
         if (!finish() || !editor[direction]()) return;
-        placement=null;v.heat=false;services?.changed();render();tell(direction==="undo"?"Model edit undone.":"Model edit restored.");
+        placement=null;inlineFeedback=null;v.heat=false;services?.changed();render();tell(direction==="undo"?"Model edit undone.":"Model edit restored.");
     }
     $("undo").onclick=()=>travel("undo"); $("redo").onclick=()=>travel("redo");
     document.addEventListener("keydown",e=>{
         if ($("studio-palette")?.open || e.defaultPrevented) return;
-        if (e.key==="Escape" && (pending||placement)) {pending=null;placement=null;render();tell("Uncommitted edit cancelled.");return;}
+        if (e.key==="Escape" && (pending||placement)) {
+            e.preventDefault();
+            const wasPlacing=!!placement;
+            pending=null;placement=null;inlineFeedback=null;render();tell("Uncommitted edit cancelled.");
+            if (wasPlacing) placementTrigger?.focus({preventScroll:true});
+            return;
+        }
         if (e.key==="Enter" && e.target.matches("input[data-scope]")) { e.preventDefault();finish();return; }
         if ((e.key==="Enter"||e.key===" ") && e.target.matches("g[data-object],g[data-layer]")) {
             e.preventDefault();const {object,layer}=e.target.dataset;
@@ -289,10 +366,14 @@
     });
     $("analysisForm").onsubmit=e=>{
         e.preventDefault(); if (!finish()) return;
-        try {editor.solve(); services?.changed();render();tell("Current configuration solved.");} catch(err) {tell(err.message,true);}
+        try {editor.solve(); inlineFeedback=null;services?.changed();render();tell("Current configuration solved.");} catch(err) {tell(err.message,true);}
     };
-    $("units").onchange=e=>{const value=e.target.value;if(finish()){v.units=value;render();}};
-    $("view").onchange=e=>{const value=e.target.value;if(finish()){placement=null;v.orientation=value;if(value!=="axon")setSelection(value,false);render();}};
+    $("units").onchange=e=>{const value=e.target.value;if(finish()){v.units=value;saveView();render();}};
+    $("view").onchange=e=>{const value=e.target.value;if(finish()){
+        placement=null;inlineFeedback=null;orient(value);
+        if(value!=="axon")setSelection(value,false);
+        render();
+    }};
     $("assemblySurface").onchange=e=>{const value=e.target.value;if(finish()){setSelection(value);render();}};
     $("heatView").onclick=()=>{if(finish()){v.heat=!v.heat;render();}};
     if (window.BuildingThermalWorkspace) services=BuildingThermalWorkspace.attach({editor,v,render,resetView,finish,commit,tell,setSelection,sync});

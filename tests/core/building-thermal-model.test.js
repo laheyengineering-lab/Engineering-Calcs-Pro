@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { thermalContext } from '../fixtures/building-thermal.js';
+import { newHampshireWorkshop, thermalContext } from '../fixtures/building-thermal.js';
 
 const ctx = thermalContext(), M = ctx.BuildingThermalModel, U = ctx.BuildingThermalUnits;
 const near = (actual, expected) => {
@@ -150,4 +150,43 @@ it('treats floating-point equality as zero design margin', () => {
     expect(M.solve(m).requirements[0]).toMatchObject({status:'Met',margin:0});
     m.requirements.wallR+=1e-9;
     expect(M.solve(m).requirements[0].status).toBe('Not met');
+});
+
+describe('independent New Hampshire workshop UAT', () => {
+    const base=newHampshireWorkshop(ctx), baseline=M.solve(base);
+    const us=(value,key)=>U.fromSI(value,key,'us');
+    const load=value=>us(value,'power');
+    // Full-precision known answers come from building-thermal-reference.py.
+    it('accounts for all areas, volume, envelope and independent outdoor air streams', () => {
+        for (const [key,expected] of Object.entries({footprint:1200,grossWalls:1400,openingArea:213,opaqueWalls:1187}))
+            near(us(baseline.geometry[key],'area'),expected);
+        near(us(baseline.geometry.volume,'volume'),12000);
+        for (const [kind,expected] of [['door',165],['window',48]])
+            near(us(baseline.components.filter(c=>c.kind===kind).reduce((sum,c)=>sum+c.area,0),'area'),expected);
+        for (const [kind,expected] of Object.entries({door:4364.25,window:792,wall:4352.3333333333,roof:2200,floor:2400}))
+            near(load(baseline.groups[kind]),expected);
+        near(us(baseline.streams[0].flow,'flow'),100);
+        near(load(baseline.streams[0].watts),5934.1453496929);
+        near(load(baseline.streams[1].watts),712.0974419631);
+        near(load(baseline.heating),20754.8261249893);
+        near(baseline.heating/1000,6.082639103689);
+    });
+    it('verifies independently altered infiltration and shared wall resistance', () => {
+        const dry=structuredClone(base), insulated=structuredClone(base);
+        dry.air.rate*=.5;
+        insulated.assemblies.find(a=>a.id==='wall-assembly').paths[0].layers[0].resistance=U.toSI(25,'r','us');
+        near(load(M.solve(dry).heating),17787.7534501429);
+        near(load(M.solve(insulated).heating),19013.8927916560);
+    });
+    it('weights complete parallel paths by U in an independently assigned west wall', () => {
+        const m=structuredClone(base), west=m.assemblies.find(a=>a.id==='wall-assembly');
+        const local={...west,id:'west-local',paths:[20,5].map((r,i)=>({id:'test-path-'+i,name:'Path '+i,fraction:i===0?.75:.25,
+            layers:[M.directLayer('test-layer-'+i,'Complete path',U.toSI(r,'r','us'))]}))};
+        m.assemblies.push(local); m.surfaces.find(s=>s.id==='west').assembly=local.id;
+        const solution=M.solve(m);
+        near(us(solution.assemblies.west.u,'u'),.0875);
+        near(us(solution.assemblies.west.r,'r'),80/7);
+        near(load(solution.components.find(c=>c.id==='west').watts),1443.75);
+        near(load(solution.heating),21098.5761249893);
+    });
 });

@@ -49,13 +49,7 @@
         }
         const tables=[componentTable(m,r,system),openingTable,table("Complete thermal paths",["Assembly","Path","Area fraction","Inside film R","Outside film R","Path R","Effective R","Effective U"],paths),
             table("Construction schedule · interior to boundary",["Assembly","Region / path","Order","Layer","Thickness","Conductivity","Layer R","Property basis","Notes"],layers)];
-        if(project.configurations.length>1) {
-            const comparison=A.comparison(project,system);
-            const keep=["Calculation","Design conditions","Preliminary heating","Heating change vs baseline","Delivered heating energy","Energy change vs baseline"];
-            comparison.caption="Independent configurations · outcomes and differing inputs";
-            comparison.rows=comparison.rows.filter(([label,first,...rest])=>keep.includes(label)||rest.some(value=>value!==first));
-            tables.push(comparison);
-        }
+        if(project.configurations.length>1) tables.push(A.reportComparison(project,system));
         const diagram={type:"calc-diagram",id:"building-thermal-studio",model:root.BuildingThermalReportGeometry.describe(m,system)};
         const s=m.surfaces.find(s=>s.id==="south"),p=r.assemblies.south.paths[0];
         const temperatures=[m.indoor,p.innerSurface,...p.profile.map(l=>l.temperature),s.temperature??m.outdoor];

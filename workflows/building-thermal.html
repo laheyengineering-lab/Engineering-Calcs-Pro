@@ -52,13 +52,20 @@
         <div class="bt-model-grid"><div class="bt-board">
             <div class="bt-toolbar"><label class="bt-inline">View<select id="view"><option value="axon">Axonometric</option></select></label>
                 <div class="bt-actions"><button id="heatView" aria-pressed="false">Heat transfer</button><button data-place="window">+ Window</button><button data-place="door">+ Door</button></div></div>
+            <div id="placement" role="group" aria-labelledby="placementTitle" aria-describedby="placementHelp" hidden>
+                <h3 id="placementTitle"></h3>
+                <p class="bt-help" id="placementHelp">Click the lower-left corner on the drawing or enter the offsets below.</p>
+                <div id="placementFields" class="bt-fields"></div>
+                <div class="bt-placement-footer"><div id="placementActions" class="bt-actions"></div>
+                    <p id="placementStatus" class="bt-inline-status" role="status"></p></div>
+            </div>
             <div class="bt-paper"><div class="bt-drawing-head"><span id="drawingTitle"></span><span id="conditions"></span></div><div id="canvas"></div>
                 <div id="heatLegend" class="bt-legend" hidden><strong>→ Outward loss</strong><strong class="bt-cool">← Inward gain</strong><span id="heatShare"></span></div>
                 <div class="bt-drawing-foot"><span id="drawingCaption"></span><span id="drawingScale"></span></div></div>
-            <div id="placement" hidden></div>
             <div id="modelMetrics" class="bt-metrics"></div>
             <div class="bt-object-box"><h3>Model objects</h3><div id="objects" role="group" aria-label="Select model object"></div></div>
-        </div><aside id="inspector" aria-labelledby="inspectorHeading"><div class="bt-overline">Properties</div><h2 id="inspectorHeading"></h2><div id="propertyForm" class="bt-fields"></div></aside></div>
+        </div><aside id="inspector" aria-labelledby="inspectorHeading"><div class="bt-overline">Properties</div><h2 id="inspectorHeading"></h2>
+            <p id="propertyStatus" class="bt-inline-status" role="status"></p><div id="propertyForm" class="bt-fields"></div></aside></div>
     </section>
     <p id="feedback" role="status" aria-live="polite"></p>
     <section id="construction" class="bt-panel bt-section" aria-labelledby="sectionTitle">

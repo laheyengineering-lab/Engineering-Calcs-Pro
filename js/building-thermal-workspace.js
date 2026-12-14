@@ -171,8 +171,13 @@
             $("configName").value=c.name;$("duplicate").disabled=p.configurations.length>=8;
             $("deleteConfig").disabled=$("baseline").disabled=p.activeId===p.baselineId;
             for(const [id,key] of [["projectTitle","title"],["projectDescription","description"],["projectNotes","notes"]]) $(id).value=p[key];
-            $("comparisonTable").innerHTML=p.configurations.length<2?I.note("Duplicate the baseline to compare an independent design.") :
-                I.note("Changes use the selected baseline. Different boundary temperatures or operating periods affect the comparison.")+tableHTML(A.comparison(p,v.units));
+            if(p.configurations.length<2) $("comparisonTable").innerHTML=I.note("Duplicate the baseline to compare an independent design.");
+            else {
+                const comparison=A.comparison(p,v.units);
+                $("comparisonTable").innerHTML=
+                    I.note("Construction rows show each surface’s assembly and the surfaces that share it. Changes use the selected baseline. R, U and loads require a current solution.")+
+                    '<h3 class="bt-comparison-title">'+I.esc(comparison.caption)+'</h3>'+tableHTML(comparison);
+            }
             if(changed||lastResult!==c.result) $("resultBody").innerHTML=results(c,v.units);
             if(changed)showStudyInputs();
             if(!c.result)$("reportStatus").textContent="Solve the current model to capture the analysis.";

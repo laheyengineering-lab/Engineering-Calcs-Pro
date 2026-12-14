@@ -107,7 +107,9 @@ const section = BuildingThermalModel.solveAssembly(model.assemblies[0], model.in
 
 The original SVG uses the shared engineering scene, dimension and arrow primitives. The southeast projection shows two walls and the upper face. Select an obscured wall from the object list to open its exterior elevation, or choose the floor or upper plan. The object list, SVG, inspector and selectable results use the same IDs. The heat view annotates signed component watts and the selected component's contribution to gross outward loss. It depicts component-level heat transfer.
 
-Choose **+ Window** or **+ Door** on a wall, click its lower-left corner on the elevation, then confirm the location, dimensions and whole-product U. The dashed rectangle previews the draft. Placement stays active for additional openings. **Reposition on wall** uses the same two-step operation on an existing opening. Coordinates also accept exact numerical input. Screen points are converted through the inverse SVG screen transformation. Enter, Tab or a selection change commits the active field. Escape cancels a draft.
+Choose **+ Window** or **+ Door** on a wall, click its lower-left corner on the elevation, then confirm the location, dimensions and whole-product U. Exact inputs and confirmation sit above the dashed preview. Long unit labels sit below the numerical entry. An invalid draft remains editable. The message names the overlapping opening or exceeded wall edge, and the drawing highlights the conflict when visible. Touching edges are permitted. **Reposition on wall** uses the same controls. Inspector messages explain rejected exact edits and name openings that prevent a resize. Screen points are converted through the inverse SVG transform. Enter, Tab or a selection change commits the active field. Escape cancels placement and returns focus to its initiating control.
+
+The mechanical sensible recovery field accepts 0–100% in both display systems. The solver stores a fraction from zero to one. Rejected entries restore the previous percentage and explain the valid range beside the Air exchange fields.
 
 In the section editor, select a layer graphically or from its ordered region. Each complete path has its own row and temperature profile. Widths are bounded for legibility. Longer stacks scroll locally. Move Up/Down reorders the selected region. Continuous layer identities span all applicable paths. A new parallel path starts as an independent copy with 15% of the selected path's former area. Fraction edits identify the path that balances the change. The affected surface list appears above every assembly. **Duplicate for this surface** copies the assembly, paths and layer IDs and reassigns only the selected surface.
 
@@ -115,7 +117,7 @@ The reusable interaction pattern is to resolve a stable selection into the curre
 
 ## Alternatives and sensitivity
 
-Duplicate up to eight independent named configurations, select a baseline and solve each design. Duplicates start unsolved. The comparison shows signed and delivered quantities, geometry, whole-window area-weighted U and the temperature boundary for each surface. Heating and energy deltas use the selected baseline. Relative changes are omitted at a zero baseline. The conditions row flags differences in design temperatures, boundary assignments, operating period, performance basis or air properties.
+Duplicate up to eight independent named configurations, select a baseline and solve each design. The comparison shows each wall, the upper boundary and the floor individually. Each construction row names the assembly, identifies all surfaces sharing it and shows effective R and U from the current solver result. Stable surface and assembly IDs trace reassignments even when two assemblies share a label. Rename notices are distinct from changed construction inputs. A draft or edited column shows its current assembly assignments and marks its R, U and load results as pending. Heating and energy deltas require current results on both sides. Relative changes are omitted at a zero baseline. The conditions row flags differences in design temperatures, boundary assignments, operating period, performance basis or air properties.
 
 `BuildingThermalAnalysis.study(model, spec)` runs 2–41 full solves on detached copies. For a thickness sweep, supply `kind: "thickness"`, `surfaceId`, `layerId`, SI `start`, `end` and integer `count`. The assembly assignment list identifies every affected surface. Each row records selected-surface watts, assembly R/U and building heating. For `kind: "infiltration"`, supply a rate range in s⁻¹ or m³/s matching the separate-stream basis. Mechanical ventilation and independent boundary temperatures stay fixed. Invalid samples retain an explanation and create gaps in the shared Study Chart. No study mutates the active configuration.
 
@@ -123,9 +125,11 @@ Duplicate up to eight independent named configurations, select a baseline and so
 
 Local save uses `formulaFoundry.buildingThermalStudioProject`. Portable JSON has `workflowId: "building-thermal-studio"`, `schemaVersion: 1`, `modelVersion: 1` and a project with ID, title, description, notes, active/baseline IDs and configurations. Each configuration carries its ID, name, status and physical model. `BuildingThermalProject.serialize(project)` and `parse(text)` perform exchange. Display preferences, result objects, history, selection and drafts are outside the file. Imports validate the complete project before replacing it. A saved solved configuration is solved again from its inputs.
 
+The latest display units and building view are remembered under `formulaFoundry.buildingThermalStudioView` for this browser and site origin. The preference applies across building projects and configurations, survives navigation and is saved as the view changes. SI and Axonometric are the defaults. Unsupported preferences fall back to defaults, and unavailable storage leaves the view usable for the current session. Preferences and placement drafts stay out of physical history and portable files. Reports retain the presentation units used at capture.
+
 Limits are 2 MiB UTF-8 per project, eight configurations, six surfaces, 64 openings, 24 assemblies, eight paths per assembly, 64 layers per region and 192 distinct layers per model. Unknown fields, nonfinite values, duplicate IDs, unresolved references and invalid geometry are rejected. Local storage failures are reported in the project controls.
 
-The schema-v1 Project Report stores detached identification, quantities, requirements, sources, construction schedules, openings, component balances and alternatives. One table records each layer once in its own region. A separate path table carries fractions, both films and effective values. Together with the component and opening schedules and an optional comparison of performance and differing inputs, these fit the five-table limit. The primary drawing retains all opening hosts and rectangles. A companion static temperature profile records the first complete south-wall path when active and within the 64-station diagram limit. The numerical construction tables remain available for larger paths. The line chart records signed thermal energy over the specified interval, or one explicitly labeled illustrative hour when duration is absent. Print uses the shared report page with static graphics and stored data. [Report system](reporting.md)
+The schema-v1 Project Report stores detached identification, quantities, requirements, sources, construction schedules, openings, component balances and alternatives. One table records each layer once in its own region. A separate path table carries fractions, both films and effective values. The three-column comparison schedule records the baseline envelope, outcomes and differences for each alternative, including changes to surface assignments. It flags inactive stale alternatives and leaves their solved values blank. This keeps the five-table limit and permits all eight configurations to print on portrait pages. The primary drawing retains all opening hosts and rectangles. A companion static temperature profile records the first complete south-wall path when active and within the 64-station diagram limit. The numerical construction tables remain available for larger paths. The line chart records signed thermal energy over the specified interval, or one explicitly labeled illustrative hour when duration is absent. Print uses the shared report page with static graphics and stored data. [Report system](reporting.md)
 
 ## Independent numerical verification
 
@@ -144,6 +148,23 @@ The reference worksheet uses Python rational arithmetic and the specified physic
 
 The workshop requires 11,635.35 BTU/h at the specified conditions. Doubling the wall insulation removes 401.453685 W, or 11.772886% of the whole-building heating requirement. Introducing the illustrative timber path increases **wall** heat transfer by 23.734177%.
 
+### New Hampshire workshop UAT
+
+The December 14 case uses a 40 × 30 × 10 ft zone at 60°F indoors, 5°F outdoors and 40°F across the floor. Its R-15 walls, R-30 upper boundary and R-10 floor are complete assembly inputs, including films. Enter them as direct layers with zero additional film resistance. Door and window areas are 165 and 48 ft². Subtracting the combined 213 ft² from 1,400 ft² of gross wall leaves 1,187 ft² opaque. The 12,000 ft³ volume at 0.5 ACH yields 100 cfm of infiltration. Separate mechanical outdoor air is 40 cfm at 70% recovery.
+
+| Contribution | Baseline (BTU/h) |
+| --- | ---: |
+| Operating infiltration | 5,934.15 |
+| Doors | 4,364.25 |
+| Opaque walls | 4,352.33 |
+| Floor | 2,400.00 |
+| Roof / ceiling | 2,200.00 |
+| Windows | 792.00 |
+| Recovered mechanical outdoor-air load | 712.10 |
+| Total | 20,754.83 |
+
+The total is approximately 6.083 kW. Upgrading the shared walls to R-25 yields 19,013.89 BTU/h (8.39% less). Halving infiltration yields 17,787.75 BTU/h (14.30% less). Upgrading the west wall alone from R-15 to R-20 cuts its loss from 1,100 to 825 BTU/h and lowers the total to 20,479.83 BTU/h. A separate west wall with 75% R-20 and 25% R-5 has effective U = 0.0875 BTU/(h·ft²·°F), effective R = 11.428571 h·ft²·°F/BTU and west-wall loss of 1,443.75 BTU/h. [UAT inputs](../tests/fixtures/building-thermal-new-hampshire.json) · [Independent calculations](../tests/fixtures/building-thermal-reference.py)
+
 ## Browser verification
 
 Run the following from the checkout with the project's Node dependencies, Python Playwright, Chromium and the pinned KaTeX 0.16.11 distribution available. The KaTeX directory includes its fonts and contrib files. The browser runner serves the actual static site on a free loopback port. An optional `FORMULA_FOUNDRY_BASE_URL` selects a supplied site origin and optional subdirectory. Use an environment with authorized access to that origin. The script makes no deployment or access changes.
@@ -153,6 +174,7 @@ export FORMULA_FOUNDRY_KATEX_DIR=/path/to/katex-0.16.11/dist
 python tests/fixtures/building-thermal-reference.py
 npm test
 python tests/browser/building-thermal.py /tmp/building-thermal-review
+python tests/browser/building-thermal-uat.py /tmp/building-thermal-uat
 ~~~
 
-The five journeys use actual Chromium controls, SVG pointer and keyboard input, emulated touch, downloads, JSON file inputs and an A4 print capture. Desktop, tablet and phone widths include 1440, 768, 390 and 320 CSS pixels. The four pre-existing workflow runners exercise the shared platform and report page. [Acceptance evidence and limitations](building-thermal-screenshots/README.md) · [Checkpoint history](building-thermal-progress.md)
+The original five journeys use actual Chromium controls, SVG pointer and keyboard input, emulated touch, downloads, JSON file inputs and an A4 print capture. The UAT runner builds the New Hampshire project through the same controls, tests the original 1348 × 926 layout with pinned and collapsed navigation, exercises eight configuration columns, and prints a report containing both unsolved and edited inactive alternatives. Desktop, tablet and phone widths include 1440, 768, 390 and 320 CSS pixels. The four pre-existing workflow runners exercise the shared platform and report page. [Original acceptance evidence](building-thermal-screenshots/README.md) · [UAT screenshots and print](building-thermal-uat/README.md) · [Checkpoint history](building-thermal-progress.md)

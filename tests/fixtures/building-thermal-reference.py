@@ -30,3 +30,38 @@ for name, value in {
     "Parallel increase %": (u_parallel*cavity-1)*100, "Parallel building W": fixed+opaque*30*u_parallel,
 }.items():
     print(f"{name:26} {float(value):.10f}")
+
+# Independent New Hampshire UAT. Envelope terms are evaluated directly in US units.
+area = 40 * 30
+volume = area * 10
+door_area = 2 * 9 * 8 + 3 * 7
+window_area = 4 * 3 * 4
+net_wall = 2 * (40 + 30) * 10 - door_area - window_area
+dt = 60 - 5
+transmission = {
+    "Opaque walls": F(net_wall * dt, 15),
+    "Doors": (2 * 9 * 8 * F(".50") + 3 * 7 * F(".35")) * dt,
+    "Windows": window_area * F(".30") * dt,
+    "Roof": F(area * dt, 30),
+    "Floor": F(area * (60 - 40), 10),
+}
+btu_per_hour_per_watt = 3600 / F("1055.05585262")
+air_per_cfm = F("1.2") * 1005 * F(dt * 5, 9) * F("0.3048") ** 3 / 60 * btu_per_hour_per_watt
+infiltration = volume * F(".5") / 60 * air_per_cfm
+ventilation = 40 * (1 - F(".70")) * air_per_cfm
+baseline = sum(transmission.values()) + infiltration + ventilation
+west_r15 = F(30 * 10 * dt, 15)
+west_r20 = F(30 * 10 * dt, 20)
+parallel_u = F(".75") / 20 + F(".25") / 5
+all_walls_upgrade = baseline - net_wall * dt * (F(1, 15) - F(1, 25))
+half_infiltration = baseline - infiltration / 2
+print("\nNew Hampshire UAT (heat rates in BTU/h)")
+for name, value in {
+    **transmission, "Infiltration": infiltration, "Recovered ventilation": ventilation, "Baseline": baseline,
+    "Baseline kW": baseline / btu_per_hour_per_watt / 1000, "All walls R-25": all_walls_upgrade,
+    "All walls reduction %": 100 * (baseline - all_walls_upgrade) / baseline,
+    "Half infiltration": half_infiltration, "Infiltration reduction %": 50 * infiltration / baseline,
+    "West R-15": west_r15, "West R-20": west_r20, "West R-20 building": baseline - west_r15 + west_r20,
+    "Parallel west U": parallel_u, "Parallel west R": 1 / parallel_u, "Parallel west": parallel_u * 30 * 10 * dt,
+}.items():
+    print(f"{name:26} {float(value):.10f}")

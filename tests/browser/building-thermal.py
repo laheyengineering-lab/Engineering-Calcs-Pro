@@ -41,10 +41,19 @@ class Workspace:
         self.page = self.context.new_page()
         self.page.set_default_timeout(6000)
         self.errors = []
+        self.confirmations = []
+        self.accept_confirmations = True
         self.page.on("pageerror", lambda error: self.errors.append(str(error)))
-        self.page.on("dialog", lambda dialog: dialog.accept())
+        self.page.on("dialog", self.respond)
         self.loc = self.page.locator
         self.home()
+
+    def respond(self, dialog):
+        self.confirmations.append(dialog.message)
+        if self.accept_confirmations:
+            dialog.accept()
+        else:
+            dialog.dismiss()
 
     def home(self):
         self.page.goto(self.origin + "/workflows/building-thermal.html")
@@ -85,7 +94,8 @@ class Workspace:
             const rect=svg.getBoundingClientRect(); return {x:p.x-rect.left,y:p.y-rect.top};
         }""", [x, sill])
         (svg.tap if self.touch else svg.click)(position=point)
-        assert abs(float(self.field("placement","x").input_value())-x) < .06
+        scale = .3048 if self.loc("#units").input_value() == "us" else 1
+        assert abs(float(self.field("placement","x").input_value())*scale-x) < .06
 
     def example(self, kind):
         button = self.loc(f'[data-example="{kind}"]')
@@ -137,7 +147,7 @@ def draw_from_scratch(r):
     r.act("place")
     r.mark(4,.7)
     r.act("place")
-    expect(r.loc("#feedback")).to_contain_text("overlap")
+    expect(r.loc("#placementStatus")).to_contain_text("overlap")
     r.page.keyboard.press("Escape")
     expect(r.loc("#placement")).to_be_hidden()
     expect(r.loc("#canvas .bt-window")).to_have_count(2)
@@ -217,6 +227,7 @@ def compare_and_study(r):
     r.click("#newProject")
     r.example("workshop")
     expect(r.loc("#resultBody")).to_contain_text("3409.985294")
+    r.loc("#view").select_option("axon")
     r.click("#heatView")
     expect(r.loc("#canvas .bt-thermal-arrow")).to_have_count(3)
     r.shot("heat-transfer","#model")

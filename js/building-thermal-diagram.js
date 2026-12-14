@@ -27,6 +27,10 @@
         face.line(...point(0,height*.05),...point(length,height*.05),"bt-rim");
         for (const o of openings.filter(o => o.wall === wall)) {
             const part = target(g, o.id, "Select " + o.name, view);
+            if (view.conflict?.highlight===o.id) {
+                part.parent.classList.add("bt-conflicting-opening");
+                part.parent.setAttribute("aria-label",o.name+" · opening conflict");
+            }
             part.polygon(corners(o.x,o.sill,o.width,o.height), "bt-face bt-" + o.kind);
             const inner = (fx,fz) => point(o.x + fx*o.width,o.sill + fz*o.height);
             if (o.kind === "window") {
@@ -104,8 +108,13 @@
             const o=view.placement, coords=[o.x,o.sill,o.width,o.height].map(n=>n*scale);
             if (coords.every(Number.isFinite) && o.width>0 && o.height>0) {
                 const [x,y]=p(o.x,o.sill+o.height);
-                if ([x,y].every(Number.isFinite)) g.rect(x,y,o.width*scale,o.height*scale,"bt-opening-draft");
+                if ([x,y].every(Number.isFinite)) g.rect(x,y,o.width*scale,o.height*scale,
+                    "bt-opening-draft"+(view.invalidPlacement?" bt-invalid-draft":""));
             }
+        }
+        if (wall && view.conflict?.wall===face && view.conflict.edge) {
+            const start=view.conflict.edge==="top"?p(0,h):p(l,0);
+            g.line(...start,...p(l,h),"bt-conflicting-edge");
         }
         if (wall) Object.assign(g.svg.dataset,{x0,z0,scale,wall:face});
         return g.svg;
