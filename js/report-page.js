@@ -83,6 +83,7 @@
         const caption = calculatorId === "shaft-bearing"
             ? "The plot connects the saved profile samples. A vertical segment marks a change in equivalent stress at a torque boundary."
             : calculatorId === "beam-studio" ? "The profile includes one-sided limits and governing stations. A vertical segment shows the moment jump at an applied couple."
+            : calculatorId === "building-thermal-studio" ? "The slope is the signed sensible thermal load at the recorded constant conditions."
             : calculatorId === "fluid-power-studio" ? "Straight segments show constant-speed travel. Horizontal intervals show commanded dwells at the stroke limits."
             : "Samples are joined only where consecutive calculations succeeded; no values between samples were calculated. The numerical data are listed in the table.";
         figure.appendChild(el("figcaption", null, chart.title + ". " + caption));

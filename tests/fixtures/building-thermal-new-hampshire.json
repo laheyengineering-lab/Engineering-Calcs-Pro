@@ -1,0 +1,15 @@
+{
+  "geometry": {"length": 40, "width": 30, "height": 10},
+  "temperature": {"indoor": 60, "outdoor": 5, "floor": 40},
+  "resistance": {"wall": 15, "roof": 30, "floor": 10},
+  "air": {"infiltration": 0.5, "ventilation": 40, "recovery": 70, "density": 1.2, "specificHeat": 1005},
+  "openings": [
+    {"name": "Door 1", "wall": "south", "kind": "door", "width": 9, "height": 8, "x": 3, "sill": 0, "u": 0.50},
+    {"name": "Door 2", "wall": "south", "kind": "door", "width": 9, "height": 8, "x": 17, "sill": 0, "u": 0.50},
+    {"name": "Door 3", "wall": "south", "kind": "door", "width": 3, "height": 7, "x": 28, "sill": 0, "u": 0.35},
+    {"name": "Window 1", "wall": "north", "kind": "window", "width": 3, "height": 4, "x": 6, "sill": 3, "u": 0.30},
+    {"name": "Window 2", "wall": "north", "kind": "window", "width": 3, "height": 4, "x": 15, "sill": 3, "u": 0.30},
+    {"name": "Window 3", "wall": "north", "kind": "window", "width": 3, "height": 4, "x": 24, "sill": 3, "u": 0.30},
+    {"name": "Window 4", "wall": "north", "kind": "window", "width": 3, "height": 4, "x": 33, "sill": 3, "u": 0.30}
+  ]
+}

@@ -66,6 +66,18 @@
                 "Rod assessment, requirements, design alternatives and sensitivity"
             ],
             limits: "One double-acting cylinder with specified steady stroke conditions. Acceleration, valve dynamics, transient filling, dwell power and equipment performance curves are outside the model."
+        },
+        {
+            id: "building-thermal-studio",
+            name: "Building Thermal System Designer",
+            discipline: "Thermal / HVAC",
+            description: "Model a conditioned building envelope and assess how insulation, openings and outdoor air affect preliminary heating demand.",
+            path: "workflows/building-thermal.html",
+            keywords: ["building", "heating load", "HVAC", "envelope", "infiltration", "ventilation", "heat recovery", "insulation", "R-value", "U-factor", "wall heat loss"],
+            relatedCalculators: ["multilayer-insulation", "wall-heat-loss"],
+            capabilities: ["Selectable building surfaces and wall opening placement", "Multilayer construction and parallel framing paths",
+                "Signed transmission and sensible outdoor-air loads", "Insulation and infiltration studies, independent alternatives and Project Reports"],
+            limits: "One rectangular zone at steady design conditions. Ground coupling, solar and latent loads, annual weather, equipment sizing and code compliance are outside the model."
         }
     ];
 

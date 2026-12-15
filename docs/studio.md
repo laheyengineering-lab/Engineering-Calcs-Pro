@@ -41,3 +41,7 @@ The [screenshot directory](studio-screenshots/) contains matched 1440 px before/
 ## Fluid Power System Designer
 
 Select a chamber, port path, cylinder or motion stage to edit the corresponding operating condition. The sectional drawing and position/velocity chart share a time cursor. Only the physical editor can commit a model revision. Cursor movement, selection and display units use view state. The report captures an independent static projection of the solved configuration. [Engineering model and verification](fluid-power-studio.md)
+
+## Building Thermal System Designer
+
+A single SI zone model drives the selectable axonometric envelope, exact wall elevations, layer section and contextual property sheet. Continuous layers keep their identity across path rows. Each row identifies a complete thermal path and its own interface temperatures. A committed placement or construction edit creates one validated history entry. Other workflows can reuse this selection and transaction pattern when an engineering object has both a geometric and a sectional view. [Engineering model and interaction guide](building-thermal-studio.md)

@@ -79,7 +79,23 @@
         return g.svg;
     }
 
+    function drawBuildingPreview(document) {
+        const g = root.FormulaFoundryDiagram.scene(document, {size:[420,147], label:"Workshop envelope with two glazed openings",
+            title:"Single conditioned zone", className:"workflow-card-preview"});
+        g.polygon([[74,61],[235,84],[235,128],[74,105]],"ff-body");
+        g.polygon([[235,84],[319,48],[319,92],[235,128]],"ff-body-muted");
+        g.polygon([[74,61],[158,25],[319,48],[235,84]],"ff-section");
+        for (const x of [100,156]) {
+            const y=71+(x-100)/7;
+            g.polygon([[x,y],[x+34,y+5],[x+34,y+26],[x,y+21]],"ff-accent-body");
+        }
+        g.arrow(267,87,318,109,{kind:"flow"});
+        g.text(319,135,"Heat flow",{anchor:"middle"});
+        return g.svg;
+    }
+
     const previews = {
+        "building-thermal-studio": drawBuildingPreview,
         "fluid-power-studio": drawActuatorPreview,
         "beam-studio": drawBeamPreview,
         "fluid-system": drawFluidPreview,
