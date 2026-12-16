@@ -1,0 +1,37 @@
+name: Formula Foundry QA bundle
+on:
+  workflow_run:
+    workflows: [CI, Formula Foundry activity]
+    types: [requested, in_progress, completed]
+  issue_comment:
+    types: [created, edited, deleted]
+  push:
+    branches: [main]
+permissions: {}
+concurrency:
+  group: formula-foundry-campaign
+  cancel-in-progress: false
+jobs:
+  coordinate:
+    if: >-
+      github.repository == 'laheyengineering-lab/Engineering-Calcs-Pro' &&
+      github.ref == 'refs/heads/main' && vars.FF_AUTOMATION_ENABLED == 'true' &&
+      (github.event_name != 'issue_comment' || github.event.comment.user.login == 'laheyengineering-lab')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+      pull-requests: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - run: python3 -B scripts/automation/coordinate.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FF_ENABLED: ${{ vars.FF_AUTOMATION_ENABLED }}
+          FF_START: 'false'

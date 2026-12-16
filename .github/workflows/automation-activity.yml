@@ -1,0 +1,13 @@
+name: Formula Foundry activity
+on:
+  deployment_status:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened, closed, ready_for_review]
+permissions: {}
+jobs:
+  wake:
+    if: vars.FF_AUTOMATION_ENABLED == 'true' && github.repository == 'laheyengineering-lab/Engineering-Calcs-Pro'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'Request trusted main reconciliation'

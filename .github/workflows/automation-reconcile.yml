@@ -1,0 +1,36 @@
+name: Formula Foundry reconciliation
+on:
+  workflow_dispatch:
+    inputs:
+      probe_pr:
+        description: Optional merged infrastructure PR number for the one-time Work wake test
+        type: string
+        required: false
+permissions: {}
+concurrency:
+  group: formula-foundry-campaign
+  cancel-in-progress: false
+jobs:
+  coordinate:
+    if: >-
+      github.repository == 'laheyengineering-lab/Engineering-Calcs-Pro' &&
+      github.ref == 'refs/heads/main' && vars.FF_AUTOMATION_ENABLED == 'true' && github.actor == 'laheyengineering-lab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+      pull-requests: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - run: python3 -B scripts/automation/coordinate.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FF_ENABLED: ${{ vars.FF_AUTOMATION_ENABLED }}
+          FF_PROBE: ${{ inputs.probe_pr }}
+          FF_START: 'false'
