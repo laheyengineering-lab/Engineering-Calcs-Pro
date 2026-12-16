@@ -666,3 +666,7 @@ Other key repository guides: [Design Studies](https://github.com/laheyengineerin
 | 1.0 | Dec 14, 2026 | Initial reconstruction from project context, repository history through PR #51, architecture docs and recovered independent UAT; establishes handoff and continuity prompts. |
 
 **End of baseline.** Future agents: verify, build on what exists, preserve engineering trust, and move Formula Foundry toward an integrated engineering workspace rather than a larger collection of disconnected formulas.
+
+### Development automation pilot and infrastructure
+
+Disposable PR #53 demonstrated subscription-backed Codex implementation, automatic review, two commit-specific Work graphical acceptance runs and a manual corrective handoff. CI completion, Vercel completion and implementation mentions did not establish an automatic correction loop. The infrastructure based on main 3fc7045 introduces an initially disabled, owner-started roadmap and deterministic GitHub Actions coordination. Sean launches Codex and controls merges. Work tests exact previews. Live bot-comment delivery and production progression require supervised verification. [Pilot evidence and operating guide](development-automation.md)
