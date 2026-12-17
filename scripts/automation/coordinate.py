@@ -12,16 +12,65 @@ from campaign import (BOT, OWNER, REPO, SHA, WEB, assignment, associated, ci_sta
                       deployment, eligible, parse, qa_result, record, require, roadmap)
 
 
+class GitHubAPIError(RuntimeError):
+    """The GitHub operation failed and reconciliation must stop."""
+
+
+def api_error_detail(stdout, stderr):
+    # gh writes the REST body to stdout and its HTTP status diagnostic to stderr.
+    diagnostic = next((line.removeprefix("gh: ") for line in stderr.splitlines()
+                       if line.startswith("gh: ")), "")
+    if not diagnostic:
+        diagnostic = next((line for line in stderr.splitlines()
+                           if re.match(r'^(Get|Post|Patch) "https?://', line)), "")
+    try:
+        error = json.loads(stdout)
+    except json.JSONDecodeError:
+        error = {}
+    if isinstance(error, dict) and isinstance(error.get("message"), str):
+        parts = [error["message"]]
+        errors = error.get("errors")
+        if isinstance(errors, list):
+            for entry in errors[:3]:
+                if isinstance(entry, dict):
+                    parts.extend(entry[key] for key in ("resource", "field", "code", "message")
+                                 if isinstance(entry.get(key), str))
+        if status := re.search(r"\b(HTTP [1-5]\d{2})\)?$", diagnostic):
+            parts.insert(0, status[1])
+        diagnostic = " | ".join(parts)
+
+    # Redact credentials or signed URLs echoed in the selected diagnostic.
+    tokens = (os.environ.get(name, "") for name in
+              ("GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"))
+    for token in sorted(filter(None, tokens), key=len, reverse=True):
+        diagnostic = diagnostic.replace(token, "[redacted]")
+    diagnostic = re.sub(r"\b(?:github_pat_|gh[pousr]_)[\w]+", "[redacted]", diagnostic)
+    diagnostic = re.sub(r'(?i)\bhttps?://[^\s"<>]+', "[redacted URL]", diagnostic)
+    diagnostic = re.sub(r"(?i)\b(?:bearer|basic|authorization:\s*token)\s+[A-Za-z0-9+/_.=-]+",
+                        "[redacted]", diagnostic)
+    diagnostic = "".join(char if char.isprintable() else " " for char in diagnostic)
+    diagnostic = " ".join(diagnostic.split()).replace("##[", "# #[").replace("::", ": :")
+    return diagnostic[:600] or "no GitHub error message"
+
+
 class GitHub:
     def api(self, path, *, pages=False, method=None, **fields):
-        args = ["gh", "api", "repos/" + REPO + "/" + path]
+        endpoint = f"repos/{REPO}/{path}"
+        operation = f"{method or 'GET'} /{endpoint.partition('?')[0]}"
+        args = ["gh", "api", endpoint]
         if pages:
             args += ["--paginate", "--slurp"]
         if method:
             args += ["--method", method, "--input", "-"]
         response = subprocess.run(args, input=json.dumps(fields) if method else None,
-                                  text=True, capture_output=True, check=True)
-        data = json.loads(response.stdout)
+                                  text=True, capture_output=True)
+        if response.returncode:
+            detail = api_error_detail(response.stdout, response.stderr)
+            raise GitHubAPIError(f"GitHub API {operation} failed (gh exit {response.returncode}): {detail}")
+        try:
+            data = json.loads(response.stdout)
+        except json.JSONDecodeError:
+            raise GitHubAPIError(f"GitHub API {operation} returned invalid JSON") from None
         return [v for page in data for v in page] if pages else data
 
     @cache
@@ -250,5 +299,8 @@ def coordinate(api, start=False):
 
 
 if __name__ == "__main__":
-    print(coordinate(GitHub(), start=os.environ.get("FF_START") == "true" and
-                     os.environ.get("GITHUB_ACTOR") == OWNER and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"))
+    try:
+        print(coordinate(GitHub(), start=os.environ.get("FF_START") == "true" and
+                         os.environ.get("GITHUB_ACTOR") == OWNER and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"))
+    except GitHubAPIError as err:
+        raise SystemExit(str(err)) from None

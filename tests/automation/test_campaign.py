@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+from subprocess import CompletedProcess
 import sys
 import unittest
 from unittest.mock import patch
@@ -11,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/automation"))
 from campaign import (BOT, OWNER, REPO, WEB, associated, contract, deployment, eligible,
                       parse, qa_result, record, roadmap)
-from coordinate import coordinate
+from coordinate import GitHub, GitHubAPIError, coordinate, publish
 
 SOURCE = (ROOT / "ROADMAP.md").read_text()
 ROWS = roadmap(SOURCE)
@@ -126,6 +127,68 @@ class GitHubFixture:
         self.prod = True
         issue = self.issues[-1]["number"]
         self.comment(issue, f"FF-PRODUCTION-SMOKE PASS {ROWS[issue-1]['id']} {self.main} 2\nFixture observations", OWNER)
+
+
+class GitHubAdapterTests(unittest.TestCase):
+    def test_comment_post_sends_json_and_deduplicates_success(self):
+        body = 'FF-QA-READY\nFF-WAKE-TEST "quoted" — $(id)'
+        comment = dict(body=body, user={"login": BOT}, created_at=DATE, updated_at=DATE)
+        comments = []
+        response = CompletedProcess([], 0, stdout=json.dumps(comment), stderr="")
+        with patch("coordinate.subprocess.run", return_value=response) as run:
+            publish(GitHub(), 54, comments, body)
+            publish(GitHub(), 54, comments, body)
+        self.assertEqual(comments, [comment])
+        run.assert_called_once_with(
+            ["gh", "api", f"repos/{REPO}/issues/54/comments", "--method", "POST", "--input", "-"],
+            input=json.dumps({"body": body}), text=True, capture_output=True)
+
+    def test_issue_patch_returns_json(self):
+        issue = {"number": 55, "state": "closed"}
+        response = CompletedProcess([], 0, stdout=json.dumps(issue), stderr="")
+        with patch("coordinate.subprocess.run", return_value=response) as run:
+            self.assertEqual(GitHub().api("issues/55", method="PATCH", state="closed"), issue)
+        run.assert_called_once_with(
+            ["gh", "api", f"repos/{REPO}/issues/55", "--method", "PATCH", "--input", "-"],
+            input=json.dumps({"state": "closed"}), text=True, capture_output=True)
+
+    def test_denied_post_reports_operation_and_redacted_response(self):
+        token = "fixture-secret"
+        other_token = "ghs_fixtureOnly"
+        signed_url = "https://example.com/?signature=private"
+        error = {"message": f"Resource not accessible by integration {token} {other_token} {signed_url}"
+                            "\n::error::unexpected\x1b",
+                 "errors": [{"resource": "IssueComment", "field": "body", "code": "invalid",
+                             "value": "must not log this value"}]}
+        response = CompletedProcess([], 1, stdout=json.dumps(error),
+                                    stderr="gh: Resource not accessible by integration (HTTP 403)\n"
+                                           "Authorization: Bearer ignored-header")
+        comments = []
+        with patch.dict(os.environ, GH_TOKEN=token), \
+             patch("coordinate.subprocess.run", return_value=response) as run, \
+             self.assertRaises(GitHubAPIError) as raised:
+            publish(GitHub(), 54, comments, "must not log this request")
+        run.assert_called_once()
+        self.assertEqual(comments, [])
+        message = str(raised.exception)
+        self.assertIn(f"POST /repos/{REPO}/issues/54/comments failed (gh exit 1)", message)
+        self.assertIn("Resource not accessible by integration [redacted] [redacted] [redacted URL]", message)
+        self.assertIn("IssueComment | body | invalid", message)
+        self.assertIn("HTTP 403", message)
+        for forbidden in (token, other_token, signed_url, "must not log", "ignored-header", "\n", "::", "\x1b"):
+            self.assertNotIn(forbidden, message)
+
+    def test_failed_write_falls_back_to_gh_diagnostic(self):
+        cases = [
+            ("gh: HTTP 502\n", r"HTTP 502$"),
+            ('Patch "https://api.github.com/repos/example/private?token=fixture": EOF',
+             r'Patch "\[redacted URL\]": EOF$'),
+        ]
+        for stderr, expected in cases:
+            response = CompletedProcess([], 1, stdout="<html>opaque proxy response</html>", stderr=stderr)
+            with self.subTest(expected=expected), patch("coordinate.subprocess.run", return_value=response), \
+                 self.assertRaisesRegex(GitHubAPIError, r"PATCH .* failed \(gh exit 1\): " + expected):
+                GitHub().api("issues/55", method="PATCH", state="closed")
 
 
 class CampaignTests(unittest.TestCase):
