@@ -16,7 +16,7 @@ jobs:
       contents: read
       actions: read
       deployments: read
-      pull-requests: read
+      pull-requests: write
       issues: write
     steps:
       - uses: actions/checkout@v7
