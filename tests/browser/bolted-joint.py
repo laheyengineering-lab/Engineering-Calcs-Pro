@@ -30,7 +30,7 @@ def desktop(page, origin, output):
     expect(page.locator("#worked-example .katex-display")).to_have_count(4)
     metric(page, "Nominal bolt stress", "189.655172 MPa")
     metric(page, "Estimated installation torque", "20 N·m")
-    expect(page.locator("#jointDiagram")).to_contain_text("6000 N")
+    expect(page.locator("#jointDiagram")).to_contain_text("6,000 N")
     page.screenshot(path=output / "joint-desktop.png", animations="disabled")
 
     page.locator("#jointDiagram [data-component=members] rect").first.click()
@@ -46,6 +46,7 @@ def desktop(page, origin, output):
         expect(page.locator("#resultValues")).to_be_empty()
         solve(page)
         expect(page.locator("#resultStatus")).to_contain_text(state)
+        expect(page.locator('[data-joint-force="service"]')).to_have_text(f"{service:,} N")
         metric(page, "Total bolt force", force)
         metric(page, "Remaining member compression", compression)
 
@@ -131,22 +132,131 @@ def desktop(page, origin, output):
     page.pdf(path=output / "bolted-joint-report.pdf", prefer_css_page_size=True, format="A4", print_background=True)
 
 
-def mobile(page, origin, output):
+def mobile_comparison(page, output, width):
+    comparison = page.locator("#comparison .joint-table")
+    expect(page.locator("#comparisonHint")).to_be_visible()
+    expect(comparison.get_by_role("rowheader")).to_have_text(["Reference joint (baseline)", "Higher service load"])
+    expect(comparison.get_by_role("columnheader")).to_have_count(7)
+
+    # Check rendered text ranges, not just the outer scroller. A word split
+    # across lines has multiple rectangles, as does a value split from its unit.
+    violations = comparison.evaluate(r"""region => {
+        const violations = [];
+        for (const cell of region.querySelectorAll('th, td')) {
+            const text = cell.firstChild;
+            const range = document.createRange();
+            const wholeValue = cell.matches('tbody td:nth-child(n+3):nth-child(-n+6)');
+            const tokens = wholeValue ? [[text.data]] : [...text.data.matchAll(/\S+/g)];
+            for (const token of tokens) {
+                range.setStart(text, token.index ?? 0);
+                range.setEnd(text, (token.index ?? 0) + token[0].length);
+                if (range.getClientRects().length !== 1) violations.push(token[0]);
+            }
+            if (parseFloat(getComputedStyle(cell).fontSize) < 14) violations.push('small text: ' + text.data);
+        }
+        return violations;
+    }""")
+    assert not violations, violations
+    comparison.scroll_into_view_if_needed()
+    expect(comparison).to_have_js_property("scrollLeft", 0)
+    alternatives = page.locator("#alternatives")
+    alternatives.evaluate("node => node.scrollIntoView({block: 'center', behavior: 'instant'})")
+    alternatives.screenshot(path=output / f"comparison-{width}-left.png", animations="disabled")
+
+    # Drag on the table as a phone user would and verify scrolling stays local.
+    bounds = comparison.bounding_box()
+    cdp = page.context.new_cdp_session(page)
+    y = round(bounds["y"] + bounds["height"] / 2)
+    start_x = round(bounds["x"] + bounds["width"] * 0.8)
+    end_x = round(bounds["x"] + bounds["width"] * 0.25)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": start_x, "y": y}]})
+    for i in range(1, 7):
+        x = round(start_x + (end_x - start_x) * i / 6)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": y}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    page.wait_for_function("document.querySelector('#comparison .joint-table').scrollLeft > 40")
+    cdp.detach()
+    # Let the touch fling settle before moving to exact columns for the captures.
+    comparison.evaluate("""region => new Promise(resolve => {
+        let last = region.scrollLeft;
+        let stillFrames = 0;
+        function check() {
+            const current = region.scrollLeft;
+            stillFrames = current === last ? stillFrames + 1 : 0;
+            last = current;
+            if (stillFrames >= 6) resolve();
+            else requestAnimationFrame(check);
+        }
+        requestAnimationFrame(check);
+    })""")
+    assert page.evaluate("window.scrollX") == 0
+
+    cells = comparison.locator("tbody tr").last.locator("td")
+    for index, value in [(1, "12.4998 kN"), (2, "0.0008 kN"), (4, "12.5 kN"), (3, "215.513793 MPa")]:
+        cell = cells.nth(index)
+        expect(cell).to_have_text(value)
+        cell.evaluate("""cell => cell.scrollIntoView({block: 'nearest', inline: 'center', behavior: 'instant'})""")
+        heading = comparison.get_by_role("columnheader").nth(index + 1)
+        for visible in [heading, cell]:
+            assert visible.evaluate("""cell => {
+                const region = cell.closest('.joint-table').getBoundingClientRect();
+                const range = document.createRange();
+                range.selectNodeContents(cell);
+                const text = range.getBoundingClientRect();
+                return text.left >= region.left && text.right <= region.right;
+            }"""), visible.inner_text()
+    comparison.screenshot(path=output / f"comparison-{width}-values.png", animations="disabled")
+
+
+def mobile(page, origin, output, width):
     page.goto(origin + "/workflows/bolted-joint.html")
     expect(page.locator("#worked-example .katex-display")).to_have_count(4)
-    page.locator("#jointDiagram [data-component=members] rect").first.tap()
+    assembly = page.locator("#jointDiagram")
+    for name in ["Hex head", "Plates", "Hex nut"]:
+        expect(assembly.get_by_text(name, exact=True)).to_be_visible()
+    assembly.locator('[data-component="members"] rect').first.tap()
+    expect(assembly.get_by_role("button", name="Clamped members")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#joint-km")).to_be_visible()
     edit(page, "service", 12500)
     solve(page)
     metric(page, "Remaining member compression", "0 N")
-    page.locator("#jointDiagram [data-component=bolt] rect").first.tap()
+
+    # Tap the head rather than the center of the bolt group's bounding box.
+    assembly.locator("[data-bolt-body]").tap(position={"x": 20, "y": 8})
+    expect(assembly.get_by_role("button", name="Bolt", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#joint-kb")).to_be_visible()
     page.locator("#units").select_option("customary")
     expect(page.locator("label[for=joint-area]")).to_contain_text("in²")
-    assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
-    page.locator("#jointDiagram").scroll_into_view_if_needed()
-    page.screenshot(path=output / "joint-mobile.png", animations="disabled")
-    page.set_viewport_size({"width": 320, "height": 820})
+    page.locator("#units").select_option("metric")
+
+    page.locator("#loadExample").tap()
+    page.locator("#duplicate").tap()
+    page.locator("#configName").fill("Higher service load")
+    page.locator("#configName").press("Tab")
+    assembly.locator('[data-component="members"] rect').first.tap()
+    edit(page, "service", 12499)
+    solve(page)
+    expect(assembly.locator('[data-joint-force="service"]')).to_have_text("12,499 N")
+    expect(page.locator("#resultStatus")).to_contain_text("Contact maintained")
+
+    assembly.scroll_into_view_if_needed()
+    page.locator(".joint-cross-section").screenshot(path=output / f"assembly-{width}.png", animations="disabled")
+    unreadable = assembly.evaluate("""host => {
+        const svg = host.querySelector('svg');
+        const box = svg.getBoundingClientRect();
+        const labels = [...svg.querySelectorAll('[data-forces] text, .ff-leader text')];
+        return labels.flatMap(label => {
+            const rect = label.getBoundingClientRect();
+            const fontSize = parseFloat(getComputedStyle(label).fontSize) * svg.getScreenCTM().a;
+            return fontSize >= 11 && rect.left >= box.left && rect.right <= box.right
+                && rect.top >= box.top && rect.bottom <= box.bottom
+                ? [] : [{text: label.textContent, fontSize, labelBounds: rect.toJSON(), scene: box.toJSON()}];
+        });
+    }""")
+    assert not unreadable, unreadable
+
+    page.locator("#units").select_option("kilonewtons")
+    mobile_comparison(page, output, width)
     assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
 
 
@@ -156,8 +266,9 @@ def main():
     katex = Path(os.environ["FORMULA_FOUNDRY_KATEX_DIR"])
     with site() as origin, sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM") or shutil.which("chromium"))
-        for touch, journey in [(False, desktop), (True, mobile)]:
-            context = browser.new_context(viewport={"width": 390 if touch else 1440, "height": 900},
+        for width in [1440, 320, 390, 430]:
+            touch = width != 1440
+            context = browser.new_context(viewport={"width": width, "height": 900},
                                           is_mobile=touch, has_touch=touch)
             context.route("**/katex@0.16.11/dist/**", lambda route:
                           route.fulfill(path=katex / route.request.url.split("/dist/")[1]))
@@ -166,7 +277,10 @@ def main():
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.on("dialog", lambda dialog: dialog.accept())
-            journey(page, origin, output)
+            if touch:
+                mobile(page, origin, output, width)
+            else:
+                desktop(page, origin, output)
             assert not errors, errors
             context.close()
         browser.close()

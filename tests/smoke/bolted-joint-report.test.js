@@ -30,6 +30,21 @@ it('captures detachable schema-v1 quantities and a reconstructible section throu
         const imported = report.parseProjectJSON(exported);
         expect(imported.ok).toBe(true);
         expect(imported.project.entries[0]).toEqual(saved.entry);
+        const restored = diagrams.render(window.document, diagram.id, imported.project.entries[0].diagram.model);
+        expect(restored.textContent).toContain('Hex head');
+        expect(restored.textContent).toContain('Hex nut');
+        expect(restored.querySelector('[data-joint-force="service"]').textContent).toBe('5 kN');
+        expect(restored.querySelector('[role="button"]')).toBeNull();
+        const usData = results.diagramData(active.model, active.result, 'customary');
+        const usSection = diagrams.render(window.document, diagram.id, usData);
+        expect(usSection.querySelector('[data-joint-force="service"]').textContent).toMatch(/^≈ .* lbf$/);
+        for (const [service, state, expected] of [[12499, 'closed', '12,499 N'], [12500, 'incipient', '12,500 N'],
+            [12501, 'outside', '12,501 N']]) {
+            const model = { ...joint.example(), service };
+            const section = diagrams.render(window.document, diagram.id, results.diagramData(model, joint.solve(model), 'metric'));
+            expect(section.querySelector('[data-joint-force="service"]').textContent).toBe(expected);
+            expect(section.textContent).toContain(joint.states[state]);
+        }
         expect(imported.project.entries[0].tables[1].rows.at(-1)).toEqual(['15 kN', 'Above separation · outside model', '—', '—', '—']);
     } finally {
         window.close();

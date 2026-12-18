@@ -4,7 +4,7 @@ Use the sixth Engineering Workflow to assess one representative preloaded joint 
 
 ## Engineering model
 
-The bolt and clamped members act as two linear elastic springs. Supply their effective axial stiffnesses, including any compliance the joint design requires. Use the tensile stress area of the bolt and a proof or allowable stress appropriate to the entered basis. The diagram draws the preload and service tension outward and the remaining member compression inward. Arrows show directions and their labels give magnitudes. The section geometry and arrow lengths are schematic.
+The bolt and clamped members act as two linear elastic springs. Supply their effective axial stiffnesses, including any compliance the joint design requires. Use the tensile stress area of the bolt and a proof or allowable stress appropriate to the entered basis. The diagram draws the preload and service tension outward and the remaining member compression inward. Arrows show directions and their labels give magnitudes. The section shows a hex-head bolt, a clearance hole through two plates, washers, and a hex nut on the threaded end. Geometry and arrow lengths are schematic. The ≈ symbol marks a rounded force label. Around the reference separation load, the section distinguishes 12,499 N, 12,500 N, and 12,501 N.
 
 | Quantity | Stored units | Domain |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ The model covers one concentric axial joint through incipient separation. Prying
 
 ## Configurations, studies and reports
 
-- Duplicate an independent configuration, name it, and solve it. Set a baseline for the changed-input comparison. Unsolved and edited configurations remain visible with their results pending. Each configuration owns its own model and solution.
+- Duplicate an independent configuration, name it, and solve it. Set a baseline for the changed-input comparison. On narrow screens, scroll within the comparison to read every column. Unsolved and edited configurations remain visible with their results pending. Each configuration owns its own model and solution.
 - Set the tensile service-load range and 2–41 nominal samples. When the separation load lies in the range, the sweep also includes the exact boundary. The plots and accessible sample table mark points beyond that limit and leave bolt force, member compression and stress blank there.
 - A physical edit invalidates the active result and its sweep until a new solve. While fields contain uncommitted edits, report capture and the affected results are unavailable. Field-level messages explain invalid values. Clear both optional torque fields to omit torque, or supply both before committing the edit.
 - **Save locally** stores up to eight configurations. A valid local save opens on reload. Exported workflow JSON uses `workflowId: "bolted-joint-studio"`, `schemaVersion: 1` and `modelVersion: 1`. It records the active and baseline IDs, names, physical inputs and solved flags. A solved flag triggers a fresh calculation during load. The complete document is validated before replacement. The 64 KiB file limit bounds imports. View state, drafts and sweep results stay in the workspace session.
@@ -50,7 +50,7 @@ The reference case uses a 1:4 stiffness ratio, so one fifth of the 5,000 N servi
 | 12,500 | Incipient separation | 12,500 | 0 |
 | 12,501 | Above separation | — | — |
 
-The core tests check these values, the zero-preload boundary, equivalent kN and imperial inputs, invalid values and optional-pair errors. The report tests check immutability and schema-v1 exchange. The Chromium acceptance script exercises mouse, keyboard, and touch selection, the rendered worked example, stale results, workflow and report JSON, and A4 PDF capture.
+The core tests check these values, the zero-preload boundary, equivalent kN and imperial inputs, invalid values and optional-pair errors. The report tests check immutability and schema-v1 exchange. The Chromium acceptance script exercises mouse and keyboard selection, the rendered worked example, stale results, workflow and report JSON, and A4 PDF capture. At 320, 390, and 430 CSS pixels, it taps both parts of the section, edits and solves an alternative, verifies whole words and value–unit pairs in the rendered table, and pans the comparison by touch. It saves each assembly and comparison view for visual review.
 
 ```sh
 export FORMULA_FOUNDRY_KATEX_DIR=/path/to/katex-0.16.11/dist

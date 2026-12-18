@@ -18,14 +18,20 @@
     const draft = new Set();
     const active = () => projects.active(project);
 
-    function table({ caption, columns, rows }) {
+    function table({ caption, columns, rows }, comparison = false) {
         const wrapper = make("div");
         wrapper.className = "joint-table";
         wrapper.tabIndex = 0;
         wrapper.setAttribute("role", "region");
-        wrapper.setAttribute("aria-label", caption);
         const grid = make("table");
-        grid.append(make("caption", caption));
+        if (comparison) {
+            wrapper.setAttribute("aria-labelledby", "comparisonTitle");
+            wrapper.setAttribute("aria-describedby", "comparisonHint");
+            grid.setAttribute("aria-labelledby", "comparisonTitle");
+        } else {
+            wrapper.setAttribute("aria-label", caption);
+            grid.append(make("caption", caption));
+        }
         const header = grid.createTHead().insertRow();
         for (const column of columns) {
             const cell = make("th", column);
@@ -35,7 +41,12 @@
         const body = grid.createTBody();
         for (const row of rows) {
             const tr = body.insertRow();
-            for (const value of row) tr.append(make("td", value));
+            row.forEach((value, index) => {
+                const heading = comparison && index === 0;
+                const cell = make(heading ? "th" : "td", value);
+                if (heading) cell.scope = "row";
+                tr.append(cell);
+            });
         }
         wrapper.append(grid);
         return wrapper;
@@ -163,7 +174,9 @@
             }
         }
         byId("resultValues").replaceChildren(...metrics);
-        byId("comparison").replaceChildren(table(results.comparison(project, system, blocked ? config.id : null)));
+        const comparison = results.comparison(project, system, blocked ? config.id : null);
+        byId("comparisonTitle").textContent = comparison.caption;
+        byId("comparison").replaceChildren(table(comparison, true));
         for (const id of ["units", "configuration", "duplicate", "baseline", "remove", "reload", "import", "save", "export",
             "configName", "projectName", "loadExample"]) byId(id).disabled = blocked;
         byId("duplicate").disabled ||= project.configurations.length >= projects.maximumConfigurations;
