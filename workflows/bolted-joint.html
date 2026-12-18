@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Assess bolt tension, member compression and separation in a representative preloaded axial joint.">
+    <meta name="theme-color" content="#26282B">
+    <title>Bolted Joint Design Studio | Formula Foundry</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/study-chart.css">
+    <link rel="icon" type="image/svg+xml" href="../assets/brand/icons/formula-foundry-icon.svg">
+    <link rel="stylesheet" href="../css/studio.css">
+    <link rel="stylesheet" href="../css/bolted-joint.css">
+</head>
+<body class="studio">
+<a class="skip-link" href="#main">Skip to Bolted Joint Design Studio</a>
+<header class="site-header">
+    <div class="site-header-inner">
+        <a class="brand" href="../index.html" aria-label="Formula Foundry home">
+            <img class="brand-logo" src="../assets/brand/logos/formula-foundry-logo-horizontal-reversed.svg" alt="Formula Foundry" width="274" height="34">
+        </a>
+        <div class="site-navigation">
+            <nav class="site-nav" aria-label="Primary">
+                <a href="../index.html#catalog">Calculators</a>
+                <a class="studies-nav-link" href="../design-studies.html">Design Studies</a>
+                <a class="workflows-nav-link" href="index.html" aria-current="true">Engineering Workflows</a>
+                <a class="report-nav-link" href="../report.html">Project Reports <span class="report-count" hidden aria-hidden="true"></span></a>
+            </nav>
+            <nav class="site-nav site-nav-secondary" aria-label="Resources">
+                <a href="../references.html">References</a>
+                <a href="../methodology.html">Methodology</a>
+                <a href="../about.html">About</a>
+            </nav>
+        </div>
+    </div>
+</header>
+<script src="../js/calculator-data.js"></script>
+<script src="../js/workflow-data.js"></script>
+<script src="../js/studio-shell.js"></script>
+
+<main id="main" class="joint-workspace">
+    <header class="calculator-header">
+        <a href="index.html">Engineering Workflows</a>
+        <h1>Bolted Joint Design Studio</h1>
+        <p>Assess bolt tension, member compression, and separation under concentric axial loading.</p>
+    </header>
+
+    <div class="joint-actions joint-toolbar">
+        <label>Display units
+            <select id="units">
+                <option value="metric">Metric (N, mm²)</option>
+                <option value="kilonewtons">Metric (kN, cm²)</option>
+                <option value="customary">US customary</option>
+            </select>
+        </label>
+        <form id="analysisForm">
+            <button type="submit">Solve joint</button>
+        </form>
+        <a href="#worked-example">Worked example</a>
+    </div>
+
+    <section class="studio-model" aria-label="Joint model">
+        <figure class="content-card joint-cross-section">
+            <h2>Joint cross-section</h2>
+            <div id="jointDiagram"></div>
+            <figcaption>Select a part in the drawing or use the part buttons to edit its properties.</figcaption>
+            <div id="components" class="joint-actions" role="group" aria-label="Joint parts">
+                <button type="button" class="secondary-button" data-component="bolt" aria-controls="boltFields">Bolt</button>
+                <button type="button" class="secondary-button" data-component="members" aria-controls="membersFields">Clamped members</button>
+            </div>
+        </figure>
+        <aside class="content-card" aria-labelledby="inspectorTitle">
+            <h2 id="inspectorTitle">Bolt properties</h2>
+            <div id="boltFields"></div>
+            <div id="membersFields" hidden></div>
+            <p id="editStatus" role="status"></p>
+            <button id="discard" class="secondary-button" type="button" hidden>Discard input edits</button>
+        </aside>
+    </section>
+
+    <section id="results" class="content-card">
+        <h2>Engineering results</h2>
+        <p id="resultStatus" role="status"></p>
+        <dl id="resultValues" class="joint-results"></dl>
+    </section>
+
+    <section id="alternatives" class="content-card">
+        <h2>Design alternatives</h2>
+        <p>Duplicate a configuration, change its inputs, then solve it to compare the results.</p>
+        <div class="joint-actions">
+            <label>Active configuration <select id="configuration"></select></label>
+            <label>Configuration name <input id="configName" maxlength="70"></label>
+            <button type="button" class="secondary-button" id="duplicate">Duplicate configuration</button>
+            <button type="button" class="secondary-button" id="baseline">Set as baseline</button>
+            <button type="button" class="secondary-button" id="remove">Delete alternative</button>
+        </div>
+        <p id="configStatus" role="status"></p>
+        <div id="comparison"></div>
+    </section>
+
+    <section class="content-card" id="studies">
+        <h2>Service-load sweep</h2>
+        <p>Keep the joint inputs fixed and vary tensile service load. The plots stop at separation and mark samples outside the model.</p>
+        <form class="joint-actions" id="sweepForm" novalidate>
+            <label for="sweepStart">Start load <span data-force-unit></span><input id="sweepStart" type="number" min="0" step="any"></label>
+            <label for="sweepEnd">End load <span data-force-unit></span><input id="sweepEnd" type="number" min="0" step="any"></label>
+            <label for="sweepCount">Samples<input id="sweepCount" type="number" min="2" max="41" value="9"></label>
+            <button type="submit" class="secondary-button" id="runSweep">Run sweep</button>
+        </form>
+        <p id="sweepStatus" role="status"></p>
+        <div id="sweepResults"></div>
+    </section>
+
+    <section id="project" class="content-card">
+        <h2>Workflow project</h2>
+        <label>Project name <input id="projectName" maxlength="70"></label>
+        <div class="joint-actions">
+            <button type="button" id="save" class="secondary-button" data-workspace-action="save">Save locally</button>
+            <button type="button" id="reload" class="secondary-button">Reload local save</button>
+            <button type="button" id="export" class="secondary-button" data-workspace-action="export">Export workflow JSON</button>
+            <button type="button" id="import" class="secondary-button">Import workflow JSON</button>
+            <input id="projectFile" type="file" accept=".json,application/json" aria-label="Workflow JSON file" hidden>
+        </div>
+        <p id="saveStatus" role="status"></p>
+    </section>
+
+    <section id="report" class="content-card">
+        <h2>Project Report</h2>
+        <p>Capture the current configuration, section diagram, results and any current comparison or sweep.</p>
+        <div class="joint-actions">
+            <button id="addReport" type="button">Add to Project Report</button>
+            <a href="../report.html">Open Project Report</a>
+        </div>
+        <p id="reportStatus" role="status"></p>
+    </section>
+
+    <section id="worked-example" class="content-card">
+        <h2>Worked example</h2>
+        <h3>Given</h3>
+        <p>A concentric preloaded joint has \(k_b=100{,}000\,\mathrm{N/mm}\), \(k_m=400{,}000\,\mathrm{N/mm}\),
+            \(A_t=58\,\mathrm{mm^2}\), \(F_i=10{,}000\,\mathrm{N}\), \(P=5{,}000\,\mathrm{N}\),
+            and a user proof limit of \(600\,\mathrm{MPa}\). Use \(K=0.20\) and \(d=10\,\mathrm{mm}=0.010\,\mathrm{m}\) for the torque estimate.</p>
+        <h3>Find</h3>
+        <p>Determine bolt load fraction, added and total bolt force, remaining compression, separation load, nominal stress, proof load, and estimated tightening torque.</p>
+        <h3>Solution</h3>
+        <div class="formula-box">\[C=\frac{100{,}000}{100{,}000+400{,}000}=0.20,\quad \Delta F_b=0.20(5{,}000)=1{,}000\,\mathrm{N}\]</div>
+        <div class="formula-box">\[F_b=10{,}000+1{,}000=11{,}000\,\mathrm{N},\quad F_m=10{,}000-0.80(5{,}000)=6{,}000\,\mathrm{N}\]</div>
+        <div class="formula-box">\[P_{\rm sep}=\frac{10{,}000}{0.80}=12{,}500\,\mathrm{N},\quad \sigma=\frac{11{,}000}{58}=189.655172\,\mathrm{MPa}\]</div>
+        <div class="formula-box">\[F_{\rm proof}=600(58)=34{,}800\,\mathrm{N},\quad T_{\rm est}=0.20(10{,}000)(0.010)=20\,\mathrm{N\,m}\]</div>
+        <h3>Result</h3>
+        <p>The members remain in contact at 5 kN, with 6 kN of compression. The nominal bolt stress is below the entered 600 MPa limit.
+            At 12.5 kN the bolt carries 12.5 kN and member compression reaches zero. The installation torque estimate is 20 N·m.</p>
+        <button id="loadExample" type="button" class="secondary-button">Load example into active configuration</button>
+    </section>
+
+    <section id="limitations" class="content-card">
+        <h2>Assumptions and applicability</h2>
+        <ul id="assumptions"></ul>
+        <p>Thread stripping requires thread geometry, engagement length, and parent material strength. Use the
+            <a href="../calculators/thread-strength.html">Thread Strength Calculator</a> for a separate check with a compatible load and geometry.
+            See the <a href="../calculators/bolt-torque.html">Bolt Torque Calculator</a> for nut-factor context.</p>
+    </section>
+</main>
+<script src="../js/engineering-units.js"></script>
+<script src="../js/engineering-diagram.js"></script>
+<script src="../js/calculator-diagrams.js"></script>
+<script src="../js/study-chart.js"></script>
+<script src="../js/bolt-torque-calculation.js"></script>
+<script src="../js/bolted-joint-core.js"></script>
+<script src="../js/bolted-joint-units.js"></script>
+<script src="../js/bolted-joint-diagram.js"></script>
+<script src="../js/bolted-joint-project.js"></script>
+<script src="../js/bolted-joint-results.js"></script>
+<script src="../js/report-builder.js"></script>
+<script src="../js/bolted-joint-page.js"></script>
+<script src="../js/katex-loader.js"></script>
+</body>
+</html>

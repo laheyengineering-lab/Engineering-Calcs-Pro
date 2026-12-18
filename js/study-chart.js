@@ -39,7 +39,7 @@
         return el;
     }
 
-    function createLineChart(doc, chart) {
+    function createLineChart(doc, chart, { missingLabel } = {}) {
         const W = 640;
         const H = 360;
         const m = { top: 40, right: 20, bottom: 56, left: 72 };
@@ -89,7 +89,7 @@
         chart.points.forEach((p) => {
             if (p.y === null) {
                 const g = node(doc, "g", { class: "chart-missing" });
-                g.appendChild(node(doc, "title", {}, chart.xLabel + " = " + fmt(p.x) + ": calculation failed (no data)"));
+                g.appendChild(node(doc, "title", {}, chart.xLabel + " = " + fmt(p.x) + ": " + (missingLabel || "calculation failed (no data)")));
                 const x = sx(p.x);
                 const y = H - m.bottom;
                 g.appendChild(node(doc, "path", { d: "M" + (x - 5) + " " + (y - 5) + "L" + (x + 5) + " " + (y + 5) + "M" + (x + 5) + " " + (y - 5) + "L" + (x - 5) + " " + (y + 5) }));
@@ -101,7 +101,7 @@
             }
         });
         if (chart.points.some((p) => p.y === null)) {
-            svg.appendChild(node(doc, "text", { x: W - m.right, y: m.top - 6, "text-anchor": "end", class: "chart-tick" }, "\u00d7 = failed sample (no data)"));
+            svg.appendChild(node(doc, "text", { x: W - m.right, y: m.top - 6, "text-anchor": "end", class: "chart-tick" }, "\u00d7 = " + (missingLabel || "failed sample (no data)")));
         }
         return svg;
     }

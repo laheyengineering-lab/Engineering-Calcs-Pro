@@ -9,7 +9,7 @@ Sean authorizes the ordered scope below. Starting the campaign requires manual A
     "title": "Bolted Joint Design Studio",
     "spec": "docs/roadmap/bolted-joint-studio.md",
     "dependencies": [],
-    "status": "queued",
+    "status": "complete",
     "authorized": true,
     "model": "SOL",
     "effort": "High",

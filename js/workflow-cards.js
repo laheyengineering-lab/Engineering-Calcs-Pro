@@ -94,7 +94,26 @@
         return g.svg;
     }
 
+    function drawJointPreview(document) {
+        const g = root.FormulaFoundryDiagram.scene(document, {
+            size: [420, 147], label: "Axial section of two clamped members and a through bolt",
+            title: "Preloaded bolted joint", className: "workflow-card-preview"
+        });
+        for (const top of [43, 68]) {
+            g.hatchRect(122, top, 76, 25);
+            g.hatchRect(222, top, 76, 25);
+        }
+        g.rect(200, 43, 20, 50, "ff-accent-body");
+        g.rect(182, 30, 56, 13, "ff-accent-body");
+        g.rect(182, 93, 56, 13, "ff-accent-body");
+        g.arrow(138, 40, 138, 15, { kind: "force" });
+        g.arrow(138, 96, 138, 121, { kind: "force" });
+        g.text(220, 132, "Concentric tensile loading", { anchor: "middle" });
+        return g.svg;
+    }
+
     const previews = {
+        "bolted-joint-studio": drawJointPreview,
         "building-thermal-studio": drawBuildingPreview,
         "fluid-power-studio": drawActuatorPreview,
         "beam-studio": drawBeamPreview,
