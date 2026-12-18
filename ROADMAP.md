@@ -43,6 +43,48 @@ Sean authorizes the ordered scope below. Starting the campaign requires manual A
     "effort": "High",
     "branch": "feature/ff-003-ai-readiness",
     "acceptance": "docs/roadmap/ai-readiness.md#independent-acceptance"
+  },
+  {
+    "id": "FF-004",
+    "title": "Mobile and Print QA Evidence",
+    "spec": "docs/roadmap/mobile-print-evidence.md",
+    "dependencies": [
+      "FF-003"
+    ],
+    "status": "queued",
+    "authorized": true,
+    "model": "SOL",
+    "effort": "High",
+    "branch": "feature/ff-004-mobile-print-evidence",
+    "acceptance": "docs/roadmap/mobile-print-evidence.md#independent-acceptance"
+  },
+  {
+    "id": "FF-005",
+    "title": "Linear Tolerance Stack Studio",
+    "spec": "docs/roadmap/linear-tolerance-stack.md",
+    "dependencies": [
+      "FF-004"
+    ],
+    "status": "queued",
+    "authorized": true,
+    "model": "SOL",
+    "effort": "High",
+    "branch": "feature/ff-005-linear-tolerance-stack",
+    "acceptance": "docs/roadmap/linear-tolerance-stack.md#independent-acceptance"
+  },
+  {
+    "id": "FF-006",
+    "title": "Engineering Project Revision Comparison",
+    "spec": "docs/roadmap/revision-comparison.md",
+    "dependencies": [
+      "FF-005"
+    ],
+    "status": "queued",
+    "authorized": true,
+    "model": "SOL",
+    "effort": "High",
+    "branch": "feature/ff-006-revision-comparison",
+    "acceptance": "docs/roadmap/revision-comparison.md#independent-acceptance"
   }
 ]
 ```

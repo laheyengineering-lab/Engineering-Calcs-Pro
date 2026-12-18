@@ -203,7 +203,11 @@ class CampaignTests(unittest.TestCase):
         self.api.open_pr()
 
     def test_schema(self):
-        self.assertEqual(len(ROWS), 3)
+        self.assertEqual([row["id"] for row in ROWS[:6]],
+                         ["FF-001", "FF-002", "FF-003", "FF-004", "FF-005", "FF-006"])
+        for previous, row in zip(ROWS[2:5], ROWS[3:6]):
+            self.assertEqual(row["dependencies"], [previous["id"]])
+            self.assertIn("\n## Independent acceptance\n", (ROOT / row["spec"]).read_text())
         for old, new in [("FF-001", "$(id)"), ('"queued"', '"invalid"'), ('"authorized": true','"authorized": 1'),
                          ('"dependencies": []','"dependencies": ["FF-002"]'), ("docs/roadmap/", "../")]:
             with self.subTest(new=new), self.assertRaises(ValueError):
@@ -332,7 +336,7 @@ class CampaignTests(unittest.TestCase):
 
     def test_entire_campaign(self):
         self.api.tick(True)
-        for i in range(3):
+        for i in range(len(ROWS)):
             self.api.open_pr()
             self.assertEqual(self.api.tick(), "QA_PENDING")
             self.api.qa()
@@ -341,7 +345,7 @@ class CampaignTests(unittest.TestCase):
             self.api.prod = False
             self.assertIn("Production deployment pending", self.api.tick())
             self.api.smoke()
-            self.assertEqual(self.api.tick(), "READY_FOR_IMPLEMENTATION" if i<2 else "COMPLETE")
+            self.assertEqual(self.api.tick(), "READY_FOR_IMPLEMENTATION" if i + 1 < len(ROWS) else "COMPLETE")
         self.assertEqual(self.api.tick(), "COMPLETE")
 
 
