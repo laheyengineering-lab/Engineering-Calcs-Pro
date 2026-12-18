@@ -25,6 +25,78 @@ def metric(page, label, value):
     expect(page.locator("#resultValues div").filter(has=page.get_by_text(label, exact=True)).locator("dd")).to_have_text(value)
 
 
+def discard_edits(page, touch=False):
+    service = page.locator("#joint-service")
+    discard = page.locator("#discard")
+    report = page.locator("#addReport")
+    run_sweep = page.locator("#runSweep")
+    sweep = page.locator("#sweepResults")
+    (run_sweep.tap if touch else run_sweep.click)()
+    expect(sweep).to_be_visible()
+    samples = sweep.locator("table").inner_text()
+
+    page.evaluate("""() => {
+        window.discardEvents = [];
+        const service = document.querySelector('#joint-service');
+        for (const type of ['change', 'blur']) {
+            service.addEventListener(type, () => window.discardEvents.push(type));
+        }
+        document.querySelector('#discard').addEventListener('click', () => window.discardEvents.push('click'), true);
+    }""")
+    cases = [(6000, "tap"), (-1, "tap")] if touch else [
+        (6000, "click"), (-1, "click"), (6000, "Enter"), (-1, "Space"), (6000, "Escape"), (-1, "Escape")
+    ]
+    for value, action in cases:
+        page.evaluate("window.discardEvents.length = 0")
+        service.fill(str(value))
+        expect(report).to_be_disabled()
+        expect(run_sweep).to_be_disabled()
+        expect(sweep).to_be_hidden()
+        expect(page.locator("#resultValues")).to_be_empty()
+        if action == "tap":
+            discard.tap()
+        elif action == "click":
+            discard.click()
+        elif action == "Escape":
+            service.press("Escape")
+        else:
+            service.press("Tab")
+            expect(discard).to_be_focused()
+            expect(service).to_have_value(str(value))
+            expect(report).to_be_disabled()
+            discard.press(action)
+
+        # This exact value survives the original blur-before-click race.
+        expect(service).to_have_value("5000")
+        if action != "Escape":
+            events = page.evaluate("window.discardEvents")
+            assert events[:3] == ["change", "blur", "click"], (action, events)
+        expect(service).to_be_focused()
+        expect(service).to_have_attribute("aria-invalid", "false")
+        expect(discard).to_be_hidden()
+        expect(page.locator("#editStatus")).to_be_empty()
+        expect(report).to_be_enabled()
+        expect(run_sweep).to_be_enabled()
+        expect(sweep).to_be_visible()
+        assert sweep.locator("table").inner_text() == samples
+        metric(page, "Total bolt force", "11,000 N")
+        expect(page.locator('[data-joint-force="service"]')).to_have_text("5,000 N")
+
+    if not touch:
+        service.fill("-1")
+        service.press("Enter")
+        expect(service).to_have_attribute("aria-invalid", "true")
+        expect(report).to_be_disabled()
+        service.press("Escape")
+        service.fill("6000")
+        service.press("Enter")
+        metric(page, "Total bolt force", "11,200 N")
+        expect(sweep).to_be_empty()
+        service.fill("5000")
+        service.press("Enter")
+        metric(page, "Total bolt force", "11,000 N")
+
+
 def desktop(page, origin, output):
     page.goto(origin + "/workflows/bolted-joint.html")
     expect(page.locator("#worked-example .katex-display")).to_have_count(4)
@@ -35,6 +107,7 @@ def desktop(page, origin, output):
 
     page.locator("#jointDiagram [data-component=members] rect").first.click()
     expect(page.locator("#inspectorTitle")).to_contain_text("Clamped member properties")
+    discard_edits(page)
     for service, state, force, compression in [
         (0, "Contact maintained", "10,000 N", "10,000 N"),
         (12499, "Contact maintained", "12,499.8 N", "0.8 N"),
@@ -217,6 +290,7 @@ def mobile(page, origin, output, width):
     assembly.locator('[data-component="members"] rect').first.tap()
     expect(assembly.get_by_role("button", name="Clamped members")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#joint-km")).to_be_visible()
+    discard_edits(page, touch=True)
     edit(page, "service", 12500)
     solve(page)
     metric(page, "Remaining member compression", "0 N")

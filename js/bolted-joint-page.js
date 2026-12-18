@@ -86,12 +86,18 @@
         input.addEventListener("input", () => {
             draft.add(key);
             byId("reportStatus").textContent = "";
+            validateDraft();
             renderResults();
         });
-        input.addEventListener("change", () => commit());
         input.addEventListener("keydown", event => {
-            if (event.key === "Enter") byId("analysisForm").requestSubmit();
-            if (event.key === "Escape" && draft.size) discard();
+            if (event.key === "Enter") {
+                event.preventDefault();
+                byId("analysisForm").requestSubmit();
+            }
+            if (event.key === "Escape" && draft.size) {
+                event.preventDefault();
+                discard();
+            }
         });
     }
 
@@ -113,18 +119,17 @@
         fieldErrors();
     }
 
-    function commit(focusError = false) {
-        if (!draft.size) return true;
-        const config = active();
-        const candidate = { ...config.model };
+    function validateDraft(focusError = false) {
+        const model = { ...active().model };
         for (const key of draft) {
             const { input } = fields[key];
             const field = joint.inputs[key];
-            candidate[key] = input.validity.badInput ? NaN : input.value === "" && field.optional ? null
+            model[key] = input.validity.badInput ? NaN : input.value === "" && field.optional ? null
                 : units.toModel(input.valueAsNumber, field.quantity, system);
         }
+        let result;
         try {
-            joint.solve(candidate);
+            result = joint.solve(model);
         } catch (error) {
             fieldErrors(error.fields);
             byId("editStatus").textContent = error.message;
@@ -133,25 +138,22 @@
                 select(joint.inputs[key].group);
                 fields[key].input.focus();
             }
-            return false;
+            return null;
         }
-        if (Object.keys(candidate).some(key => candidate[key] !== config.model[key])) {
-            config.model = Object.freeze(candidate);
-            config.result = null;
-            clearSweep();
-        }
-        draft.clear();
+        fieldErrors();
         byId("editStatus").textContent = "";
-        renderFields();
-        renderResults();
-        return true;
+        return { model, result };
     }
 
     function discard() {
+        const key = [...draft].at(-1);
+        if (!key) return;
         draft.clear();
         byId("editStatus").textContent = "";
         renderFields();
         renderResults();
+        select(joint.inputs[key].group);
+        fields[key].input.focus();
     }
     byId("discard").addEventListener("click", discard);
 
@@ -161,7 +163,7 @@
         const blocked = Boolean(draft.size);
         drawing.update(results.diagramData(config.model, result, system));
         byId("resultStatus").textContent = result ? joint.states[result.state] + " · " + results.proofStatus(result)
-            : blocked ? "Finish or discard input edits, then solve the joint." : "Solve the joint to refresh results.";
+            : blocked ? "Solve the joint to apply input edits, or discard them." : "Solve the joint to refresh results.";
         const metrics = [];
         if (result) {
             for (const [key, field] of Object.entries(joint.quantities)) {
@@ -206,8 +208,16 @@
 
     byId("analysisForm").addEventListener("submit", event => {
         event.preventDefault();
-        if (!commit(true)) return;
-        active().result = Object.freeze(joint.solve(active().model));
+        const solved = validateDraft(true);
+        if (!solved) return;
+        const config = active();
+        if ([...draft].some(key => solved.model[key] !== config.model[key])) {
+            config.model = Object.freeze(solved.model);
+            clearSweep();
+        }
+        config.result = Object.freeze(solved.result);
+        draft.clear();
+        renderFields();
         renderResults();
     });
 
