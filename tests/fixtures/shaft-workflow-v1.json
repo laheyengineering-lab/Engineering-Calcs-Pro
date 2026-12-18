@@ -1,0 +1,85 @@
+{
+  "workflowId": "shaft-bearing",
+  "schemaVersion": 1,
+  "modelVersion": 1,
+  "project": {
+    "title": "",
+    "description": "",
+    "notes": "",
+    "activeId": "73957729-9f70-40fb-a1da-6415072c2cf0",
+    "baselineId": "73957729-9f70-40fb-a1da-6415072c2cf0",
+    "configurations": [
+      {
+        "id": "73957729-9f70-40fb-a1da-6415072c2cf0",
+        "name": "Centered radial load",
+        "inputs": {
+          "span": 1,
+          "section": "solid",
+          "outerDiameter": 0.05,
+          "innerDiameter": null,
+          "materialId": "",
+          "material": {
+            "youngModulus": null,
+            "shearModulus": null,
+            "yieldStrength": null,
+            "density": null
+          },
+          "materialOverrides": [],
+          "speed": 0,
+          "torque": {
+            "value": 0,
+            "start": 0,
+            "end": 0
+          },
+          "loads": [
+            {
+              "id": "4dfdcd02-4849-4aa4-9d8e-360636ec0a97",
+              "name": "",
+              "position": 0.5,
+              "fy": -2000,
+              "fz": 0,
+              "notes": ""
+            }
+          ],
+          "bearings": {
+            "a": {
+              "type": "ball",
+              "dynamicRating": 10000,
+              "staticRating": null,
+              "targetHours": null
+            },
+            "b": {
+              "type": "ball",
+              "dynamicRating": 10000,
+              "staticRating": null,
+              "targetHours": null
+            }
+          }
+        },
+        "units": {
+          "length": "m",
+          "diameter": "mm",
+          "force": "N",
+          "torque": "N·m",
+          "modulus": "GPa",
+          "strength": "MPa",
+          "density": "kg/m³",
+          "speed": "rpm",
+          "outputLength": "m",
+          "outputDiameter": "mm",
+          "outputForce": "N",
+          "outputTorque": "N·m",
+          "stress": "MPa",
+          "deflection": "mm",
+          "moment": "N·m",
+          "area": "mm²",
+          "inertia": "mm⁴",
+          "sectionModulus": "mm³",
+          "mass": "kg",
+          "angle": "°"
+        },
+        "status": "calculated"
+      }
+    ]
+  }
+}

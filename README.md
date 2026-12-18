@@ -83,6 +83,7 @@ tests/                                                     Vitest + jsdom tests
 - [Building Thermal System Designer](docs/building-thermal-studio.md) — envelope modeling, insulation comparisons, outdoor air and preliminary heating demand.
 - [Fluid Power System Designer](docs/fluid-power-studio.md) — cylinder sizing, hydraulic duty, pneumatic air demand and complete motion cycles.
 - [Beam Design Studio](docs/beam-studio.md) — graphical model editing, verified beam theory, portable projects and browser acceptance.
+- [Connected Engineering Projects](docs/connected-projects.md) — review shaft and fluid transfers, track revisions and capture accepted results.
 - [Shaft & Bearing System Designer](docs/shaft-bearing-workflow.md) — shaft and bearing model, engineering references, sensitivity and verification.
 - [Project reporting](docs/reporting.md) — report snapshots and print workflow.
 - [Fluid, thermal and practical calculators](docs/fluid-thermal-practical-calculators.md) — catalog, models, worked cases and transfer workflow.
