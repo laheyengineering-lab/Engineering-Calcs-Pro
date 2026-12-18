@@ -14,7 +14,10 @@ from campaign import (BOT, OWNER, REPO, WEB, associated, contract, deployment, e
                       parse, qa_result, record, roadmap)
 from coordinate import GitHub, GitHubAPIError, coordinate, publish
 
-SOURCE = (ROOT / "ROADMAP.md").read_text()
+ROADMAP_SOURCE = (ROOT / "ROADMAP.md").read_text()
+# The mocked repository starts before the first assignment, with an empty journal.
+roadmap(ROADMAP_SOURCE)
+SOURCE = ROADMAP_SOURCE.replace('"status": "complete"', '"status": "queued"')
 ROWS = roadmap(SOURCE)
 BASE, HEAD, MERGE = "a"*40, "b"*40, "c"*40
 DATE = "2026-12-16T12:00:00Z"

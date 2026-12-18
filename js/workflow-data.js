@@ -78,6 +78,18 @@
             capabilities: ["Selectable building surfaces and wall opening placement", "Multilayer construction and parallel framing paths",
                 "Signed transmission and sensible outdoor-air loads", "Insulation and infiltration studies, independent alternatives and Project Reports"],
             limits: "One rectangular zone at steady design conditions. Ground coupling, solar and latent loads, annual weather, equipment sizing and code compliance are outside the model."
+        },
+        {
+            id: "bolted-joint-studio",
+            name: "Bolted Joint Design Studio",
+            discipline: "Mechanical Engineering",
+            description: "Assess bolt tension, member compression, separation and estimated tightening torque for a preloaded axial joint.",
+            path: "workflows/bolted-joint.html",
+            keywords: ["bolt", "fastener", "preload", "joint separation", "clamp load", "nut factor"],
+            relatedCalculators: ["bolt-torque", "thread-strength"],
+            capabilities: ["Selectable joint section and exact bolt and member inputs",
+                "Nominal bolt stress and separation assessment", "Independent configurations, service-load sweeps and Project Reports"],
+            limits: "One concentric linear-elastic joint through incipient separation. Thread engagement, prying, fatigue and compliance are outside the model."
         }
     ];
 
