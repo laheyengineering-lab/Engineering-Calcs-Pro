@@ -7,6 +7,10 @@ Open [Connected Engineering Projects](../projects.html) from the homepage. Use *
 3. Confirm to append an accepted revision. **Add to Project Report** explicitly copies that destination, including provenance and freshness at capture, into the [schema-1 report](reporting.md). Print from the report page.
 4. To revise a source, save another example or load an updated workflow export. External edits are invisible until loaded. The previous destination becomes stale even if numbers match. Accept again to supersede it. Delete source retires the active source and retains its history for audit. Earlier captures stay unchanged.
 
+## Simulated assistant
+
+The [Simulated assistant](simulated-assistant.md) uses a separate pair of revisions for Pipe Flow and Pump Hydraulic Power. Confirm a local run, review the results and explicitly adopt them into the selected project. A portable plan carries editable inputs, while the project export includes adopted revisions.
+
 ## Mapping checks
 
 **Shaft** — Given a simply supported 1 m shaft with one centered 2000 N transverse force, find the bearing load and basic ball bearing life. Moment balance gives Rᵦ = 2000 N × 0.5 m / 1 m = 1000 N. Force balance gives Rₐ = 2000 − 1000 = 1000 N. Both example supports are ball bearings. The isolated transverse force gives no thrust. Confirm the actual bearing permits X = 1 and P = |R|. With C = 10000 N the result is L10 = (10000 / 1000)³ = 1000 million revolutions. Leave rpm blank to verify hours are unavailable. With positive speed n the hours equal L10 × 10⁶ / (60 n). The standalone conveyor example has a ball bearing at A and a roller at B. Only A qualifies here, with |Rₐ| = √(1600² + 1200²) × 0.36 / 0.60 = 1200 N. Exclude thrust, combined loading and non-unit X.

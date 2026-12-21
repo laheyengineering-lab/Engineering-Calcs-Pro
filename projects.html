@@ -34,7 +34,7 @@
 <script src="js/studio-shell.js"></script>
 <main id="projects">
 <h1>Connected Engineering Projects</h1>
-<p>Save a source revision, review the proposed values and confirm to update a destination. Changes stay in this browser. Export JSON for backup.</p>
+<p>Save a source revision, review the proposed values and confirm to update a destination. Changes stay in this browser. Export JSON for backup. <a href="#assistant">Try the Simulated assistant</a></p>
 <section>
 <div class="row">
 <label>Local project<select id="library"></select></label>
@@ -50,6 +50,40 @@
 </form>
 </section>
 <p role="status" id="status"></p>
+<section id="assistant" aria-labelledby="assistant-heading">
+<h2 id="assistant-heading">Simulated assistant</h2>
+<p>Review a two-step example or enter your own duty point. Calculations run locally. Only adoption saves a revision in the selected project.</p>
+<div class="row">
+<button id="example-plan">Load example</button>
+<button id="export-plan">Export plan JSON</button>
+<label>Import plan JSON<input id="import-plan" type="file" accept=".json"></label>
+</div>
+<form id="plan" novalidate>
+<h3>1 · Pipe Flow <small>v1 · Average velocity</small></h3>
+<p>A = πD²/4 · Q = Av · Re = ρvD/μ</p>
+<div id="pipe-fields" class="plan-fields"></div>
+<h3>2 · Pump Hydraulic Power <small>v1 · Pressure rise</small></h3>
+<p>Use flow Q and density ρ from step 1. Pₕ = QΔp · H = Δp/(ρg) · Pₛ = Pₕ/η, with η as a fraction.</p>
+<div id="pump-fields" class="plan-fields">
+<label>Pressure meaning<select name="meaning">
+<option value="pumpPressure">Required pump rise</option>
+<option value="absolute">Absolute pressure</option>
+<option value="frictionPressure">Pipe friction loss</option>
+</select></label>
+</div>
+<p>Use a full circular pipe and steady incompressible liquid. Supply the pressure rise independently. No friction model, pipe or fitting losses, motor losses or pump selection.</p>
+<details><summary>Boundary conditions and limitations</summary><ul id="plan-assumptions"></ul></details>
+<button id="run-plan">Review and run</button>
+</form>
+<p id="plan-status" role="status"></p>
+<div id="plan-results" hidden>
+<article></article>
+<button id="adopt-plan">Adopt into project</button>
+</div>
+<h3>Adopted revisions</h3>
+<a href="report.html">View Project Report</a>
+<div id="plan-history"></div>
+</section>
 <p>Load a calculated workflow JSON to use its active configuration, or save an example. Repeat to revise the source. Changes in standalone pages require a fresh export.</p>
 <section id="shaft">
 <h2>Shaft reaction → Bearing life</h2>
@@ -107,6 +141,9 @@
 <script src="js/fluid-system-core.js"></script>
 <script src="js/fluid-system-project.js"></script>
 <script src="js/report-builder.js"></script>
+<script src="js/expansion-models.js"></script>
 <script src="js/connected-projects.js"></script>
+<script src="js/simulated-assistant.js"></script>
+<script src="js/assistant-page.js"></script>
 <script src="js/projects-page.js"></script>
 </body></html>

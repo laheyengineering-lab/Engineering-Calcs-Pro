@@ -37,7 +37,7 @@ Sean authorizes the ordered scope below. Starting the campaign requires manual A
     "dependencies": [
       "FF-002"
     ],
-    "status": "queued",
+    "status": "complete",
     "authorized": true,
     "model": "Astra",
     "effort": "High",
