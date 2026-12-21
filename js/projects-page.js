@@ -66,7 +66,12 @@
             ...data.assumptions].join("\n");
     }
 
+    const assistant = setupAssistant({
+        project: () => current, adopt: result => edit(p => core.adopt(p, result)), download, describe
+    });
+
     function render(reset = true) {
+        assistant.render(current, reset);
         $("#library").replaceChildren(...projects.map(p => new Option(p.title, p.id, false, p === current)));
         $("#identity").textContent = "Project ID · " + current.id;
         if (reset) {
@@ -143,13 +148,14 @@
         event.preventDefault();
         attempt(() => edit(p => Object.assign(p, Object.fromEntries(new FormData(metadata)))));
     };
-    $("#export").onclick = () => {
+    $("#export").onclick = () => download(current, current.id);
+    function download(data, name) {
         const link = document.createElement("a");
-        link.href = URL.createObjectURL(new Blob([JSON.stringify(current)], { type: "application/json" }));
-        link.download = current.id + ".json";
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+        link.download = name + ".json";
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    };
+    }
 
     for (const kind of core.kinds) {
         const section = $("#" + kind);

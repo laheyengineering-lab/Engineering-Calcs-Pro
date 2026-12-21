@@ -45,6 +45,21 @@ window.ConnectedProjects = (() => {
         return config;
     }
 
+    // Both the workflow and the guided plan transfer one positive liquid duty in SI.
+    function checkDuty(settings) {
+        check(settings.medium === "liquid" && settings.pressure === "pumpPressure" &&
+            settings.power === "hydraulic", "Use incompressible liquid, required pressure rise and hydraulic output only.");
+    }
+
+    function dutyTransfers(settings, flow, pressure, flowField, pressureField) {
+        checkDuty(settings);
+        check(positive(flow) && positive(pressure), "A positive finite duty is required.");
+        return [
+            { field: flowField, quantity: "Volumetric flow", value: flow, unit: "m³/s", destinationField: "flow" },
+            { field: pressureField, quantity: "Required pressure rise", value: pressure, unit: "Pa", destinationField: "pressure" }
+        ];
+    }
+
     function proposal(project, kind, sourceRevision, settings, acceptedRevision) {
         check(kinds.includes(kind));
         const pair = project[kind];
@@ -69,12 +84,9 @@ window.ConnectedProjects = (() => {
                 { label: "L10h", value: life.lifeHours ?? "Missing speed (rpm)", unit: speed === null ? "" : "h" });
             if (life.loadExceedsRating) assumptions.push("Warning — P meets or exceeds C.");
         } else {
-            check(settings.medium === "liquid" && settings.pressure === "pumpPressure" &&
-                settings.power === "hydraulic", "Use incompressible liquid, required pressure rise and hydraulic output only.");
             const { flow, density, efficiency } = result.conditions;
             const pressure = result.totals.pumpPressure;
-            map("conditions.flow", "Volumetric flow", flow, "m³/s", "flow");
-            map("totals.pumpPressure", "Required pressure rise", pressure, "Pa", "pressure");
+            transfers.push(...dutyTransfers(settings, flow, pressure, "conditions.flow", "totals.pumpPressure"));
             assumptions.push("One steady incompressible liquid duty at " + density + " kg/m³. Hydraulic output Q Δp before efficiency losses. No pump curve matching.");
             outputs.push({ label: "Hydraulic power", value: computePumpPower({ flow, pressure, density, efficiency }).hydraulicPower, unit: "W" });
         }
@@ -103,10 +115,11 @@ window.ConnectedProjects = (() => {
     }
 
     function validate(p, ids = new Set()) {
-        shape(p, ["type", "version", "id", "title", "objective", "notes", ...kinds]);
+        const analyses = Object.hasOwn(p, "assistant") ? [...kinds, "assistant"] : kinds;
+        shape(p, ["type", "version", "id", "title", "objective", "notes", ...analyses]);
         check(p.type === "connected-project" && p.version === 1 && JSON.stringify(p).length <= limit);
         check([p.title, p.objective, p.notes].every(s => typeof s === "string" && s.length <= 1000));
-        for (const id of [p.id, ...kinds.flatMap(k => [p[k].sourceId, p[k].destinationId])]) {
+        for (const id of [p.id, ...analyses.flatMap(k => [p[k].sourceId, p[k].destinationId])]) {
             check(typeof id === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id) && !ids.has(id), "Invalid or duplicate identity.");
             ids.add(id);
         }
@@ -125,7 +138,31 @@ window.ConnectedProjects = (() => {
                 check(sameSnapshot(expected, entry), "Inconsistent transfer or result.");
             });
         }
+        if (p.assistant) {
+            const pair = p.assistant;
+            shape(pair, ["sourceId", "destinationId", "accepted"]);
+            check(Array.isArray(pair.accepted) && pair.accepted.length > 0 && pair.accepted.length <= 32,
+                "Limit of 32 adopted plans per project.");
+            pair.accepted.forEach((entry, i) => {
+                const result = SimulatedAssistant.run(entry.plan);
+                const expected = adoption(p, result, i + 1);
+                check(sameSnapshot(expected, entry), "Inconsistent adopted plan or result.");
+            });
+        }
         return p;
+    }
+
+    // Pipe and pump are adopted together. Neither changes the workflow destination.
+    function adoption(project, result, revision) {
+        const { sourceId, destinationId } = project.assistant;
+        return { projectId: project.id, sourceId, sourceRevision: revision,
+            destinationId, acceptedRevision: revision, ...result };
+    }
+
+    function adopt(project, result) {
+        project.assistant ??= { sourceId: uuid(), destinationId: uuid(), accepted: [] };
+        const history = project.assistant.accepted;
+        history.push(adoption(project, structuredClone(result), history.length + 1));
     }
 
     function library(raw) {
@@ -135,5 +172,5 @@ window.ConnectedProjects = (() => {
         const ids = new Set();
         return list.map(p => validate(p, ids));
     }
-    return { create, example, source, proposal, freshness, validate, library, limit, kinds };
+    return { create, example, source, proposal, freshness, validate, library, limit, kinds, checkDuty, dutyTransfers, adopt };
 })();
