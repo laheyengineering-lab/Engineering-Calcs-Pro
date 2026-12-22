@@ -330,6 +330,36 @@ class CampaignTests(unittest.TestCase):
             self.assertIn("cancel-in-progress: false", source)
             self.assertIn("ref: refs/heads/main", source)
 
+    def test_production_readiness_and_rejection_diagnostics(self):
+        self.start()
+        self.api.tick()
+        self.api.qa()
+        self.api.tick()
+        self.api.merge()
+        self.assertIn("Production deployment pending", self.api.tick())
+        self.assertFalse(any(c["body"].startswith("FF-PRODUCTION-READY") for c in self.api.comments[21]))
+        self.api.prod = True
+        self.assertIn("Production smoke evidence missing", self.api.tick())
+        ready = [c for c in self.api.comments[21] if c["body"].startswith("FF-PRODUCTION-READY")]
+        self.assertEqual(len(ready), 1)
+        data = parse(ready[0]["body"], "FF-PRODUCTION-READY")
+        marker = f"FF-PRODUCTION-SMOKE PASS FF-001 {self.api.main} 2"
+        self.assertEqual(data["marker"], marker)
+        self.assertEqual((data["issue"], data["pr"], data["merge"], data["deployment"], data["url"]),
+                         (1, 21, self.api.main, 2, URL))
+        for body, reason in [(marker, "observations missing"), (marker + "\n  \n", "observations missing"),
+                             (marker[:-1] + "9\nObserved fixture", "does not match")]:
+            self.api.comment(1, body, OWNER)
+            self.assertIn(reason, self.api.tick())
+            self.assertEqual(self.api.issues[0]["state"], "open")
+        self.api.comment(1, marker + "\nObserved fixture", "outside")
+        self.assertIn("does not match", self.api.tick())
+        self.assertEqual(sum(c["body"].startswith("FF-PRODUCTION-READY") for c in self.api.comments[21]), 1)
+        self.api.smoke()
+        self.assertEqual(self.api.tick(), "READY_FOR_IMPLEMENTATION")
+        self.assertEqual(self.api.issues[0]["state"], "closed")
+        self.assertEqual(len(self.api.issues), 2)
+
     def test_entire_campaign(self):
         self.api.tick(True)
         for i in range(3):
