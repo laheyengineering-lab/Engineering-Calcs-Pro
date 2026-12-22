@@ -58,4 +58,4 @@ npm test
 python tests/browser/bolted-joint.py /path/to/review-output
 ```
 
-Use Python Playwright, Chromium and Poppler for the browser check. Supply a new or empty output directory outside the repository. See the [mobile and print evidence procedure](roadmap/mobile-print-evidence.md#run-and-inspect-the-evidence) for preview runs, negative controls, and review instructions.
+Use Python Playwright, Chromium and Poppler for the browser check. Supply a new or empty output directory outside the repository. See the [mobile and print evidence procedure](mobile-print-evidence.md#run-and-inspect-the-evidence) for preview runs, negative controls, and review instructions.
