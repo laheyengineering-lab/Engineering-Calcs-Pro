@@ -51,7 +51,7 @@ Sean authorizes the ordered scope below. Starting the campaign requires manual A
     "dependencies": [
       "FF-003"
     ],
-    "status": "queued",
+    "status": "complete",
     "authorized": true,
     "model": "SOL",
     "effort": "High",
