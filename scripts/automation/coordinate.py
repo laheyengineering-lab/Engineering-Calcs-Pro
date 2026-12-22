@@ -122,6 +122,26 @@ def exact_deployment(api, sha, environment):
                       sha, environment)
 
 
+def production_smoke(comment, marker, merged_at):
+    lines = comment["body"].splitlines()
+    return (comment["user"]["login"] == OWNER and lines[:1] == [marker]
+            and any(line.strip() for line in lines[1:])
+            and comment["created_at"] >= merged_at)
+
+
+def production_smoke_reason(journal, marker, merged_at):
+    candidates = [c for c in journal if c["user"]["login"] == OWNER
+                  and c["body"].startswith("FF-PRODUCTION-SMOKE")]
+    if not candidates:
+        return "Production smoke evidence missing"
+    latest = candidates[-1]
+    if latest["created_at"] < merged_at:
+        return "Production smoke evidence predates merge"
+    if latest["body"].splitlines()[:1] != [marker]:
+        return "Production smoke marker does not match the current item, merge or deployment"
+    return "Production smoke observations missing; add actual test observations below the marker"
+
+
 def reconcile_pr(api, row, issue, baseline, main, rows):
     number = issue["number"]
     journal = api.api(f"issues/{number}/comments?per_page=100", pages=True)
@@ -224,9 +244,16 @@ def reconcile_pr(api, row, issue, baseline, main, rows):
     prod = exact_deployment(api, merge, "production")
     require(prod, "Production deployment pending")
     smoke = f"FF-PRODUCTION-SMOKE PASS {row['id']} {merge} {prod['deployment']}"
-    require(any(c["user"]["login"] == OWNER and c["body"].splitlines()[:1] == [smoke] and
-                len(c["body"].splitlines()) > 1 and c["created_at"] >= pr["merged_at"] for c in journal),
-            f"Run the production acceptance example at {prod['url']}, then post observations on the Issue under " + smoke)
+    # Publish a durable PR wake only after the exact production operation is ready.
+    # The Work subscription supports PR comments, not assignment Issue events.
+    if not any(production_smoke(c, smoke, pr["merged_at"]) for c in journal):
+        ready = record("FF-PRODUCTION-READY", dict(item=row["id"], issue=number, pr=n,
+                       revision=baseline, acceptance=row["acceptance"], head=sha,
+                       merge=merge, **prod, marker=smoke))
+        publish(api, n, comments, ready)
+        reason = production_smoke_reason(journal, smoke, pr["merged_at"])
+        raise ValueError(f"{reason}. Run the production acceptance example at {prod['url']}, "
+                         "then post observations on the Issue under " + smoke)
     publish(api, number, journal, record("FF-COMPLETE", dict(item=row["id"], pr=n, head=sha, merge=merge, **prod)))
     api.api(f"issues/{number}", method="PATCH", state="closed")
     return "COMPLETE"
@@ -300,7 +327,11 @@ def coordinate(api, start=False):
 
 if __name__ == "__main__":
     try:
-        print(coordinate(GitHub(), start=os.environ.get("FF_START") == "true" and
-                         os.environ.get("GITHUB_ACTOR") == OWNER and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"))
+        state = coordinate(GitHub(), start=os.environ.get("FF_START") == "true" and
+                           os.environ.get("GITHUB_ACTOR") == OWNER and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch")
+        print(state)
+        if summary_path := os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(summary_path, "a", encoding="utf-8") as summary:
+                summary.write("## Formula Foundry campaign state\n\n" + state.replace("\n", " ") + "\n")
     except GitHubAPIError as err:
         raise SystemExit(str(err)) from None

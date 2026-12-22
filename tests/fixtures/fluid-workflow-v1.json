@@ -1,0 +1,52 @@
+{
+  "workflowId": "fluid-system",
+  "schemaVersion": 1,
+  "modelVersion": 1,
+  "project": {
+    "title": "",
+    "description": "",
+    "notes": "",
+    "activeId": "b4e5f1c0-e4d2-45f3-aebd-27b4eda9e9d1",
+    "baselineId": "b4e5f1c0-e4d2-45f3-aebd-27b4eda9e9d1",
+    "configurations": [
+      {
+        "id": "b4e5f1c0-e4d2-45f3-aebd-27b4eda9e9d1",
+        "name": "Ideal reservoir lift",
+        "inputs": {
+          "systemType": "open",
+          "flow": 120,
+          "density": 1000,
+          "viscosityMode": "dynamicViscosity",
+          "dynamicViscosity": 1,
+          "kinematicViscosity": null,
+          "efficiency": 80,
+          "elevation": 10.197162129779283,
+          "units": {
+            "flow": "L/min",
+            "density": "kg/m³",
+            "dynamicViscosity": "mPa·s",
+            "kinematicViscosity": "cSt",
+            "diameter": "mm",
+            "distance": "m",
+            "pressure": "kPa",
+            "power": "W",
+            "velocity": "m/s",
+            "area": "m²"
+          },
+          "segments": [
+            {
+              "id": "b08ed5ac-42a0-4c77-97e1-72825475d228",
+              "name": "",
+              "diameter": 50,
+              "length": 0,
+              "roughness": 0,
+              "minorCoefficient": 0,
+              "notes": ""
+            }
+          ]
+        },
+        "status": "calculated"
+      }
+    ]
+  }
+}

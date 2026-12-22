@@ -9,6 +9,11 @@ const { WORKFLOWS, getWorkflow, getRelatedWorkflows, searchWorkflows } = registr
 const calculators = registryWindow.eval('calculators').filter((calculator) => calculator.status !== 'coming-soon');
 const calculatorPaths = new Map(calculators.map(({ id, path }) => [id, path]));
 const expectedWorkflows = {
+    'bolted-joint-studio': {
+        path: 'workflows/bolted-joint.html',
+        discipline: 'Mechanical Engineering',
+        related: ['bolt-torque', 'thread-strength']
+    },
     'building-thermal-studio': {
         path: 'workflows/building-thermal.html',
         discipline: 'Thermal / HVAC',
@@ -88,6 +93,7 @@ describe('engineering workflow discovery', () => {
     });
 
     it.each([
+        ['joint separation', 'bolted-joint-studio'],
         ['Pump', 'fluid-system', 'fluid-power-studio'],
         ['reference air', 'fluid-power-studio'],
         ['Piping', 'fluid-system'],

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connected Engineering Projects | Formula Foundry</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/studio.css">
+<link rel="stylesheet" href="css/projects.css">
+</head>
+<body class="studio">
+<div class="site-header">
+    <div class="site-header-inner">
+        <a class="brand" href="index.html" aria-label="Formula Foundry home">
+            <img class="brand-logo" src="assets/brand/logos/formula-foundry-logo-horizontal-reversed.svg" alt="Formula Foundry" width="274" height="34">
+        </a>
+        <div class="site-navigation">
+            <nav class="site-nav" aria-label="Primary">
+                <a href="index.html#catalog">Calculators</a>
+                <a class="studies-nav-link" href="design-studies.html">Design Studies</a>
+                <a class="workflows-nav-link" href="workflows/index.html">Engineering Workflows</a>
+                <a class="report-nav-link" href="report.html">Project Reports <span class="report-count" aria-hidden="true" hidden></span></a>
+            </nav>
+            <nav class="site-nav site-nav-secondary" aria-label="Resources">
+                <a href="references.html">References</a>
+                <a href="methodology.html">Methodology</a>
+                <a href="about.html">About</a>
+            </nav>
+        </div>
+    </div>
+</div>
+<script src="js/calculator-data.js"></script>
+<script src="js/workflow-data.js"></script>
+<script src="js/studio-shell.js"></script>
+<main id="projects">
+<h1>Connected Engineering Projects</h1>
+<p>Save a source revision, review the proposed values and confirm to update a destination. Changes stay in this browser. Export JSON for backup. <a href="#assistant">Try the Simulated assistant</a></p>
+<section>
+<div class="row">
+<label>Local project<select id="library"></select></label>
+<button id="new">New project</button><button id="export">Export JSON</button>
+<label>Import project JSON<input id="import" type="file" accept=".json"></label>
+</div>
+<p id="identity"></p>
+<form id="metadata" class="row">
+<label>Title<input name="title" maxlength="1000" required></label>
+<label>Objective<textarea name="objective" maxlength="1000"></textarea></label>
+<label>Notes<textarea name="notes" maxlength="1000"></textarea></label>
+<button>Save details</button>
+</form>
+</section>
+<p role="status" id="status"></p>
+<section id="assistant" aria-labelledby="assistant-heading">
+<h2 id="assistant-heading">Simulated assistant</h2>
+<p>Review a two-step example or enter your own duty point. Calculations run locally. Only adoption saves a revision in the selected project.</p>
+<div class="row">
+<button id="example-plan">Load example</button>
+<button id="export-plan">Export plan JSON</button>
+<label>Import plan JSON<input id="import-plan" type="file" accept=".json"></label>
+</div>
+<form id="plan" novalidate>
+<h3>1 · Pipe Flow <small>v1 · Average velocity</small></h3>
+<p>A = πD²/4 · Q = Av · Re = ρvD/μ</p>
+<div id="pipe-fields" class="plan-fields"></div>
+<h3>2 · Pump Hydraulic Power <small>v1 · Pressure rise</small></h3>
+<p>Use flow Q and density ρ from step 1. Pₕ = QΔp · H = Δp/(ρg) · Pₛ = Pₕ/η, with η as a fraction.</p>
+<div id="pump-fields" class="plan-fields">
+<label>Pressure meaning<select name="meaning">
+<option value="pumpPressure">Required pump rise</option>
+<option value="absolute">Absolute pressure</option>
+<option value="frictionPressure">Pipe friction loss</option>
+</select></label>
+</div>
+<p>Use a full circular pipe and steady incompressible liquid. Supply the pressure rise independently. No friction model, pipe or fitting losses, motor losses or pump selection.</p>
+<details><summary>Boundary conditions and limitations</summary><ul id="plan-assumptions"></ul></details>
+<button id="run-plan">Review and run</button>
+</form>
+<p id="plan-status" role="status"></p>
+<div id="plan-results" hidden>
+<article></article>
+<button id="adopt-plan">Adopt into project</button>
+</div>
+<h3>Adopted revisions</h3>
+<a href="report.html">View Project Report</a>
+<div id="plan-history"></div>
+</section>
+<p>Load a calculated workflow JSON to use its active configuration, or save an example. Repeat to revise the source. Changes in standalone pages require a fresh export.</p>
+<section id="shaft">
+<h2>Shaft reaction → Bearing life</h2>
+<div class="row">
+<label>Centered load (N) · 1 m span<input type="number" value="2000" step="any"></label>
+<button class="example">Save shaft example</button>
+<label>Load Shaft &amp; Bearing JSON<input type="file" accept=".json"></label>
+</div>
+<p class="source"></p>
+<button class="delete">Delete source</button>
+<form class="row">
+<label>Support<select name="side"><option value="a">A</option><option value="b">B</option></select></label>
+<label>Axial load (N)<input type="number" name="axial" value="0" required step="any"></label>
+<label>Radial factor X<input type="number" name="factor" value="1" required step="any"></label>
+<label>Ball rating C (N)<input type="number" name="rating" value="10000" required step="any"></label>
+<label>Speed (rpm, optional)<input type="number" name="speed" step="any"></label>
+<button>Review bearing transfer</button>
+</form>
+<div class="history"></div>
+</section>
+<section id="fluid">
+<h2>Fluid duty → Pump power</h2>
+<div class="row">
+<label>Flow (L/s) · ideal 100 kPa lift<input type="number" value="2" step="any"></label>
+<button class="example">Save fluid example</button>
+<label>Load Fluid System JSON<input type="file" accept=".json"></label>
+</div>
+<p class="source"></p>
+<button class="delete">Delete source</button>
+<form class="row">
+<label>Medium<select name="medium"><option value="liquid">Incompressible liquid</option><option>Gas</option></select></label>
+<label>Pressure<select name="pressure"><option value="pumpPressure">Required pump rise</option><option>Absolute pressure</option><option>Pipe loss</option></select></label>
+<label>Power<select name="power"><option value="hydraulic">Hydraulic output</option><option>Shaft input</option></select></label>
+<button>Review pump transfer</button>
+</form>
+<div class="history"></div>
+</section>
+<dialog aria-labelledby="review">
+<h2 id="review">Review transfer</h2>
+<div id="proposal"></div>
+<form method="dialog"><button value="cancel">Cancel</button> <button value="confirm">Confirm transfer</button></form>
+</dialog>
+</main>
+<script src="js/engineering-units.js"></script>
+<script src="js/calculator-utils.js"></script>
+<script src="js/beam-section-properties.js"></script>
+<script src="js/beam-study-calculations.js"></script>
+<script src="js/shaft-torsion-calculation.js"></script>
+<script src="js/bearing-life-calculation.js"></script>
+<script src="js/factor-of-safety-calculation.js"></script>
+<script src="js/polynomial-roots.js"></script>
+<script src="js/shaft-bearing-core.js"></script>
+<script src="js/shaft-bearing-project.js"></script>
+<script src="js/fluid-thermal-calculations.js"></script>
+<script src="js/fluid-system-core.js"></script>
+<script src="js/fluid-system-project.js"></script>
+<script src="js/report-builder.js"></script>
+<script src="js/expansion-models.js"></script>
+<script src="js/connected-projects.js"></script>
+<script src="js/simulated-assistant.js"></script>
+<script src="js/assistant-page.js"></script>
+<script src="js/projects-page.js"></script>
+</body></html>

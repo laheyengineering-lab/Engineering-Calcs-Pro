@@ -1,0 +1,93 @@
+.joint-workspace {
+    width: min(100%, var(--content-width));
+    margin-inline: auto;
+    padding: var(--space-5) var(--space-4);
+}
+.joint-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: end;
+    margin-block: var(--space-3);
+}
+.joint-actions :is(label, select, input) { max-width: 100%; }
+.joint-actions input[type="number"] { width: 10rem; }
+.joint-workspace .studio-model {
+    display: grid;
+    gap: var(--space-4);
+    margin-block: var(--space-4);
+}
+.joint-workspace .studio-model > * { margin: 0; }
+.joint-cross-section figcaption { color: var(--color-text-muted); }
+.joint-cross-section svg { width: 100%; }
+.joint-component[role="button"] { cursor: pointer; }
+.joint-component:is([aria-pressed="true"], :focus-visible) :is(.ff-body-muted, .ff-section) {
+    fill: var(--color-surface-accent);
+    stroke: var(--color-accent);
+    stroke-width: 3;
+}
+.joint-cross-section button[aria-pressed="true"] {
+    color: var(--color-accent);
+    background: var(--color-surface-accent);
+    border-color: var(--color-accent);
+}
+.joint-field { margin-block: var(--space-3); }
+.joint-field :is(label, input) { display: block; width: 100%; }
+.joint-field small { display: block; color: var(--color-error); }
+.joint-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+    gap: var(--space-3);
+}
+.joint-results > div {
+    background: var(--color-surface-muted);
+    border-radius: var(--radius-md);
+    padding: var(--space-3);
+}
+.joint-results dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.joint-table, .joint-plot { overflow-x: auto; }
+.joint-table table { border-collapse: collapse; width: 100%; }
+.joint-table caption { text-align: left; font-weight: 700; padding-block: var(--space-2); }
+.joint-table :is(th, td) {
+    padding: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+    vertical-align: top;
+}
+/* Keep columns at reading width and let the named region handle the scroll. */
+#comparisonHint { display: none; color: var(--color-text-muted); }
+#comparison .joint-table {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    overscroll-behavior-inline: contain;
+}
+#comparison table {
+    display: table;
+    line-height: var(--leading-base);
+    min-inline-size: 52rem;
+    max-inline-size: none;
+    overflow: visible;
+}
+#comparison thead { background: var(--color-surface-muted); }
+#comparison :is(th, td) { word-break: normal; overflow-wrap: normal; }
+#comparison tbody th {
+    min-inline-size: 8rem;
+    background: var(--color-surface-muted);
+    overflow-wrap: anywhere;
+}
+#comparison :is(th, td):nth-child(2) { min-inline-size: 10rem; }
+#comparison :is(th, td):last-child { min-inline-size: 11rem; }
+#comparison tbody td:nth-child(n+3):nth-child(-n+6) {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.joint-plot svg { min-width: 32rem; }
+.joint-workspace [hidden] { display: none; }
+
+@media (max-width: 1140px) {
+    #comparisonHint { display: block; }
+}
+
+@media (max-width: 600px) {
+    .joint-cross-section .ff-label { font-size: 20px; }
+}

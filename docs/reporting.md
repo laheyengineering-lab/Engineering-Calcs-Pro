@@ -61,3 +61,7 @@ A solved actuator configuration adds its pressure basis, geometry, directional f
 ## Building Thermal System Designer snapshots
 
 A solved building analysis captures signed component loads, independent boundary temperatures, the opening schedule, per-path films and fractions, material sources, air assumptions, delivered energy and design checks. The report reconstructs the envelope and a representative south-wall temperature section and plots signed energy over the stated interval. A compact comparison records each configuration's performance and differing inputs. [Thermal report details](building-thermal-studio.md#persistence-and-engineering-reports)
+
+## Bolted Joint Design Studio snapshots
+
+A solved axial joint records the effective stiffnesses, installation preload, service load, bolt area, user-selected stress limit and optional nut-factor inputs. The report reconstructs the saved joint section with its force magnitudes and captures the current comparison and sweep tables. Above separation it records the applicability warning and omits service-dependent bolt load, member compression and stress. [Joint model and verification](bolted-joint-studio.md)
