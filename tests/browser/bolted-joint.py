@@ -349,13 +349,24 @@ def mobile(page, origin, output, width, fault=None):
     unreadable = assembly.evaluate("""host => {
         const svg = host.querySelector('svg');
         const box = svg.getBoundingClientRect();
+        const context = document.createElement('canvas').getContext('2d');
+        context.textAlign = 'left';
         const labels = [...svg.querySelectorAll('[data-forces] text, .ff-leader text')];
         return labels.flatMap(label => {
-            const rect = label.getBoundingClientRect();
-            const fontSize = parseFloat(getComputedStyle(label).fontSize) * svg.getScreenCTM().a;
-            return fontSize >= 11 && rect.left >= box.left && rect.right <= box.right
-                && rect.top >= box.top && rect.bottom <= box.bottom
-                ? [] : [{text: label.textContent, fontSize, labelBounds: rect.toJSON(), scene: box.toJSON()}];
+            const style = getComputedStyle(label);
+            context.font = style.font;
+            const ink = context.measureText(label.textContent);
+            // SVG's logical text box includes font bearings outside the visible glyphs.
+            const start = label.getStartPositionOfChar(0);
+            const matrix = label.getScreenCTM();
+            const topLeft = new DOMPoint(start.x - ink.actualBoundingBoxLeft,
+                                         start.y - ink.actualBoundingBoxAscent).matrixTransform(matrix);
+            const bottomRight = new DOMPoint(start.x + ink.actualBoundingBoxRight,
+                                             start.y + ink.actualBoundingBoxDescent).matrixTransform(matrix);
+            const fontSize = parseFloat(style.fontSize) * svg.getScreenCTM().a;
+            return fontSize >= 11 && topLeft.x >= box.left && bottomRight.x <= box.right
+                && topLeft.y >= box.top && bottomRight.y <= box.bottom
+                ? [] : [{text: label.textContent, fontSize, topLeft, bottomRight, scene: box.toJSON()}];
         });
     }""")
     assert not unreadable, unreadable
