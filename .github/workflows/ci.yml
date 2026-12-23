@@ -12,7 +12,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,3 +36,50 @@ jobs:
       - run: npm test
         env:
           FORMULA_FOUNDRY_KATEX_DIR: ${{ runner.temp }}/katex
+
+      - name: Test browser evidence validation
+        run: python3 -m unittest discover -s tests/automation -p test_browser_evidence.py
+
+      # Evidence is generated only for same-repository campaign PRs with the
+      # FF-004 runner, never for forks or push events. Keep the normal CI test.
+      - name: Check out exact PR head for browser evidence
+        id: browser_source
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'feature/ff-') && hashFiles('tests/browser/bolted-joint-evidence.py') != '' }}
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: evidence-source
+          persist-credentials: false
+      - name: Install browser evidence tools
+        if: steps.browser_source.outcome == 'success'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ff-browser-venv"
+          "$RUNNER_TEMP/ff-browser-venv/bin/pip" install 'playwright==1.62.0'
+          "$RUNNER_TEMP/ff-browser-venv/bin/python" -m playwright install --with-deps chromium
+          sudo apt-get install -y poppler-utils
+          mkdir -p "$RUNNER_TEMP/ff-katex"
+          npm pack katex@0.16.11 --pack-destination "$RUNNER_TEMP/ff-katex"
+          tar -xzf "$RUNNER_TEMP/ff-katex/katex-0.16.11.tgz" -C "$RUNNER_TEMP/ff-katex"
+      - name: Generate synthetic browser and print evidence
+        if: steps.browser_source.outcome == 'success'
+        env:
+          FORMULA_FOUNDRY_KATEX_DIR: ${{ runner.temp }}/ff-katex/package/dist
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          export CHROMIUM="$("$RUNNER_TEMP/ff-browser-venv/bin/python" -c 'from playwright.sync_api import sync_playwright; p = sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          test -x "$CHROMIUM"
+          "$RUNNER_TEMP/ff-browser-venv/bin/python" scripts/qa/ci_browser_evidence.py \
+            "$GITHUB_WORKSPACE/evidence-source" "$RUNNER_TEMP/ff-browser-evidence" "$EXPECTED_HEAD"
+      - name: Upload synthetic QA artifacts
+        if: ${{ always() && steps.browser_source.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ff-browser-evidence-${{ github.event.pull_request.head.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ff-browser-evidence/**/index.json
+            ${{ runner.temp }}/ff-browser-evidence/**/*.png
+            ${{ runner.temp }}/ff-browser-evidence/**/*.pdf
+            ${{ runner.temp }}/ff-browser-evidence/run.json
+          if-no-files-found: error
+          retention-days: 7
