@@ -14,7 +14,11 @@ STUDIO_SECTIONS = [
     "#alternatives", "#studies", "#project", "#report",
 ]
 COMPARISON_VALUES = "#comparison tbody td:nth-child(n+3):nth-child(-n+6)"
-REPORT_VALUES = ".report-entry td.num"
+SWEEP_VALUES = "#sweepResults tbody td:not(:nth-child(2))"
+REPORT_VALUES = (
+    ".report-entry td.num, .report-data-table tbody td:nth-child(n+3):nth-child(-n+6), "
+    ".report-data-table:has(thead th:nth-child(5):last-child) tbody td:first-child"
+)
 KEY_LABELS = ("Total bolt force", "Remaining member compression")
 REFERENCE = ("11,000", "6,000")
 ALTERNATIVE = ("12,499.8", "0.8")
@@ -37,14 +41,11 @@ def require_readable(violations):
     assert not violations, "Layout violations:\n" + "\n".join(violations[:25])
 
 
-def studio_layout(page, record_sweep_wrapping=False):
+def studio_layout(page):
     controls = ", ".join(f"{scope} :is(button, input, select, a[href])" for scope in STUDIO_SECTIONS)
-    violations = layout_violations(page, STUDIO_SECTIONS, f"{COMPARISON_VALUES}, #resultValues dd",
+    violations = layout_violations(page, STUDIO_SECTIONS, f"{COMPARISON_VALUES}, {SWEEP_VALUES}, #resultValues dd",
                                    ".joint-table, .joint-plot", controls)
-    findings = [item for item in violations if record_sweep_wrapping
-                and item.startswith('sweepResults: split rendered text ')]
-    require_readable([item for item in violations if item not in findings])
-    return findings
+    require_readable(violations)
 
 
 def pan(page, start, end):
@@ -112,8 +113,11 @@ def verify_pdf(path, paper, commands):
     assert pages, f"{paper}: PDF has no pages"
     assert len(list(path.parent.glob("page-*.png"))) == len(pages), f"{paper}: incomplete PDF page renders"
     expected = {(label, value) for values in PRINTED_VALUES for label, value in zip(KEY_LABELS, values)}
-    expected_values = {value for _label, value in expected}
+    supplemental_pairs = {("11,000", "N"), ("12,499.8", "N"),
+                          ("189.655172", "MPa"), ("215.513793", "MPa")}
+    expected_values = {value for _label, value in expected} | {value for value, _unit in supplemental_pairs}
     matched = set()
+    matched_pairs = set()
     for number, page in enumerate(pages, start=1):
         width, height = float(page.get("width")), float(page.get("height"))
         expected_w, expected_h = PAPERS[paper]
@@ -137,11 +141,14 @@ def verify_pdf(path, paper, commands):
                           key=lambda item: float(item.get("xMin")))
             left = " ".join(item.text for item in line if float(item.get("xMin")) < x)
             index = line.index(word)
-            if index + 1 < len(line) and line[index + 1].text == "N":
-                for label in KEY_LABELS:
-                    if left == label:
-                        matched.add((label, word.text))
+            if index + 1 < len(line):
+                unit = line[index + 1].text
+                if unit == "N" and left in KEY_LABELS:
+                    matched.add((left, word.text))
+                if (word.text, unit) in supplemental_pairs:
+                    matched_pairs.add((word.text, unit))
     assert matched == expected, f"{paper}: PDF result rows with intact values and N units differ: {matched}, expected {expected}"
+    assert matched_pairs == supplemental_pairs, f"{paper}: split or missing supplemental PDF values: {supplemental_pairs - matched_pairs}"
     return [[word.text for word in page.findall(".//pdf:word", PDF_NS)] for page in pages]
 
 
@@ -176,11 +183,8 @@ def print_report(page, output, paper, commands, fault=None):
         # itself is produced by Chromium using the site's actual page rules.
         printable_width = round((PAPERS[paper][0] - 2 * SIDE_MARGIN_PT) * 96 / 72)
         page.set_viewport_size({"width": printable_width, "height": viewport["height"]})
-        violations = layout_violations(page, [".report-entry"], REPORT_VALUES)
-        print_comparison = "Design alternatives · relative to Reference joint: split rendered text "
-        findings = [item for item in violations if item.startswith(print_comparison)]
-        require_readable([item for item in violations if item not in findings])
-        return verify_pdf(path, paper, commands), sorted(output.glob("page-*.png")), findings
+        require_readable(layout_violations(page, [".report-entry"], REPORT_VALUES))
+        return verify_pdf(path, paper, commands), sorted(output.glob("page-*.png"))
     finally:
         if fault == "clipped-print":
             result_cell.evaluate("cell => cell.textContent = cell.textContent")

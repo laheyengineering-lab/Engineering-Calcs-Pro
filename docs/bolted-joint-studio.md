@@ -55,7 +55,7 @@ The core tests check these values, the zero-preload boundary, equivalent kN and 
 ```sh
 export FORMULA_FOUNDRY_KATEX_DIR=/path/to/katex-0.16.11/dist
 npm test
-python tests/browser/bolted-joint.py /path/to/review-output
+PYTHONDONTWRITEBYTECODE=1 python tests/browser/bolted-joint.py /path/to/review-output
 ```
 
-Use Python Playwright, Chromium and Poppler for the browser check. Supply a new or empty output directory outside the repository. See the [mobile and print evidence procedure](mobile-print-evidence.md#run-and-inspect-the-evidence) for preview runs, negative controls, and review instructions.
+Use Python Playwright, Chromium and Poppler for the browser check. Supply a new or empty output directory outside the repository. See the [mobile and print evidence procedure](mobile-print-evidence.md) for preview runs, negative controls, and the CI artifact handoff.

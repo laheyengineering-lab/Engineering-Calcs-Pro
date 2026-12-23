@@ -237,7 +237,10 @@ def mobile_comparison(page, output, width, fault=None):
     comparison = page.locator("#comparison .joint-table")
     expect(page.locator("#comparisonHint")).to_be_visible()
     expect(comparison.get_by_role("rowheader")).to_have_text(["Reference joint (baseline)", "Higher service load"])
-    expect(comparison.get_by_role("columnheader")).to_have_count(7)
+    expect(comparison.get_by_role("columnheader")).to_have_text([
+        "Configuration", "Contact / proof assessment", "Bolt force", "Remaining compression",
+        "Nominal stress", "Separation load", "Inputs changed from baseline",
+    ])
 
     comparison.scroll_into_view_if_needed()
     expect(comparison).to_have_js_property("scrollLeft", 0)
@@ -276,9 +279,12 @@ def mobile_comparison(page, output, width, fault=None):
     for index, value in [(1, "12.4998 kN"), (2, "0.0008 kN"), (4, "12.5 kN"), (3, "215.513793 MPa")]:
         expect(comparison.locator("tbody tr").last.locator("td").nth(index)).to_have_text(value)
 
-    # Bring each column's heading and both rows into view together.
-    for index in range(7):
-        heading = comparison.get_by_role("columnheader").nth(index)
+    capture_table_columns(comparison, output, f"comparison-{width}")
+
+
+def capture_table_columns(region, output, name):
+    # Bring each column's heading and its values fully into view together.
+    for index, heading in enumerate(region.get_by_role("columnheader").all(), 1):
         assert heading.evaluate("""heading => {
             const region = heading.closest('.joint-table');
             const column = heading.cellIndex;
@@ -293,8 +299,7 @@ def mobile_comparison(page, output, width, fault=None):
                 return text.left >= left - 1 && text.right <= left + region.clientWidth + 1;
             });
         }"""), heading.inner_text()
-        comparison.screenshot(path=output / f"comparison-{width}-column-{index + 1}.png",
-                              animations="disabled")
+        region.screenshot(path=output / f"{name}-column-{index}.png", animations="disabled")
 
 
 def mobile(page, origin, output, width, fault=None):
@@ -363,10 +368,22 @@ def mobile(page, origin, output, width, fault=None):
     page.locator("#runSweep").tap()
     sweep = page.locator("#sweepResults")
     expect(sweep.locator(".joint-plot svg")).to_have_count(2)
-    expect(sweep.get_by_role("row").filter(has_text="Incipient separation")).to_contain_text("12,500 N")
+    samples = sweep.get_by_role("region", name="Service-load samples")
+    expect(samples.get_by_role("columnheader")).to_have_text(
+        ["Service load", "Joint state", "Bolt force", "Member compression", "Nominal bolt stress"]
+    )
+    expect(samples.get_by_role("row").filter(has_text="Incipient separation").locator("td")).to_have_text(
+        ["12,500 N", "Incipient separation", "12,500 N", "0 N", "215.517241 MPa"]
+    )
     expect(sweep.get_by_role("row").last).to_contain_text("Above separation")
-    sweep.locator(".joint-table").screenshot(path=output / f"sweep-{width}.png", animations="disabled")
-    findings = evidence.studio_layout(page, record_sweep_wrapping=True)
+    evidence.studio_layout(page)
+    expect(samples).to_have_js_property("scrollLeft", 0)
+    samples.focus()
+    samples.press("ArrowRight")
+    expect(samples).not_to_have_js_property("scrollLeft", 0)
+    evidence.wait_for_pan(samples, "scrollLeft")
+    assert page.evaluate("window.scrollX") == 0
+    capture_table_columns(samples, output, f"sweep-{width}")
     capture_report(page, touch=True)
     page.get_by_role("link", name="Open Project Report").tap()
     expect(page).to_have_url(origin + evidence.REPORT)
@@ -375,7 +392,6 @@ def mobile(page, origin, output, width, fault=None):
     for label, entry in zip(("reference", "alternative"), entries.all()):
         results = entry.locator(".report-table").filter(has=page.get_by_text("Results", exact=True))
         results.screenshot(path=output / f"report-{width}-{label}.png", animations="disabled")
-    return findings
 
 
 def prepare_print_report(page, origin):
@@ -447,6 +463,7 @@ def browser_page(browser, width, origin, katex):
         page = context.new_page()
         page.clock.set_fixed_time(datetime(2026, 1, 1, 12, tzinfo=timezone.utc))
         page.set_default_timeout(6000)
+        page.set_default_navigation_timeout(30000)
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("dialog", lambda dialog: dialog.accept())
@@ -525,7 +542,7 @@ def main():
         save_index()
         try:
             yield folder
-            case["outcome"] = "passed-with-findings" if case.get("findings") else "passed"
+            case["outcome"] = "passed"
         except Exception as error:
             case.update(outcome="failed", error=str(error))
             raise
@@ -560,9 +577,7 @@ def main():
                         if width == 1440:
                             desktop(page, origin, folder)
                         else:
-                            findings = mobile(page, origin, folder, width, args.negative_control)
-                            if findings:
-                                cases[name]["findings"] = findings
+                            mobile(page, origin, folder, width, args.negative_control)
                 if args.negative_control != "narrow-number":
                     captured = {}
                     with browser_page(browser, 1440, origin, katex) as page:
@@ -577,11 +592,9 @@ def main():
                                         prepare_print_report(page, origin)
                                     if name == "after-edit-a4":
                                         edit_after_capture(page, origin)
-                                    words, renders, findings = evidence.print_report(
+                                    words, renders = evidence.print_report(
                                         page, folder, paper, commands, args.negative_control
                                     )
-                                    if findings:
-                                        cases[name]["findings"] = findings
                                     if phase == "captured":
                                         captured[paper] = (words, renders)
                                     else:
@@ -593,7 +606,7 @@ def main():
                                         )
                 browser.close()
             assert not args.negative_control, "Negative control unexpectedly passed"
-        index["outcome"] = "passed-with-findings" if any(case.get("findings") for case in cases.values()) else "passed"
+        index["outcome"] = "passed"
         print(f"Bolted Joint evidence {index['outcome']}: {output / 'index.json'}")
     except Exception as error:
         index.update(outcome="failed", error=str(error))
