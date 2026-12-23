@@ -33,7 +33,7 @@ The reference starts at 10,000 N preload with bolt and member stiffnesses of 100
 
 ## Readability corrections
 
-The sweep sample table now keeps the widths its headers and values need and scrolls inside its existing focusable region on narrow screens. In the Bolted Joint print report, supplemental table headers and descriptions may wrap between words, and numeric cells keep their values and units together. The corrections are limited to CSS. The runner treats split values, clipping, unreachable content, and failed result or PDF assertions as failures.
+The sweep sample table scrolls inside its existing focusable region on narrow screens. State descriptions and headers can wrap between words, while numeric cells and the separation limit in the sweep summary keep values and units together. The Bolted Joint print report applies the same wrapping rules to its supplemental table headers, descriptions, and numeric cells. These presentation changes preserve the reported text, calculations, and saved data. The runner treats split values, clipping, unreachable content, and failed result or PDF assertions as failures.
 
 ## CI evidence handoff
 

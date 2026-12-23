@@ -372,6 +372,11 @@
         white-space: nowrap;
     }
 
+    .report-workflow:has([data-diagram-id="bolted-joint-studio"])
+    .report-data-table:has(thead th:nth-child(7):last-child) tbody td:last-child {
+        text-wrap: balance;
+    }
+
     .report-block h4 {
         margin: 0.45em 0 0.12em;
     }

@@ -82,10 +82,11 @@
     white-space: nowrap;
 }
 /* Scroll the sweep region instead of compressing the sample columns. */
+#sweepStatus span { white-space: nowrap; }
 #sweepResults .joint-table { overscroll-behavior-inline: contain; }
 #sweepResults table {
     display: table;
-    min-inline-size: max-content;
+    min-inline-size: min-content;
     max-inline-size: none;
     overflow: visible;
 }

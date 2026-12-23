@@ -325,8 +325,8 @@
             const load = id => units.toModel(byId(id).valueAsNumber, "force", system);
             sweep = joint.sweep(active().model, load("sweepStart"), load("sweepEnd"), byId("sweepCount").valueAsNumber);
             renderSweep();
-            byId("sweepStatus").textContent = sweep.length + " evaluated loads. Separation limit: "
-                + units.format(active().result.separation, "force", system) + ".";
+            const separation = make("span", units.format(active().result.separation, "force", system) + ".");
+            byId("sweepStatus").replaceChildren(sweep.length + " evaluated loads. Separation limit: ", separation);
         } catch (error) {
             clearSweep();
             byId("sweepStatus").textContent = error.message;

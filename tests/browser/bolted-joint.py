@@ -403,6 +403,7 @@ def mobile(page, origin, output, width, fault=None):
     capture_report(page, touch=True)
     page.get_by_role("link", name="Open Project Report").tap()
     expect(page).to_have_url(origin + evidence.REPORT)
+    page.wait_for_load_state("load")
     evidence.check_report(page)
     entries = page.locator(".report-entry")
     for label, entry in zip(("reference", "alternative"), entries.all()):
