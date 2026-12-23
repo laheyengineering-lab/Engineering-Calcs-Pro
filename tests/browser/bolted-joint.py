@@ -266,10 +266,15 @@ def mobile_comparison(page, output, width, fault=None):
                                "parseFloat(getComputedStyle(cell).fontSize) >= 14)")
 
     # Drag on the table as a phone user would and verify scrolling stays local.
+    # A full section screenshot can leave the table outside the touch viewport.
+    comparison.evaluate("region => region.scrollIntoView({block: 'center', behavior: 'instant'})")
     bounds = comparison.bounding_box()
     y = round(bounds["y"] + bounds["height"] / 2)
     start_x = round(bounds["x"] + bounds["width"] * 0.8)
     end_x = round(bounds["x"] + bounds["width"] * 0.25)
+    assert comparison.evaluate(
+        "(region, [x, y]) => region.contains(document.elementFromPoint(x, y))", [start_x, y]
+    ), "Comparison touch did not start within the visible table"
     evidence.pan(page, (start_x, y), (end_x, y))
     page.wait_for_function("document.querySelector('#comparison .joint-table').scrollLeft > 40")
     # Let the touch fling settle before moving to exact columns for the captures.
