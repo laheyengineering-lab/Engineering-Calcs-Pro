@@ -81,6 +81,16 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
+/* Scroll the sweep region instead of compressing the sample columns. */
+#sweepResults .joint-table { overscroll-behavior-inline: contain; }
+#sweepResults table {
+    display: table;
+    min-inline-size: max-content;
+    max-inline-size: none;
+    overflow: visible;
+}
+#sweepResults :is(th, td) { overflow-wrap: normal; }
+#sweepResults tbody td:not(:nth-child(2)) { white-space: nowrap; }
 .joint-plot svg { min-width: 32rem; }
 .joint-workspace [hidden] { display: none; }
 
