@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/automation"))
-from campaign import (BOT, OWNER, REPO, WEB, associated, contract, deployment, eligible,
+from campaign import (BOT, OWNER, REPO, WEB, assignment, associated, contract, deployment, eligible,
                       parse, qa_result, record, roadmap)
 from coordinate import GitHub, GitHubAPIError, coordinate, publish
 
@@ -203,9 +203,10 @@ class CampaignTests(unittest.TestCase):
         self.api.open_pr()
 
     def test_schema(self):
-        self.assertEqual([row["id"] for row in ROWS[:6]],
-                         ["FF-001", "FF-002", "FF-003", "FF-004", "FF-005", "FF-006"])
-        for previous, row in zip(ROWS[2:5], ROWS[3:6]):
+        self.assertEqual([row["id"] for row in ROWS],
+                         ["FF-001", "FF-002", "FF-003", "FF-004", "FF-010", "FF-011", "FF-012",
+                          "FF-007", "FF-008", "FF-006", "FF-009"])
+        for previous, row in zip(ROWS[2:], ROWS[3:]):
             self.assertEqual(row["dependencies"], [previous["id"]])
             self.assertIn("\n## Independent acceptance\n", (ROOT / row["spec"]).read_text())
         for old, new in [("FF-001", "$(id)"), ('"queued"', '"invalid"'), ('"authorized": true','"authorized": 1'),
@@ -363,6 +364,32 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(self.api.tick(), "READY_FOR_IMPLEMENTATION")
         self.assertEqual(self.api.issues[0]["state"], "closed")
         self.assertEqual(len(self.api.issues), 2)
+
+    def test_supersession_requires_archived_unmerged_pr(self):
+        from coordinate import RETIRED_BASE, RETIRED_HEAD, retire_linear_studio
+        original = dict(ROWS[4], id="FF-005", title="Linear Tolerance Stack Studio",
+                        branch="feature/ff-005-linear-tolerance-stack",
+                        spec="docs/roadmap/linear-tolerance-stack.md",
+                        acceptance="docs/roadmap/linear-tolerance-stack.md#independent-acceptance")
+        old_rows = ROWS[:4] + [original]
+        self.api.sources[RETIRED_BASE] = "TEXT\n```json\n" + json.dumps(old_rows) + "\n```\n"
+        issue = dict(number=68, title="FF-005 — " + original["title"],
+                     body=assignment(original, RETIRED_BASE), state="open")
+        self.api.issues = [{}] * 67 + [issue]
+        self.api.comment(68, record("FF-BOUND", {"pr": 69}), BOT)
+        self.api.prs = [dict(number=69, state="closed", merged=True,
+                             head=dict(repo={"full_name": REPO}, ref=original["branch"], sha=RETIRED_HEAD),
+                             base=dict(repo={"full_name": REPO}, ref="main"),
+                             body=contract(original, 68, RETIRED_BASE))]
+        with self.assertRaisesRegex(ValueError, "closed unmerged"):
+            retire_linear_studio(self.api, issue, RETIRED_BASE, self.api.main)
+        self.api.prs[0]["merged"] = False
+        retire_linear_studio(self.api, issue, RETIRED_BASE, self.api.main)
+        retire_linear_studio(self.api, issue, RETIRED_BASE, self.api.main)
+        self.assertEqual(issue["state"], "closed")
+        self.assertEqual(len(self.api.comments[68]), 2)
+        self.assertTrue(self.api.comments[68][-1]["body"].startswith("FF-SUPERSEDED"))
+        self.assertEqual(eligible(ROWS, {"FF-001", "FF-002", "FF-003", "FF-004"})["id"], "FF-010")
 
     def test_entire_campaign(self):
         self.api.tick(True)
