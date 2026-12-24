@@ -538,6 +538,7 @@ a.calculator-card:hover h3 {
 }
 
 .katex {
+    position: relative;
     max-width: 100%;
 }
 
@@ -939,6 +940,12 @@ footer,
     /* Compact context between the header and the inputs */
     .calculator-header {
         margin-bottom: var(--space-3);
+    }
+
+    .calculator-header h1,
+    .calculator-box,
+    .example-box {
+        overflow-wrap: anywhere;
     }
 
     .calculator-context {

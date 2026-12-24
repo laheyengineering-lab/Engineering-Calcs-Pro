@@ -46,7 +46,19 @@ def open_page(page, origin, path, status=200):
 def layout(page, width):
     page.evaluate("document.fonts.ready")
     actual = page.evaluate("() => [innerWidth, document.documentElement.scrollWidth]")
-    assert actual == [width, width], (page.url, actual)
+    if actual != [width, width]:
+        edges = page.evaluate("""width => [...document.querySelectorAll("body *")].flatMap(node => {
+            if (node.closest(".katex-mathml")) return [];
+            const bounds = node.getBoundingClientRect();
+            const parent = node.parentElement;
+            if (bounds.width && bounds.right > width + 1
+                && parent.getBoundingClientRect().right <= width + 1
+                && !node.closest(".katex-display, .formula-box, svg")) {
+                return [[node.tagName, node.id, node.getAttribute("class"), Math.round(bounds.right)]];
+            }
+            return [];
+        }).slice(0, 12)""", width)
+        raise AssertionError((page.url, actual, edges))
     # Inspect KaTeX's first visual term independently of the total document width.
     overflow = page.locator(".katex-display").evaluate_all("""nodes => nodes.flatMap(node => {
         if (!node.clientWidth || node.scrollWidth <= node.clientWidth + 1) return [];
