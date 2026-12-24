@@ -203,9 +203,9 @@ class CampaignTests(unittest.TestCase):
         self.api.open_pr()
 
     def test_schema(self):
-        self.assertEqual([row["id"] for row in ROWS[:6]],
-                         ["FF-001", "FF-002", "FF-003", "FF-004", "FF-005", "FF-006"])
-        for previous, row in zip(ROWS[2:5], ROWS[3:6]):
+        self.assertEqual([row["id"] for row in ROWS[:9]],
+                         ["FF-001", "FF-002", "FF-003", "FF-004", "FF-005", "FF-006", "FF-007", "FF-008", "FF-009"])
+        for previous, row in zip(ROWS[2:8], ROWS[3:9]):
             self.assertEqual(row["dependencies"], [previous["id"]])
             self.assertIn("\n## Independent acceptance\n", (ROOT / row["spec"]).read_text())
         for old, new in [("FF-001", "$(id)"), ('"queued"', '"invalid"'), ('"authorized": true','"authorized": 1'),
