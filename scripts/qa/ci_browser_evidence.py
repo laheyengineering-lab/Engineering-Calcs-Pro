@@ -1,4 +1,4 @@
-"""Run the FF-004 synthetic browser suite and enforce provenance and control outcomes."""
+"""Run synthetic browser suites and validate provenance, artifacts, and control outcomes."""
 import json
 import os
 from pathlib import Path
@@ -14,6 +14,10 @@ CONTROLS = {
     "clipped-print": ("captured-a4", ('clipped text', '11000')),
     "pdf-unavailable": ("captured-a4", ('Chromium PDF generation unavailable',)),
 }
+STACK_BRANCH = "feature/ff-005-linear-tolerance-stack"
+STACK_WORKFLOW = "linear-tolerance-stack"
+STACK_PAPERS = {"a4": ("A4", 595.28, 841.89), "letter": ("Letter", 612, 792)}
+STACK_TOUCH = {"touch-320": 320, "touch-390": 390, "touch-430": 430}
 
 
 def require(condition, message):
@@ -55,6 +59,63 @@ def validate(folder, head, control, returncode):
                     f"{name}: missing PDF or rendered page")
 
 
+def validate_tolerance_stack(folder, head, run_id, attempt, returncode):
+    require((folder / "index.json").is_file(), "FF-005: missing case index")
+    index = json.loads((folder / "index.json").read_text())
+    require(index.get("workflow") == STACK_WORKFLOW, "FF-005: wrong workflow")
+    require(index.get("runner_commit") == head and index.get("runner_worktree_dirty") is False
+            and index.get("target") == "local", "FF-005: incorrect source provenance")
+    require("run_id" in index and index["run_id"] == run_id and "attempt" in index and index["attempt"] == attempt,
+            "FF-005: incorrect run or attempt provenance")
+    require(returncode == 0 and index.get("outcome") == "passed", "FF-005: browser run failed")
+    browser = index.get("browser") or {}
+    require(browser.get("name") == "Chromium" and browser.get("headless") is True
+            and re.fullmatch(r"[0-9]+(?:[.][0-9]+)+", browser.get("version", "")), "FF-005: missing Chromium provenance")
+    origin = index.get("origin", "")
+    require(re.fullmatch(r"http://127[.]0[.]0[.]1:[1-9][0-9]{0,4}", origin), "FF-005: expected loopback")
+    catalog = origin + "/#catalog"
+    studio = origin + "/workflows/linear-tolerance-stack.html"
+    report = origin + "/report.html"
+    plans = {"desktop": (1440, [catalog, studio, report])}
+    plans.update({name: (width, [catalog, studio]) for name, width in STACK_TOUCH.items()})
+    papers = {f"{phase}-{size}": paper for phase in ("captured", "after-edit")
+              for size, paper in STACK_PAPERS.items()}
+    plans.update({name: (1440, [report]) for name in papers})
+    cases = {case["case"]: case for case in index["cases"]}
+    require(set(cases) == set(plans) and len(index["cases"]) == len(plans), "FF-005: wrong case inventory")
+    for name, (width, urls) in plans.items():
+        case = cases[name]
+        require(case.get("outcome") == "passed", f"FF-005 {name}: not completed")
+        require(case.get("viewport_css_px") == [width, 900]
+                and case.get("touch_emulation") is (name in STACK_TOUCH), f"FF-005 {name}: incorrect viewport")
+        require(case.get("urls") == urls, f"FF-005 {name}: wrong workflow routes")
+        files = set()
+        if name in STACK_TOUCH:
+            files = {"chain.png", "editor.png", "interval.png"}
+        if name in papers:
+            paper, expected_width, expected_height = papers[name]
+            sizes = case.get("page_sizes_pt")
+            require(case.get("paper") == paper and isinstance(sizes, list) and sizes
+                    and all(isinstance(size, list) and len(size) == 2
+                            and all(isinstance(value, (int, float)) for value in size)
+                            and abs(size[0] - expected_width) < 1 and abs(size[1] - expected_height) < 1
+                            for size in sizes), f"FF-005 {name}: incorrect PDF paper size")
+            if name.startswith("after-edit-"):
+                require(case.get("matches_capture") is True, f"FF-005 {name}: missing print comparison")
+            files = {"report.pdf", *(f"page-{number}.png" for number in range(1, len(sizes) + 1))}
+        require(case.get("artifacts") == sorted(f"{name}/{file}" for file in files),
+                f"FF-005 {name}: wrong artifact inventory")
+        case_folder = folder / name
+        require(case_folder.is_dir() and {path.name for path in case_folder.iterdir()} == files,
+                f"FF-005 {name}: missing or unexpected files")
+        for file in files:
+            path = case_folder / file
+            signature = b"%PDF-" if path.suffix == ".pdf" else b"\x89PNG\r\n\x1a\n"
+            require(path.is_file() and path.stat().st_size > len(signature), f"FF-005 {name}: empty {file}")
+            with path.open("rb") as handle:
+                require(handle.read(len(signature)) == signature, f"FF-005 {name}: invalid {file}")
+
+
 def main(repo, output, head):
     require(re.fullmatch(r"[0-9a-f]{40}", head), "Expected full commit SHA")
     require(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip() == head,
@@ -76,6 +137,16 @@ def main(repo, output, head):
             code = subprocess.run(cmd, cwd=repo, env=env, check=False).returncode
             validate(folder, head, control, code)
             summary["checks"].append({"name": name, "exit_code": code, "verified": True})
+        if env.get("GITHUB_HEAD_REF") == STACK_BRANCH:
+            if env.get("GITHUB_ACTIONS") == "true":
+                require(all(re.fullmatch(r"[1-9][0-9]*", value or "")
+                            for value in (summary["run_id"], summary["attempt"])),
+                        "FF-005: missing GitHub Actions run or attempt")
+            folder = output / STACK_WORKFLOW
+            cmd = [sys.executable, "tests/browser/linear-tolerance-stack.py", str(folder)]
+            code = subprocess.run(cmd, cwd=repo, env=env, check=False).returncode
+            validate_tolerance_stack(folder, head, summary["run_id"], summary["attempt"], code)
+            summary["checks"].append({"name": STACK_WORKFLOW, "exit_code": code, "verified": True})
     finally:
         (output / "run.json").write_text(json.dumps(summary, indent=2) + "\n")
 

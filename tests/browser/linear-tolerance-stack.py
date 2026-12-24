@@ -4,18 +4,25 @@ import os
 import shutil
 import subprocess
 import sys
+from contextlib import contextmanager
 from datetime import datetime, timezone
+from filecmp import cmp
 from importlib import import_module
 from pathlib import Path
+from xml.etree import ElementTree
 
 from playwright.sync_api import expect, sync_playwright
 
-site = import_module("building-thermal").site
+browser_support = import_module("bolted-joint")
 STUDIO = "/workflows/linear-tolerance-stack.html"
+REPORT = "/report.html"
+HEIGHT = browser_support.HEIGHT
+WIDTHS = (320, 390, 430)
+PAPERS = browser_support.evidence.PAPERS
 
 
 def open_from_catalog(page, origin):
-    page.goto(origin + "/#catalog")
+    browser_support.open_page(page, origin, "/#catalog")
     page.locator("#searchInput").fill("axial clearance")
     page.locator("#workflowResults").get_by_role("link", name="Linear Tolerance Stack Studio", exact=True).click()
     assert page.url == origin + STUDIO
@@ -50,31 +57,71 @@ def mobile(page, origin, width, output):
     field.fill("15")
     gaps(page, "0 mm", "-0.45 mm", "0.45 mm")
     expect(page.locator("#stackStatus")).to_have_text("Possible sign change")
+    directions(page)
     expect(page.get_by_role("button", name="Add to Project Report")).to_be_enabled()
     assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth"), f"Page overflows at {width}px"
-    page.locator("#stackChain").screenshot(path=output / f"chain-{width}.png")
-    page.locator("#stackEditor").screenshot(path=output / f"editor-{width}.png")
-    page.locator("#stackInterval").screenshot(path=output / f"interval-{width}.png")
+    for selector, filename in [
+        ('[aria-labelledby="stackChainTitle"]', "chain.png"),
+        ("#stackEditor", "editor.png"),
+        ('[aria-labelledby="stackResultsTitle"]', "interval.png"),
+    ]:
+        page.locator(selector).screenshot(path=output / filename, animations="disabled")
 
 
-def export_json(page, name, path):
+def export_json(page, name):
     with page.expect_download() as pending:
         page.get_by_role("button", name=name, exact=True).click()
-    pending.value.save_as(path)
+    return pending.value.path().read_text(encoding="utf-8")
 
 
-def print_report(page, path, entry):
+def import_json(page, name, data):
+    page.locator("#stackFile").set_input_files({
+        "name": name, "mimeType": "application/json", "buffer": data.encode()
+    })
+
+
+def print_report(page, origin, output, paper):
+    expect(page).to_have_url(origin + REPORT)
+    entry = page.locator(".report-entry")
+    expect(entry).to_have_count(1)
+    expect(entry.locator("h2")).to_contain_text("Linear Tolerance Stack · Baseline")
     expect(entry.locator(".report-profile-diagram svg")).to_be_visible()
     expect(entry.locator(".katex-display")).to_have_count(3)
-    page.pdf(path=path, print_background=True, prefer_css_page_size=True)
+
+    page.emulate_media(media="print")
+    style = page.add_style_tag(content="@page { size: Letter; }") if paper == "Letter" else None
+    path = output / "report.pdf"
+    try:
+        expect(page.locator("#reportControls")).to_be_hidden()
+        page.evaluate("document.fonts.ready")
+        page.pdf(path=path, print_background=True, prefer_css_page_size=True)
+    finally:
+        if style:
+            style.evaluate("node => node.remove()")
+        page.emulate_media(media="screen")
+    assert path.read_bytes().startswith(b"%PDF-"), f"{paper}: Chromium did not produce a PDF"
+
     text = subprocess.check_output(["pdftotext", "-layout", path, "-"], text=True)
-    subprocess.run(["pdftoppm", "-r", "110", "-png", path, path.with_suffix("")], check=True)
-    pages = [file.read_bytes() for file in sorted(path.parent.glob(path.stem + "-*.png"))]
-    assert pages, f"No rendered pages for {path}"
-    return text, pages
+    words = " ".join(text.split())
+    for fragment in ("Linear Tolerance Stack · Baseline", "Positive clearance", "Minimum gap 0.55 mm",
+                     "Maximum gap 1.45 mm", "Insert − (subtracts) mm 14 -0.2 0.3", "Upper · -14.3 mm",
+                     "independent"):
+        assert fragment in words, f"{paper}: printed baseline missing {fragment!r}"
+
+    box = subprocess.check_output(["pdftotext", "-bbox", path, "-"])
+    pages = ElementTree.fromstring(box).findall(".//pdf:page", browser_support.evidence.PDF_NS)
+    assert pages, f"{paper}: PDF has no pages"
+    sizes = [[float(page.get("width")), float(page.get("height"))] for page in pages]
+    assert all(all(abs(a - b) < 1 for a, b in zip(size, PAPERS[paper])) for size in sizes), (
+        f"{paper}: unexpected page sizes {sizes}"
+    )
+    subprocess.run(["pdftoppm", "-r", "110", "-png", path, output / "page"], check=True)
+    images = sorted(output.glob("page-*.png"))
+    assert len(images) == len(pages), f"{paper}: incomplete PDF page renders"
+    return text, images, sizes
 
 
-def desktop(page, origin, output):
+def desktop(page, origin, print_phase):
     open_from_catalog(page, origin)
     directions(page)
     gaps(page, "1 mm", "0.55 mm", "1.45 mm")
@@ -89,9 +136,8 @@ def desktop(page, origin, output):
     page.get_by_role("link", name="Open Project Report", exact=True).click()
     entry = page.locator(".report-entry")
     expect(entry).to_contain_text("Positive clearance")
-    before = print_report(page, output / "baseline-before.pdf", entry)
-    assert all(value in before[0] for value in ("0.55", "1.45", "Insert", "subtracts", "Upper", "independent")), before[0]
-    export_json(page, "Export Project JSON", output / "report-before.json")
+    print_phase("captured")
+    before = json.loads(export_json(page, "Export Project JSON"))
 
     page.goto(origin + STUDIO)
     page.get_by_role("button", name="Copy baseline to alternative").click()
@@ -104,25 +150,21 @@ def desktop(page, origin, output):
     expect(page.get_by_label("Input unit")).to_have_value("mm")
     expect(page.get_by_role("spinbutton", name="Nominal length")).to_have_value("15")
 
-    project_path = output / "stack.json"
-    export_json(page, "Export workflow JSON", project_path)
-    original = json.loads(project_path.read_text())
-    invalid = json.loads(project_path.read_text())
+    project_json = export_json(page, "Export workflow JSON")
+    original = json.loads(project_json)
+    invalid = json.loads(project_json)
     invalid["project"]["alternative"][2]["lower"] = 10
-    page.locator("#stackFile").set_input_files({
-        "name": "inverted.json", "mimeType": "application/json", "buffer": json.dumps(invalid).encode()
-    })
+    import_json(page, "inverted.json", json.dumps(invalid))
     expect(page.locator("#stackProjectStatus")).to_contain_text("lower deviation greater")
     gaps(page, "0 in", "-0.0177165 in", "0.0177165 in")
     page.get_by_role("spinbutton", name="Lower deviation").fill("2")
     expect(page.locator("#stackStatus")).to_contain_text("lower deviation greater")
     expect(page.get_by_role("button", name="Add to Project Report")).to_be_disabled()
     expect(page.locator("#stackResults")).to_be_empty()
-    page.locator("#stackFile").set_input_files(project_path)
+    import_json(page, "stack.json", project_json)
     expect(page.locator("#stackProjectStatus")).to_have_text("Workflow JSON imported.")
     gaps(page, "0 in", "-0.0177165 in", "0.0177165 in")
-    export_json(page, "Export workflow JSON", output / "stack-roundtrip.json")
-    assert json.loads((output / "stack-roundtrip.json").read_text()) == original
+    assert json.loads(export_json(page, "Export workflow JSON")) == original
 
     # An exact contact case uses fixed dimensions in different input units.
     contact = original
@@ -130,9 +172,7 @@ def desktop(page, origin, output):
         {"name": "Opening", "direction": 1, "unit": "mm", "nominal": 25.4, "lower": 0, "upper": 0},
         {"name": "Insert", "direction": -1, "unit": "in", "nominal": 1, "lower": 0, "upper": 0}
     ]
-    page.locator("#stackFile").set_input_files({
-        "name": "contact.json", "mimeType": "application/json", "buffer": json.dumps(contact).encode()
-    })
+    import_json(page, "contact.json", json.dumps(contact))
     expect(page.locator("#stackStatus")).to_have_text("Exact contact throughout")
     gaps(page, "0 in", "0 in", "0 in")
     page.get_by_role("button", name="Add dimension").click()
@@ -153,36 +193,100 @@ def desktop(page, origin, output):
     gaps(page, "-1 mm", "-1.45 mm", "-0.55 mm")
 
     page.get_by_role("link", name="Open Project Report", exact=True).click()
-    after = print_report(page, output / "baseline-after.pdf", entry)
-    assert before == after, "Saved baseline changed after modifying the workflow"
-    export_json(page, "Export Project JSON", output / "report-after.json")
-    assert json.loads((output / "report-before.json").read_text()) == json.loads((output / "report-after.json").read_text())
+    print_phase("after-edit")
+    assert json.loads(export_json(page, "Export Project JSON")) == before
 
 
 def run(output):
+    if Path.cwd() != browser_support.REPO or output.is_relative_to(browser_support.REPO):
+        raise SystemExit("Run from the repository root with an output directory outside it.")
+    if "FORMULA_FOUNDRY_BASE_URL" in os.environ:
+        raise SystemExit("Unset FORMULA_FOUNDRY_BASE_URL for synthetic loopback evidence.")
+    if output.exists() and any(output.iterdir()):
+        raise SystemExit("Use a new or empty output directory.")
     output.mkdir(parents=True, exist_ok=True)
-    katex = Path(os.environ["FORMULA_FOUNDRY_KATEX_DIR"])
-    with site() as origin, sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM") or shutil.which("chromium"))
-        print("Chromium", browser.version)
-        for width in [1440, 320, 390, 430]:
-            touch = width != 1440
-            context = browser.new_context(viewport={"width": width, "height": 900}, is_mobile=touch, has_touch=touch)
-            context.route("**/katex@0.16.11/dist/**", lambda route:
-                          route.fulfill(path=katex / route.request.url.split("/dist/")[1]))
-            page = context.new_page()
-            page.clock.set_fixed_time(datetime(2026, 1, 15, 12, tzinfo=timezone.utc))
-            errors = []
-            page.on("pageerror", lambda error: errors.append(str(error)))
-            if touch:
-                mobile(page, origin, width, output)
-            else:
-                desktop(page, origin, output)
-            assert not errors, errors
-            print(f"{width}px passed")
-            context.close()
-        browser.close()
+    git = browser_support.git
+    index = {
+        "workflow": "linear-tolerance-stack",
+        "started_utc": datetime.now(timezone.utc).isoformat(),
+        "runner_commit": git("rev-parse", "HEAD"),
+        "runner_worktree_dirty": bool(git("status", "--porcelain")),
+        "target": "local",
+        "run_id": os.environ.get("GITHUB_RUN_ID"),
+        "attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+        "browser": None,
+        "outcome": "incomplete",
+        "cases": [],
+    }
+
+    def save_index():
+        (output / "index.json").write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
+
+    @contextmanager
+    def run_case(page, name, urls):
+        case = {
+            "case": name,
+            "outcome": "incomplete",
+            "urls": urls,
+            "viewport_css_px": [page.viewport_size["width"], page.viewport_size["height"]],
+            "touch_emulation": page.evaluate("navigator.maxTouchPoints > 0"),
+        }
+        folder = output / name
+        folder.mkdir()
+        index["cases"].append(case)
+        save_index()
+        try:
+            yield case, folder
+            case["outcome"] = "passed"
+        except Exception as error:
+            case.update(outcome="failed", error=str(error))
+            raise
+        finally:
+            case["artifacts"] = sorted(str(path.relative_to(output)) for path in folder.iterdir())
+            save_index()
+
+    try:
+        katex = Path(os.environ["FORMULA_FOUNDRY_KATEX_DIR"]).resolve()
+        with browser_support.site() as origin, sync_playwright() as playwright:
+            index["origin"] = origin
+            browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM") or shutil.which("chromium"))
+            index["browser"] = {"name": "Chromium", "version": browser.version, "headless": True}
+            catalog = origin + "/#catalog"
+            for width in WIDTHS:
+                with browser_support.browser_page(browser, width, origin, katex) as page:
+                    with run_case(page, f"touch-{width}", [catalog, origin + STUDIO]) as (_, folder):
+                        mobile(page, origin, width, folder)
+
+            with browser_support.browser_page(browser, 1440, origin, katex) as page:
+                captured = {}
+
+                def print_phase(phase):
+                    for paper in PAPERS:
+                        name = f"{phase}-{paper.lower()}"
+                        with run_case(page, name, [origin + REPORT]) as (case, folder):
+                            text, images, sizes = print_report(page, origin, folder, paper)
+                            case.update(paper=paper, page_sizes_pt=sizes)
+                            if phase == "captured":
+                                captured[paper] = (text, images)
+                            else:
+                                before_text, before_images = captured[paper]
+                                assert text == before_text, f"{paper}: PDF text changed after live edit"
+                                assert len(images) == len(before_images) and all(
+                                    cmp(before, after, shallow=False) for before, after in zip(before_images, images)
+                                ), f"{paper}: rendered PDF pages changed after live edit"
+                                case["matches_capture"] = True
+
+                with run_case(page, "desktop", [catalog, origin + STUDIO, origin + REPORT]):
+                    desktop(page, origin, print_phase)
+            browser.close()
+        index["outcome"] = "passed"
+        print(f"Linear Tolerance Stack evidence passed: {output / 'index.json'}")
+    except Exception as error:
+        index.update(outcome="failed", error=str(error))
+        raise
+    finally:
+        save_index()
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]).resolve())
