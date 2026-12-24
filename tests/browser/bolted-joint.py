@@ -407,8 +407,14 @@ def mobile(page, origin, output, width, fault=None):
     evidence.check_report(page)
     entries = page.locator(".report-entry")
     for label, entry in zip(("reference", "alternative"), entries.all()):
-        results = entry.locator(".report-table").filter(has=page.get_by_text("Results", exact=True))
+        results = entry.locator(".report-bolted-results .report-table")
+        expect(results.get_by_role("columnheader")).to_have_text(["Quantity", "Value", "Unit"])
+        for text in ("Contact maintained", "MPa", "N·m"):
+            expect(results.get_by_role("cell", name=text, exact=True)).to_be_visible()
         results.screenshot(path=output / f"report-{width}-{label}.png", animations="disabled")
+    evidence.require_readable(evidence.layout_violations(
+        page, [".report-bolted-results .report-table"], ".report-bolted-results td:last-child"
+    ))
 
 
 def prepare_print_report(page, origin):

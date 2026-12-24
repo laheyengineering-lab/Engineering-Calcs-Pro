@@ -234,6 +234,17 @@
     }
 }
 
+@media screen and (max-width: 700px) {
+    .report-bolted-results .report-table { display: table; }
+
+    .report-bolted-results :is(th, td) {
+        overflow-wrap: normal;
+        padding-inline: 4px;
+    }
+
+    .report-bolted-results :is(th, td):last-child { white-space: nowrap; }
+}
+
 @page {
     size: A4;
     margin: 18mm 15mm 20mm;
