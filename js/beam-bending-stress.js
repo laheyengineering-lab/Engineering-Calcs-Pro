@@ -11,7 +11,7 @@ function bendingEscape(value) {
 }
 
 function bendingFormat(value, digits = 5) {
-    return Number(value).toLocaleString(undefined, { maximumSignificantDigits: digits });
+    return formatEngineeringValue(value, { digits });
 }
 
 function bendingRead(field) {

@@ -86,22 +86,22 @@ function calculateThermalExpansion() {
         let resultHTML = `
             <h3>Result - Free Thermal Expansion</h3>
             <div class="result-value">
-                ΔL = ${deltaLOutput.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${outputLengthUnit}
+                ΔL = ${formatEngineeringValue(deltaLOutput)} ${outputLengthUnit}
             </div>
             <hr>
             <p><strong>Calculation Summary</strong></p>
             <p>ΔL = α·L₀·ΔT</p>
-            <p>ΔL = ${alpha.toLocaleString(undefined, { maximumFractionDigits: 8 })} /°C × ${originalLength} ${lengthUnit} × ${temperatureChange} ${temperatureUnit}</p>
-            <p>ΔL = ${alpha.toLocaleString(undefined, { maximumFractionDigits: 8 })} × ${originalLengthM.toLocaleString(undefined, { maximumFractionDigits: 6 })} m × ${deltaTC.toLocaleString(undefined, { maximumFractionDigits: 2 })} °C</p>
-            <p>= <strong>${deltaLOutput.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${outputLengthUnit}</strong></p>
+            <p>ΔL = ${formatEngineeringValue(alpha)} /°C × ${originalLength} ${lengthUnit} × ${temperatureChange} ${temperatureUnit}</p>
+            <p>ΔL = ${formatEngineeringValue(alpha)} × ${formatEngineeringValue(originalLengthM)} m × ${formatEngineeringValue(deltaTC)} °C</p>
+            <p>= <strong>${formatEngineeringValue(deltaLOutput)} ${outputLengthUnit}</strong></p>
             
             <p style="margin-top: 15px;"><strong>Final Length:</strong></p>
-            <p>L<sub>f</sub> = L₀ + ΔL = ${originalLength} ${lengthUnit} + ${deltaLOutput.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${outputLengthUnit}</p>
-            <p>= <strong>${finalLengthOutput.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${outputLengthUnit}</strong></p>
+            <p>L<sub>f</sub> = L₀ + ΔL = ${originalLength} ${lengthUnit} + ${formatEngineeringValue(deltaLOutput)} ${outputLengthUnit}</p>
+            <p>= <strong>${formatEngineeringValue(finalLengthOutput)} ${outputLengthUnit}</strong></p>
             
             <p style="margin-top: 15px;"><strong>Thermal Strain:</strong></p>
-            <p>ε<sub>thermal</sub> = α·ΔT = ${alpha.toLocaleString(undefined, { maximumFractionDigits: 8 })} × ${deltaTC.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
-            <p>= <strong>${thermalStrain.toLocaleString(undefined, { maximumFractionDigits: 8 })}</strong> (dimensionless)</p>
+            <p>ε<sub>thermal</sub> = α·ΔT = ${formatEngineeringValue(alpha)} × ${formatEngineeringValue(deltaTC)}</p>
+            <p>= <strong>${formatEngineeringValue(thermalStrain)}</strong> (dimensionless)</p>
         `;
         
         // Add restrained thermal stress if Young's modulus provided
@@ -110,12 +110,12 @@ function calculateThermalExpansion() {
                 <hr>
                 <h3 style="margin-top: 15px; color: #cc0000;">Fully Restrained Thermal Stress</h3>
                 <div class="result-value">
-                    σ<sub>thermal</sub> = ${thermalStressOutput.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${stressUnit}
+                    σ<sub>thermal</sub> = ${formatEngineeringValue(thermalStressOutput)} ${stressUnit}
                 </div>
                 <p style="margin-top: 10px;"><strong>Calculation:</strong></p>
                 <p>σ<sub>thermal</sub> = E·α·ΔT</p>
-                <p>σ<sub>thermal</sub> = ${youngsModulus} ${modulusUnit} × ${alpha.toLocaleString(undefined, { maximumFractionDigits: 8 })} /°C × ${temperatureChange} ${temperatureUnit}</p>
-                <p>= <strong>${thermalStressOutput.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${stressUnit}</strong></p>
+                <p>σ<sub>thermal</sub> = ${youngsModulus} ${modulusUnit} × ${formatEngineeringValue(alpha)} /°C × ${temperatureChange} ${temperatureUnit}</p>
+                <p>= <strong>${formatEngineeringValue(thermalStressOutput)} ${stressUnit}</strong></p>
                 <p style="font-size: 12px; color: #666; margin-top: 10px;">
                     <em>This stress develops ONLY if the member is completely fixed and cannot expand.</em>
                 </p>

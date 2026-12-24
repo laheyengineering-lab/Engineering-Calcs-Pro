@@ -36,7 +36,7 @@ function calculateMoment() {
     }
 
     // Format output once and reuse
-    const formattedOutput = output.toLocaleString(undefined, { maximumFractionDigits: 3 });
+    const formattedOutput = formatEngineeringValue(output);
 
     momentResultPanel.innerHTML = `
         <h3>Result</h3>

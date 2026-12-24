@@ -193,13 +193,13 @@ describe('Add to Project Report integration', () => {
 });
 
 describe('Shaft Torsion Project Report snapshots', () => {
-    it('stores and renders tiny solid-shaft results that round to zero in the calculator display', () => {
+    it('stores and renders tiny solid-shaft results with scientific notation in the calculator display', () => {
         const storage = memoryStorage();
         const { document, window } = setupShaft(storage);
         setInputValue(document, 'innerDiameter', 123); // Hidden, unused by the solid calculation.
         window.calculateShaftTorsion();
-        expect(getResultText(document)).toContain('J = 0 m⁴');
-        expect(getResultText(document)).toContain('= 0 rad');
+        expect(getResultText(document)).toContain('J = 1.5708e-12 m⁴');
+        expect(getResultText(document)).toContain('= 2.38732e-9 rad');
         addButton(document).click();
 
         const stored = JSON.parse(storage.getItem(window.FormulaFoundryReport.STORAGE_KEY));
@@ -349,7 +349,7 @@ describe('Shaft Torsion Project Report snapshots', () => {
 describe('report workspace page', () => {
     function openReport(storage) {
         const loaded = loadCalculatorPage('report.html', [
-            'js/report-builder.js', 'js/engineering-diagram.js', 'js/beam-section-properties.js',
+            'js/engineering-units.js', 'js/report-builder.js', 'js/engineering-diagram.js', 'js/beam-section-properties.js',
             'js/beam-deflection-diagram.js', 'js/study-chart.js'
         ]);
         loaded.window.FormulaFoundryReport.store.setStorage(storage);

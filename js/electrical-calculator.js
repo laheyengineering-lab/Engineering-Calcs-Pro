@@ -18,7 +18,7 @@
     const components = new Map();
     const unitControls = new Map();
     const units = Object.fromEntries(Object.entries(model.groups).map(([id, group]) => [id, group.default]));
-    const format = (value) => String(Number(value.toPrecision(7)));
+    const format = (value) => formatEngineeringValue(value, { digits: 7, grouped: false });
 
     function append(parent, tag, content, className) {
         const element = document.createElement(tag);

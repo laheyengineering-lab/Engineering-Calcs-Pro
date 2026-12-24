@@ -336,7 +336,7 @@ describe('thick-walled cylinder plot is a numerical result', () => {
 
 describe('report snapshots of calculator diagrams', () => {
     const setup = () => {
-        const { window } = loadCore(['js/report-builder.js']);
+        const { window } = loadCore(['js/engineering-units.js', 'js/report-builder.js']);
         return window.FormulaFoundryReport;
     };
     const base = {
@@ -374,7 +374,7 @@ describe('report snapshots of calculator diagrams', () => {
 
     function openReport(storage) {
         const loaded = loadCalculatorPage('report.html', [
-            'js/report-builder.js', 'js/engineering-diagram.js', 'js/calculator-diagrams.js',
+            'js/engineering-units.js', 'js/report-builder.js', 'js/engineering-diagram.js', 'js/calculator-diagrams.js',
             'js/diagram-renderers-loads.js', 'js/diagram-renderers-fasteners.js', 'js/diagram-renderers-structural.js',
             'js/beam-section-properties.js', 'js/beam-deflection-diagram.js'
         ]);

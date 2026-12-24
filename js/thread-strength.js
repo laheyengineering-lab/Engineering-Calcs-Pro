@@ -8,7 +8,7 @@ function threadNumber(id) {
 }
 
 function threadFormat(value, digits = 3) {
-    return value.toLocaleString(undefined, { maximumFractionDigits: digits });
+    return formatEngineeringValue(value, { digits: Math.min(8, digits + 3) });
 }
 
 function updateThreadMaterial(selectId, strengthId) {

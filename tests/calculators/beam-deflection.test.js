@@ -461,7 +461,7 @@ describe('beam deflection calculator', () => {
             profile: 't-section', axis: 'x', maxDeflection: expect.any(Number)
         });
         const reportPage = loadCalculatorPage('report.html', [
-            'js/report-builder.js', 'js/engineering-diagram.js', 'js/beam-section-properties.js',
+            'js/engineering-units.js', 'js/report-builder.js', 'js/engineering-diagram.js', 'js/beam-section-properties.js',
             'js/beam-deflection-diagram.js', 'js/report-page.js'
         ]);
         reportPage.window.FormulaFoundryReport.store.addEntry(entry);

@@ -791,9 +791,7 @@
     // ---------- Report snapshots (immutable copies) ----------
 
     function fmt(value) {
-        if (typeof value !== "number") return String(value);
-        if (value === 0) return "0";
-        return String(Number(value.toPrecision(6)));
+        return formatEngineeringValue(value, { grouped: false, locale: "en-US" });
     }
 
     function inputItems(list) {
@@ -902,7 +900,7 @@
     }
 
     function sweepTableRows(sweep) {
-        return sweep.points.map((p) => [fmt(p.x), p.y === null ? "FAILED" : fmt(p.y), p.error || "OK"]);
+        return sweep.points.map((p) => [p.x, p.y === null ? "FAILED" : p.y, p.error || "OK"]);
     }
 
     function sweepReportSnapshot(study, sweep) {

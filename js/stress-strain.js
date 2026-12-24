@@ -83,14 +83,14 @@ function calculateStressStrain() {
             resultHTML = `
                 <h3>Result</h3>
                 <div class="result-value">
-                    ${stressOutput.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${outputUnit}
+                    ${formatEngineeringValue(stressOutput)} ${outputUnit}
                 </div>
                 <hr>
                 <p><strong>Calculation Summary</strong></p>
                 <p>σ = F / A</p>
                 <p>σ = ${force} ${forceUnit} / ${area} ${areaUnit}</p>
-                <p>σ = ${forceN.toLocaleString(undefined, { maximumFractionDigits: 2 })} N / ${areaM2.toLocaleString(undefined, { maximumFractionDigits: 6 })} m²</p>
-                <p>= <strong>${stressOutput.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${outputUnit}</strong></p>
+                <p>σ = ${formatEngineeringValue(forceN)} N / ${formatEngineeringValue(areaM2)} m²</p>
+                <p>= <strong>${formatEngineeringValue(stressOutput)} ${outputUnit}</strong></p>
             `;
             
         } else if (mode === "strain") {
@@ -115,15 +115,15 @@ function calculateStressStrain() {
             resultHTML = `
                 <h3>Result</h3>
                 <div class="result-value">
-                    ${strain.toLocaleString(undefined, { maximumFractionDigits: 6 })}
+                    ${formatEngineeringValue(strain)}
                 </div>
                 <p style="color: #666; font-size: 14px;">(dimensionless)</p>
                 <hr>
                 <p><strong>Calculation Summary</strong></p>
                 <p>ε = ΔL / L₀</p>
                 <p>ε = ${deltaL} ${deltaLengthUnit} / ${originalLength} ${lengthUnit}</p>
-                <p>ε = ${deltaLM.toLocaleString(undefined, { maximumFractionDigits: 6 })} m / ${originalLengthM.toLocaleString(undefined, { maximumFractionDigits: 6 })} m</p>
-                <p>= <strong>${strain.toLocaleString(undefined, { maximumFractionDigits: 6 })}</strong></p>
+                <p>ε = ${formatEngineeringValue(deltaLM)} m / ${formatEngineeringValue(originalLengthM)} m</p>
+                <p>= <strong>${formatEngineeringValue(strain)}</strong></p>
             `;
             
         } else if (mode === "youngsModulus") {
@@ -151,14 +151,14 @@ function calculateStressStrain() {
             resultHTML = `
                 <h3>Result</h3>
                 <div class="result-value">
-                    ${modulusOutput.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${outputUnit}
+                    ${formatEngineeringValue(modulusOutput)} ${outputUnit}
                 </div>
                 <hr>
                 <p><strong>Calculation Summary</strong></p>
                 <p>E = σ / ε</p>
-                <p>σ = ${force} ${forceUnit} / ${area} ${areaUnit} = ${(forceN / areaM2).toLocaleString(undefined, { maximumFractionDigits: 2 })} Pa</p>
-                <p>E = ${(forceN / areaM2).toLocaleString(undefined, { maximumFractionDigits: 2 })} Pa / ${strainValue}</p>
-                <p>= <strong>${modulusOutput.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${outputUnit}</strong></p>
+                <p>σ = ${force} ${forceUnit} / ${area} ${areaUnit} = ${formatEngineeringValue((forceN / areaM2))} Pa</p>
+                <p>E = ${formatEngineeringValue((forceN / areaM2))} Pa / ${strainValue}</p>
+                <p>= <strong>${formatEngineeringValue(modulusOutput)} ${outputUnit}</strong></p>
             `;
             
         } else if (mode === "deformation") {
@@ -191,15 +191,15 @@ function calculateStressStrain() {
             resultHTML = `
                 <h3>Result</h3>
                 <div class="result-value">
-                    ${deltaLM.toLocaleString(undefined, { maximumFractionDigits: 6 })} m
+                    ${formatEngineeringValue(deltaLM)} m
                 </div>
-                <p style="color: #666; font-size: 14px;">(${deltaLmm.toLocaleString(undefined, { maximumFractionDigits: 3 })} mm)</p>
+                <p style="color: #666; font-size: 14px;">(${formatEngineeringValue(deltaLmm)} mm)</p>
                 <hr>
                 <p><strong>Calculation Summary</strong></p>
                 <p>ΔL = (F·L₀) / (A·E)</p>
                 <p>ΔL = (${force} ${forceUnit} · ${originalLength} ${lengthUnit}) / (${area} ${areaUnit} · ${youngsModulus} ${modulusUnit})</p>
-                <p>ΔL = (${forceN.toLocaleString(undefined, { maximumFractionDigits: 2 })} N · ${originalLengthM.toLocaleString(undefined, { maximumFractionDigits: 6 })} m) / (${areaM2.toLocaleString(undefined, { maximumFractionDigits: 6 })} m² · ${modulusPa.toLocaleString(undefined, { maximumFractionDigits: 2 })} Pa)</p>
-                <p>= <strong>${deltaLM.toLocaleString(undefined, { maximumFractionDigits: 6 })} m (${deltaLmm.toLocaleString(undefined, { maximumFractionDigits: 3 })} mm)</strong></p>
+                <p>ΔL = (${formatEngineeringValue(forceN)} N · ${formatEngineeringValue(originalLengthM)} m) / (${formatEngineeringValue(areaM2)} m² · ${formatEngineeringValue(modulusPa)} Pa)</p>
+                <p>= <strong>${formatEngineeringValue(deltaLM)} m (${formatEngineeringValue(deltaLmm)} mm)</strong></p>
             `;
         }
         

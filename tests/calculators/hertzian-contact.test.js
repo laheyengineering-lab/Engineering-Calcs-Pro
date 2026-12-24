@@ -101,6 +101,22 @@ describe('Hertzian contact: validation and UI', () => {
         expect(document.getElementById('sphereContactDiagram').hidden).toBe(false);
     });
 
+    it('reproduces the sphere benchmark with inch diameters and pound-force', () => {
+        const { document, window } = load();
+        setSelectValue(document, 'configuration', 'spheres');
+        window.updateHertzConfiguration();
+        setSelectValue(document, 'distanceUnit', 'in');
+        setSelectValue(document, 'forceUnit', 'lbf');
+        fill(document, {
+            diameter1: 50 / 25.4, diameter2: 50 / 25.4, contactForce: 1000 / 4.4482216152605,
+            modulus1: 200, poisson1: 0.30, modulus2: 200, poisson2: 0.30
+        });
+        window.calculateHertzContact();
+        const text = getResultText(document);
+        expect(extractNumber(text, /Maximum contact pressure: ([\d.,]+) MPa/)).toBeCloseTo(2463.77, 1);
+        expect(extractNumber(text, /Contact radius a: ([\d.,]+) mm/)).toBeCloseTo(0.440221, 5);
+    });
+
     it('shows formatted results for cylinders and handles the flat shape and material presets', () => {
         const { document, window } = load();
         expect(document.getElementById('cylinderContactDiagram').hidden).toBe(false);

@@ -8,7 +8,7 @@ function weldEl(id) {
 }
 
 function weldFmt(value, digits = 3) {
-    return value.toLocaleString(undefined, { maximumFractionDigits: digits });
+    return formatEngineeringValue(value, { digits: Math.min(8, digits + 3) });
 }
 
 function weldError(message) {

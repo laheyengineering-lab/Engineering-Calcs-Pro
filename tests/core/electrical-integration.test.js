@@ -84,6 +84,35 @@ function reportFor(scenario) {
 }
 
 describe.each(references)('%s Design Study', (id, values, outputId, expected, inputId) => {
+    it('reproduces the reference result with an equivalent millivolt input', () => {
+        const voltageInput = {
+            'ohms-law': 'voltage',
+            'circuit-studio': 'sourceVoltage',
+            'kirchhoff-circuit': 'leftVoltage',
+            'electrical-divider': 'sourceVoltage',
+            'dc-wire-voltage-drop': 'supplyVoltage',
+            'rc-transients': 'sourceVoltage',
+            'rl-transients': 'sourceVoltage',
+            'rlc-impedance': 'voltage',
+            'ac-power-factor': 'voltage',
+            'speaker-impedance': 'rmsVoltage'
+        }[id];
+        const adapter = studies.getAdapter(id);
+        const inputGroup = adapter.inputs.find((input) => input.id === voltageInput).group;
+        const defaults = studies.defaultUnits(adapter);
+        expect(defaults[inputGroup]).toBe('V');
+        const equivalent = { ...values };
+        for (const input of adapter.inputs) {
+            if (input.group === inputGroup && Number.isFinite(equivalent[input.id])) {
+                equivalent[input.id] *= 1000;
+            }
+        }
+        const { scenario } = scenarioFor(id, equivalent, 'Millivolt reference', { ...defaults, [inputGroup]: 'mV' });
+        const output = scenario.result.outputs.find((item) => item.id === outputId);
+        const originalUnit = defaults[adapter.outputs.find((item) => item.id === outputId).group];
+        expect(output.value).toBeCloseTo(output.unit === 'mV' && originalUnit === 'V' ? expected * 1000 : expected, 9);
+    });
+
     it('saves the calculator result and sweeps a continuous input around a known reference', () => {
         const { adapter, scenario } = scenarioFor(id, values);
         const storedOutput = scenario.result.outputs.find((output) => output.id === outputId);

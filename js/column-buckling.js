@@ -15,14 +15,18 @@ const bucklingForceUnitSelect = document.getElementById("forceUnit");
 const bucklingInertiaUnitSelect = document.getElementById("inertiaUnit");
 const bucklingModulusUnitSelect = document.getElementById("modulusUnit");
 const bucklingResultPanel = document.getElementById("result");
+const bucklingReport = window.FormulaFoundryReport;
+bucklingReport?.declareStructured();
 
 function updateColumnBucklingMode() {
+    bucklingReport?.clearResult();
     const isHollow = bucklingSectionTypeSelect.value === "hollow";
     document.getElementById("innerDiameterContainer").style.display = isHollow ? "block" : "none";
     bucklingResultPanel.innerHTML = "Ready to calculate.";
 }
 
 function calculateColumnBuckling() {
+    bucklingReport?.clearResult();
     const sectionType = bucklingSectionTypeSelect.value;
     const material = bucklingMaterialSelect.value;
     const boundaryCondition = bucklingBoundaryConditionSelect.value;
@@ -65,14 +69,14 @@ function calculateColumnBuckling() {
             const innerDiameter = Number(bucklingInnerDiameterInput.value);
             if (!Number.isFinite(innerDiameter) || innerDiameter <= 0) {
                 window.FormulaFoundryCalculatorDiagramPage?.publish();
-        bucklingResultPanel.innerHTML = "<h3>Invalid Input</h3><p>Please enter a positive inner diameter for hollow sections.</p>";
+                bucklingResultPanel.innerHTML = "<h3>Invalid Input</h3><p>Please enter a positive inner diameter for hollow sections.</p>";
                 return;
             }
 
             innerDiameterM = convertDistance(innerDiameter, bucklingInnerDiameterUnitSelect.value);
             if (innerDiameterM >= outerDiameterM) {
                 window.FormulaFoundryCalculatorDiagramPage?.publish();
-        bucklingResultPanel.innerHTML = "<h3>Invalid Input</h3><p>Inner diameter must be less than outer diameter.</p>";
+                bucklingResultPanel.innerHTML = "<h3>Invalid Input</h3><p>Inner diameter must be less than outer diameter.</p>";
                 return;
             }
         }
@@ -97,20 +101,32 @@ function calculateColumnBuckling() {
 
         bucklingResultPanel.innerHTML = `
             <h3>Result</h3>
-            <div class="result-value">P<sub>cr</sub> = ${criticalLoadOutput.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${escapeHtml(forceUnit)}</div>
+            <div class="result-value">P<sub>cr</sub> = ${formatEngineeringValue(criticalLoadOutput)} ${escapeHtml(forceUnit)}</div>
             <hr>
-            <p><strong>Section Inertia:</strong> I = ${inertiaOutput.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${escapeHtml(inertiaUnit)}</p>
-            <p><strong>Effective Length:</strong> KL = ${effectiveLengthOutput.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${escapeHtml(lengthUnit)}</p>
+            <p><strong>Section Inertia:</strong> I = ${formatEngineeringValue(inertiaOutput)} ${escapeHtml(inertiaUnit)}</p>
+            <p><strong>Effective Length:</strong> KL = ${formatEngineeringValue(effectiveLengthOutput)} ${escapeHtml(lengthUnit)}</p>
             <p><strong>Effective Length Factor:</strong> K = ${kFactor}</p>
             <p><strong>Selected Material:</strong> ${escapeHtml(materialDisplay)}</p>
-            <p><strong>Young's Modulus:</strong> ${youngsModulusOutput.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${escapeHtml(modulusUnit)}</p>
+            <p><strong>Young's Modulus:</strong> ${formatEngineeringValue(youngsModulusOutput)} ${escapeHtml(modulusUnit)}</p>
             <hr>
             <p><strong>Calculation Summary</strong></p>
             <p>P<sub>cr</sub> = π²EI / (KL)²</p>
-            <p>P<sub>cr</sub> = π² × ${youngsModulusPa.toLocaleString(undefined, { maximumFractionDigits: 2 })} Pa × ${inertiaM4.toExponential(6)} m⁴ / (${kFactor} × ${lengthM.toLocaleString(undefined, { maximumFractionDigits: 6 })} m)²</p>
-            <p>= <strong>${criticalLoadOutput.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${escapeHtml(forceUnit)}</strong></p>
+            <p>P<sub>cr</sub> = π² × ${formatEngineeringValue(youngsModulusPa)} Pa × ${formatEngineeringValue(inertiaM4)} m⁴ / (${kFactor} × ${formatEngineeringValue(lengthM)} m)²</p>
+            <p>= <strong>${formatEngineeringValue(criticalLoadOutput)} ${escapeHtml(forceUnit)}</strong></p>
         `;
         window.FormulaFoundryCalculatorDiagramPage?.publish({ critical: criticalLoadOutput, forceUnit });
+        if (bucklingReport) {
+            const snapshot = bucklingReport.scrapeSnapshot();
+            snapshot.outputs = [
+                { label: "Critical buckling load", value: criticalLoadOutput, unit: forceUnit },
+                { label: "Section inertia", value: inertiaOutput, unit: inertiaUnit },
+                { label: "Effective length", value: effectiveLengthOutput, unit: lengthUnit },
+                { label: "Effective length factor", value: kFactor },
+                { label: "Young's modulus", value: youngsModulusOutput, unit: modulusUnit }
+            ];
+            snapshot.warnings = [];
+            bucklingReport.recordResult(snapshot);
+        }
     } catch (error) {
         window.FormulaFoundryCalculatorDiagramPage?.publish();
         bucklingResultPanel.innerHTML = `<h3>Calculation Error</h3><p>${escapeHtml(error.message)}</p>`;

@@ -101,21 +101,21 @@ function calculateShaftTorsion() {
         const resultHTML = `
             <h3>Result</h3>
             <div class="result-value">
-                τ<sub>max</sub> = ${tauMaxOutput.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${stressUnit}
+                τ<sub>max</sub> = ${formatEngineeringValue(tauMaxOutput)} ${stressUnit}
             </div>
             <hr>
             <p><strong>Calculation Summary</strong></p>
             <p><strong>Polar Moment of Inertia:</strong></p>
-            <p>J = ${J.toLocaleString(undefined, { maximumFractionDigits: 8 })} m⁴</p>
+            <p>J = ${formatEngineeringValue(J)} m⁴</p>
             <p><strong>Maximum Shear Stress:</strong></p>
-            <p>τ<sub>max</sub> = T·c / J = ${torqueNm.toLocaleString(undefined, { maximumFractionDigits: 2 })} N·m × ${outerRadius.toLocaleString(undefined, { maximumFractionDigits: 6 })} m / ${J.toLocaleString(undefined, { maximumFractionDigits: 8 })} m⁴</p>
-            <p>= <strong>${tauMaxOutput.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${stressUnit}</strong></p>
+            <p>τ<sub>max</sub> = T·c / J = ${formatEngineeringValue(torqueNm)} N·m × ${formatEngineeringValue(outerRadius)} m / ${formatEngineeringValue(J)} m⁴</p>
+            <p>= <strong>${formatEngineeringValue(tauMaxOutput)} ${stressUnit}</strong></p>
             <p><strong>Angle of Twist:</strong></p>
-            <p>θ = T·L / (G·J) = ${torqueNm.toLocaleString(undefined, { maximumFractionDigits: 2 })} N·m × ${lengthM.toLocaleString(undefined, { maximumFractionDigits: 3 })} m / (${(modulusPa / 1e9).toLocaleString(undefined, { maximumFractionDigits: 2 })} GPa × ${J.toLocaleString(undefined, { maximumFractionDigits: 8 })} m⁴)</p>
-            <p>= <strong>${thetaRadians.toLocaleString(undefined, { maximumFractionDigits: 6 })} rad</strong></p>
-            <p>= <strong>${thetaDegrees.toLocaleString(undefined, { maximumFractionDigits: 3 })}°</strong></p>
+            <p>θ = T·L / (G·J) = ${formatEngineeringValue(torqueNm)} N·m × ${formatEngineeringValue(lengthM)} m / (${formatEngineeringValue((modulusPa / 1e9))} GPa × ${formatEngineeringValue(J)} m⁴)</p>
+            <p>= <strong>${formatEngineeringValue(thetaRadians)} rad</strong></p>
+            <p>= <strong>${formatEngineeringValue(thetaDegrees)}°</strong></p>
             <p><strong>Torsional Stiffness:</strong></p>
-            <p>k = G·J / L = ${stiffness.toLocaleString(undefined, { maximumFractionDigits: 2 })} N·m/rad</p>
+            <p>k = G·J / L = ${formatEngineeringValue(stiffness)} N·m/rad</p>
         `;
         
         torsionResultPanel.innerHTML = resultHTML;

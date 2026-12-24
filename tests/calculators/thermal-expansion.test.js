@@ -31,7 +31,7 @@ describe('thermal expansion calculator', () => {
         const resultText = getResultText(document);
         expect(extractLeadingNumber(getResultValueText(document))).toBeCloseTo(1.2, 6);
         expect(resultText).toContain('2,001.2 mm');
-        expect(resultText).toContain('0.0006');
+        expect(resultText).toContain('6e-4');
         expect(resultText).toContain('120 MPa');
     });
 
