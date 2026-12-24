@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Calculate the worst-case axial clearance or interference of independent rigid dimensions.">
+    <meta name="theme-color" content="#26282B">
+    <title>Linear Tolerance Stack Studio | Formula Foundry</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="icon" type="image/svg+xml" href="../assets/brand/icons/formula-foundry-icon.svg">
+    <link rel="stylesheet" href="../css/studio.css">
+    <link rel="stylesheet" href="../css/linear-tolerance-stack.css">
+</head>
+<body class="studio">
+<a class="skip-link" href="#main">Skip to Linear Tolerance Stack Studio</a>
+<header class="site-header">
+    <div class="site-header-inner">
+        <a class="brand" href="../index.html" aria-label="Formula Foundry home">
+            <img class="brand-logo" src="../assets/brand/logos/formula-foundry-logo-horizontal-reversed.svg" alt="Formula Foundry" width="274" height="34">
+        </a>
+        <div class="site-navigation">
+            <nav class="site-nav" aria-label="Primary">
+                <a href="../index.html#catalog">Calculators</a>
+                <a class="studies-nav-link" href="../design-studies.html">Design Studies</a>
+                <a class="workflows-nav-link" href="index.html" aria-current="true">Engineering Workflows</a>
+                <a class="report-nav-link" href="../report.html">Project Reports <span class="report-count" hidden aria-hidden="true"></span></a>
+            </nav>
+            <nav class="site-nav site-nav-secondary" aria-label="Resources">
+                <a href="../references.html">References</a>
+                <a href="../methodology.html">Methodology</a>
+                <a href="../about.html">About</a>
+            </nav>
+        </div>
+    </div>
+</header>
+<script src="../js/calculator-data.js"></script>
+<script src="../js/workflow-data.js"></script>
+<script src="../js/studio-shell.js"></script>
+
+<main id="main" class="stack-workspace">
+    <header class="calculator-header">
+        <a href="index.html">Engineering Workflows</a>
+        <h1>Linear Tolerance Stack Studio</h1>
+        <p>Find the worst-case clearance or interference along one axis in a rigid assembly.</p>
+    </header>
+
+    <div class="stack-actions">
+        <label>Result units
+            <select id="stackDisplayUnit">
+                <option value="mm">Millimeters (mm)</option>
+                <option value="in">Inches (in)</option>
+            </select>
+        </label>
+        <label>Active configuration
+            <select id="stackConfiguration">
+                <option value="baseline">Baseline</option>
+                <option value="alternative" disabled>Alternative</option>
+            </select>
+        </label>
+        <button id="stackDuplicate" type="button" class="secondary-button">Copy baseline to alternative</button>
+        <button id="stackRemoveAlternative" type="button" class="secondary-button" hidden>Remove alternative</button>
+        <a href="#worked-example">Worked example</a>
+    </div>
+
+    <div class="stack-model">
+        <section class="content-card" aria-labelledby="stackChainTitle">
+            <h2 id="stackChainTitle">Dimension chain</h2>
+            <p>A right arrow adds length to the gap. A left arrow subtracts it.</p>
+            <div id="stackChain"></div>
+            <div id="stackRows" class="stack-rows" role="group" aria-label="Select a dimension to edit"></div>
+            <button id="stackAddRow" type="button" class="secondary-button">Add dimension</button>
+        </section>
+        <section id="stackEditor" class="content-card" aria-labelledby="stackRowTitle">
+            <h2 id="stackRowTitle">Edit dimension</h2>
+            <div class="stack-fields">
+                <label class="stack-name">Dimension name
+                    <input id="stackName" data-stack-field="name" type="text" maxlength="60" required>
+                </label>
+                <label>Direction
+                    <select id="stackDirection" data-stack-field="direction" required>
+                        <option value="">Choose direction</option>
+                        <option value="1">+ Adds to gap →</option>
+                        <option value="-1">− Subtracts from gap ←</option>
+                    </select>
+                </label>
+                <label>Input unit
+                    <select id="stackInputUnit" data-stack-field="unit" aria-describedby="stackInputHelp">
+                        <option value="mm">mm</option>
+                        <option value="in">in</option>
+                    </select>
+                </label>
+                <p id="stackInputHelp" class="stack-name">Changing the input unit applies it to the existing entries. Use Result units to convert the results.</p>
+                <label>Nominal length
+                    <input id="stackNominal" data-stack-field="nominal" type="number" step="any" required>
+                </label>
+                <label>Lower deviation
+                    <input id="stackLower" data-stack-field="lower" type="number" step="any" required>
+                </label>
+                <label>Upper deviation
+                    <input id="stackUpper" data-stack-field="upper" type="number" step="any" required>
+                </label>
+            </div>
+            <div class="stack-actions">
+                <button id="stackMoveUp" type="button" class="secondary-button">Move earlier</button>
+                <button id="stackMoveDown" type="button" class="secondary-button">Move later</button>
+                <button id="stackRemoveRow" type="button" class="secondary-button">Remove dimension</button>
+            </div>
+        </section>
+    </div>
+
+    <section class="content-card" aria-labelledby="stackResultsTitle">
+        <h2 id="stackResultsTitle">Gap interval</h2>
+        <p id="stackStatus" role="status"></p>
+        <dl id="stackResults" class="stack-metrics"></dl>
+        <figure id="stackInterval" hidden>
+            <div id="stackGapGraphic"></div>
+            <figcaption>The diamond marks nominal gap. The dashed line marks exact contact.</figcaption>
+        </figure>
+    </section>
+
+    <section id="stackEndpoints" class="content-card" aria-labelledby="stackEndpointsTitle">
+        <h2 id="stackEndpointsTitle">Controlling endpoints</h2>
+        <p>Lower and upper refer to each dimension’s physical limits. Width gives its total contribution to the gap interval.</p>
+        <div id="stackContributions" class="stack-metrics"></div>
+    </section>
+
+    <section id="stackComparisonSection" class="content-card" aria-labelledby="stackComparisonTitle" hidden>
+        <h2 id="stackComparisonTitle">Compare configurations</h2>
+        <div id="stackComparison" class="stack-metrics"></div>
+    </section>
+
+    <section class="content-card">
+        <h2>Workflow project</h2>
+        <div class="stack-actions">
+            <button id="stackSave" type="button" class="secondary-button" data-workspace-action="save">Save locally</button>
+            <button id="stackReload" type="button" class="secondary-button">Reload local save</button>
+            <button id="stackExport" type="button" class="secondary-button" data-workspace-action="export">Export workflow JSON</button>
+            <button id="stackImport" type="button" class="secondary-button">Import workflow JSON</button>
+            <input id="stackFile" type="file" accept=".json,application/json" aria-label="Workflow JSON file" hidden>
+        </div>
+        <p id="stackProjectStatus" role="status"></p>
+    </section>
+
+    <section id="report" class="content-card">
+        <h2>Project Report</h2>
+        <p>Capture the active configuration’s dimensions, gap interval, and assumptions for printing.</p>
+        <div class="stack-actions">
+            <button id="stackReport" type="button" disabled>Add to Project Report</button>
+            <a href="../report.html">Open Project Report</a>
+        </div>
+        <p id="stackReportStatus" role="status"></p>
+    </section>
+
+    <section id="worked-example" class="content-card">
+        <h2>Worked example</h2>
+        <h3>Given</h3>
+        <p>Two opening dimensions add 10 mm [−0.10, +0.20] and 5 mm [−0.05, +0.05]. An insert subtracts 14 mm [−0.20, +0.30]. The brackets contain signed deviations.</p>
+        <h3>Find</h3>
+        <p>Find the nominal gap and the smallest and largest possible gaps.</p>
+        <h3>Solution</h3>
+        <div class="formula-box">\[g_0 = 10 + 5 - 14 = 1.00\ \mathrm{mm}\]</div>
+        <div class="formula-box">\[g_{\min} = 9.90 + 4.95 - 14.30 = 0.55\ \mathrm{mm}\]</div>
+        <div class="formula-box">\[g_{\max} = 10.20 + 5.05 - 13.80 = 1.45\ \mathrm{mm}\]</div>
+        <h3>Result</h3>
+        <p>The opening always has positive clearance. The worst-case gap ranges from 0.55 to 1.45 mm.</p>
+        <button id="stackExample" type="button" class="secondary-button">Load example into active configuration</button>
+    </section>
+
+    <section class="content-card">
+        <h2>Assumptions and precision</h2>
+        <ul id="stackAssumptions"></ul>
+        <p id="stackPrecision"></p>
+    </section>
+</main>
+<script src="../js/engineering-units.js"></script>
+<script src="../js/engineering-diagram.js"></script>
+<script src="../js/calculator-diagrams.js"></script>
+<script src="../js/linear-tolerance-stack-core.js"></script>
+<script src="../js/linear-tolerance-stack-project.js"></script>
+<script src="../js/linear-tolerance-stack-diagram.js"></script>
+<script src="../js/report-builder.js"></script>
+<script src="../js/linear-tolerance-stack-results.js"></script>
+<script src="../js/linear-tolerance-stack-page.js"></script>
+<script src="../js/katex-loader.js"></script>
+</body>
+</html>

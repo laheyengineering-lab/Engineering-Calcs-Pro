@@ -112,7 +112,23 @@
         return g.svg;
     }
 
+    function drawStackPreview(document) {
+        const g = root.FormulaFoundryDiagram.scene(document, {
+            size: [420, 147], label: "Two adding dimensions and one subtracting dimension",
+            title: "Signed axial dimension chain", className: "workflow-card-preview"
+        });
+        g.centerline(85, 20, 85, 133);
+        g.construction(239, 35, 239, 74);
+        g.construction(337, 74, 337, 113);
+        g.arrow(85, 35, 239, 35, { kind: "motion", label: "+", labelX: 155, labelY: 26 });
+        g.arrow(239, 74, 337, 74, { kind: "motion", label: "+", labelX: 285, labelY: 65 });
+        g.arrow(337, 113, 133, 113, { kind: "motion", label: "−", labelX: 232, labelY: 104 });
+        g.dimension(85, 113, 133, 113, "Gap", { offset: 15 });
+        return g.svg;
+    }
+
     const previews = {
+        "linear-tolerance-stack": drawStackPreview,
         "bolted-joint-studio": drawJointPreview,
         "building-thermal-studio": drawBuildingPreview,
         "fluid-power-studio": drawActuatorPreview,

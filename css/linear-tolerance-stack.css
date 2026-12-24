@@ -1,0 +1,67 @@
+.stack-workspace {
+    width: min(100%, var(--content-width));
+    margin-inline: auto;
+    padding: var(--space-5) var(--space-4);
+}
+.stack-workspace [hidden] { display: none; }
+.stack-workspace :is(button, input, select) { min-height: 44px; }
+.stack-workspace label { margin: 0; }
+.stack-model, .stack-fields, .stack-metrics {
+    display: grid;
+    gap: var(--space-3);
+}
+.stack-model {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    margin-block: var(--space-4);
+}
+.stack-model > * { margin: 0; }
+.stack-fields { grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); }
+.stack-fields :is(input, select) { width: 100%; }
+.stack-name { grid-column: 1 / -1; }
+#stackInputHelp { margin: 0; color: var(--color-text-muted); }
+.stack-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-3);
+    margin-block: var(--space-3);
+}
+.stack-actions :is(label, select, button) { max-width: 100%; }
+.stack-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+    gap: var(--space-2);
+    margin-block: var(--space-3);
+}
+.stack-rows button { text-align: left; overflow-wrap: anywhere; }
+.stack-rows button[aria-pressed="true"] {
+    color: var(--color-accent);
+    border-color: var(--color-accent);
+    background: var(--color-surface-accent);
+}
+.stack-chain .ff-label, #stackGapGraphic .ff-label { font-size: 18px; }
+.stack-lane { cursor: pointer; }
+.stack-lane-background { fill: transparent; }
+.stack-lane.is-selected .stack-lane-background {
+    fill: var(--color-surface-accent);
+    fill-opacity: .6;
+    stroke: var(--color-accent);
+}
+.stack-workspace figure { margin: var(--space-3) 0 0; }
+#stackGapGraphic { max-width: 32rem; }
+#stackStatus { font-weight: 700; }
+.stack-metrics { grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
+.stack-metrics > div {
+    min-width: 0;
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+    overflow-wrap: anywhere;
+}
+.stack-metrics :is(h3, dl) { margin: 0; }
+.stack-metrics dt { margin-top: var(--space-2); }
+.stack-metrics dd { margin: 0; font-weight: 700; }
+
+@media (max-width: 720px) {
+    .stack-model { grid-template-columns: minmax(0, 1fr); }
+}

@@ -90,6 +90,19 @@
             capabilities: ["Selectable joint section and exact bolt and member inputs",
                 "Nominal bolt stress and separation assessment", "Independent configurations, service-load sweeps and Project Reports"],
             limits: "One concentric linear-elastic joint through incipient separation. Thread engagement, prying, fatigue and compliance are outside the model."
+        },
+        {
+            id: "linear-tolerance-stack",
+            name: "Linear Tolerance Stack Studio",
+            discipline: "Mechanical Engineering",
+            description: "Calculate the worst-case axial gap of a rigid assembly from signed dimensions and their tolerance limits.",
+            path: "workflows/linear-tolerance-stack.html",
+            keywords: ["tolerance stack-up", "axial clearance", "interference", "dimensional chain", "exact contact"],
+            relatedCalculators: ["press-fit"],
+            capabilities: ["Ordered dimension chain with independent signed tolerances",
+                "Nominal, minimum and maximum gap with controlling endpoints",
+                "Baseline and alternative comparison, workflow JSON and Project Reports"],
+            limits: "A deterministic one-axis rigid assembly with independent dimensions. Statistical, thermal, geometric and correlated effects are outside the model."
         }
     ];
 

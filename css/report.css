@@ -371,6 +371,10 @@
         white-space: nowrap;
     }
 
+    .report-workflow:has([data-diagram-id="linear-tolerance-stack"]) .report-table-wrap:has(.report-data-table) {
+        break-inside: avoid;
+    }
+
     /* Bolted Joint comparison and sweep cells store formatted values with units. */
     .report-workflow:has([data-diagram-id="bolted-joint-studio"]) .report-data-table td {
         overflow-wrap: normal;
