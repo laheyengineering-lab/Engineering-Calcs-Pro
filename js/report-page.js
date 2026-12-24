@@ -251,7 +251,9 @@
         if (diagram) section.appendChild(diagram);
 
         section.appendChild(itemsTable("Inputs", entry.inputs));
-        section.appendChild(itemsTable("Results", entry.outputs));
+        const results = itemsTable("Results", entry.outputs);
+        if (entry.calculatorId === "bolted-joint-studio") results.classList.add("report-bolted-results");
+        section.appendChild(results);
         (entry.tables || []).forEach((table) => section.appendChild(dataTable(table)));
         const chartFigure = chartSection(entry.chart, entry.calculatorId);
         if (chartFigure) section.appendChild(chartFigure);

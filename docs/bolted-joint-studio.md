@@ -50,12 +50,12 @@ The reference case uses a 1:4 stiffness ratio, so one fifth of the 5,000 N servi
 | 12,500 | Incipient separation | 12,500 | 0 |
 | 12,501 | Above separation | — | — |
 
-The core tests check these values, the zero-preload boundary, equivalent kN and imperial inputs, invalid values and optional-pair errors. The report tests check immutability and schema-v1 exchange. The Chromium acceptance script exercises mouse and keyboard selection, the rendered worked example, stale results, workflow and report JSON, and A4 PDF capture. At 320, 390, and 430 CSS pixels, it taps both parts of the section, edits and solves an alternative, verifies whole words and value–unit pairs in the rendered table, and pans the comparison by touch. It saves each assembly and comparison view for visual review.
+The core tests check these values, the zero-preload boundary, equivalent kN and imperial inputs, invalid values and optional-pair errors. The report tests check immutability and schema-v1 exchange. The Chromium acceptance script exercises mouse and keyboard selection, the rendered worked example, stale results, and workflow and report JSON. At 320, 390, and 430 CSS pixels, it uses touch emulation to inspect the section, edit and solve an alternative, pan the comparison, run a sweep, and capture the report. It saves screenshots and verifies the captured report in A4 and Letter PDFs before and after a live edit.
 
 ```sh
 export FORMULA_FOUNDRY_KATEX_DIR=/path/to/katex-0.16.11/dist
 npm test
-python tests/browser/bolted-joint.py /path/to/review-output
+PYTHONDONTWRITEBYTECODE=1 python tests/browser/bolted-joint.py /path/to/review-output
 ```
 
-Use Python Playwright and Chromium for the browser check. `CHROMIUM` can select the installed executable. `FORMULA_FOUNDRY_BASE_URL` can point to an authorized preview origin or site subdirectory.
+Use Python Playwright, Chromium and Poppler for the browser check. Supply a new or empty output directory outside the repository. See the [mobile and print evidence procedure](mobile-print-evidence.md) for preview runs, negative controls, and the CI artifact handoff.

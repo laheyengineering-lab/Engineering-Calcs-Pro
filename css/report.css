@@ -234,6 +234,17 @@
     }
 }
 
+@media screen and (max-width: 700px) {
+    .report-bolted-results .report-table { display: table; }
+
+    .report-bolted-results :is(th, td) {
+        overflow-wrap: normal;
+        padding-inline: 4px;
+    }
+
+    .report-bolted-results :is(th, td):last-child { white-space: nowrap; }
+}
+
 @page {
     size: A4;
     margin: 18mm 15mm 20mm;
@@ -358,6 +369,23 @@
 
     .report-workflow .report-table td.num {
         white-space: nowrap;
+    }
+
+    /* Bolted Joint comparison and sweep cells store formatted values with units. */
+    .report-workflow:has([data-diagram-id="bolted-joint-studio"]) .report-data-table td {
+        overflow-wrap: normal;
+    }
+
+    .report-workflow:has([data-diagram-id="bolted-joint-studio"]) .report-data-table
+    tbody td:nth-child(n+3):nth-child(-n+6),
+    .report-workflow:has([data-diagram-id="bolted-joint-studio"])
+    .report-data-table:has(thead th:nth-child(5):last-child) tbody td:first-child {
+        white-space: nowrap;
+    }
+
+    .report-workflow:has([data-diagram-id="bolted-joint-studio"])
+    .report-data-table:has(thead th:nth-child(7):last-child) tbody td:last-child {
+        text-wrap: balance;
     }
 
     .report-block h4 {
