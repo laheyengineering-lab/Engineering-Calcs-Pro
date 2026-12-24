@@ -259,6 +259,36 @@ def reconcile_pr(api, row, issue, baseline, main, rows):
     return "COMPLETE"
 
 
+# Owner-approved historical exception. An arbitrary closed PR never advances the queue.
+RETIRED_BASE = "1700093af4a26f151ae2961649028af0c845102b"
+RETIRED_HEAD = "c0bb0cfb6a2bb662bb611f1f1c106fbc62309488"
+
+
+def retire_linear_studio(api, issue, baseline, main):
+    require(issue["number"] == 68 and baseline == RETIRED_BASE, "Unexpected FF-005 assignment")
+    original = next(r for r in roadmap(api.file("ROADMAP.md", baseline)) if r["id"] == "FF-005")
+    require(issue["title"] == "FF-005 — " + original["title"] and
+            issue["body"] == assignment(original, baseline), "Changed FF-005 assignment")
+    comments = api.api("issues/68/comments?per_page=100", pages=True)
+    receipt = record("FF-SUPERSEDED", dict(item="FF-005", pr=69, head=RETIRED_HEAD,
+                                          replacements=["FF-007", "FF-008"]))
+    require([parse(c["body"], "FF-BOUND") for c in comments if trusted(c)
+             and c["body"].startswith("FF-BOUND")] == [{"pr": 69}], "Invalid FF-005 binding")
+    require(not any(trusted(c) and c["body"].startswith("FF-COMPLETE") for c in comments),
+            "Conflicting FF-005 release")
+    pr = api.api("pulls/69")
+    require(pr["number"] == 69 and pr["state"] == "closed" and pr["merged"] is False
+            and pr["head"]["sha"] == RETIRED_HEAD and associated(pr, original, 68, baseline),
+            "FF-005 must remain closed unmerged at the reviewed revision")
+    if issue["state"] == "closed":
+        require(any(trusted(c) and c["body"] == receipt for c in comments),
+                "Missing FF-005 supersession receipt")
+        return
+    require(api.api("git/ref/heads/main")["object"]["sha"] == main, "Stale retirement")
+    publish(api, 68, comments, receipt)
+    api.api("issues/68", method="PATCH", state="closed", state_reason="not_planned")
+
+
 def coordinate(api, start=False):
     if os.environ.get("FF_ENABLED") != "true":
         return "DISABLED"
@@ -277,6 +307,8 @@ def coordinate(api, start=False):
         publish(api, int(probe), comments, "FF-QA-READY\nFF-WAKE-TEST " + pr["merge_commit_sha"])
         return "WAKE_TEST_PUBLISHED"
     rows = roadmap(Path("ROADMAP.md").read_text())
+    require(all(r["id"] != "FF-005" for r in rows), "Reserved FF-005 ID")
+    retired = None
     completed, existing = set(), []
     for issue in api.api("issues?state=all&creator=github-actions%5Bbot%5D&per_page=100", pages=True):
         if issue.get("pull_request") or issue["user"]["login"] != BOT:
@@ -288,6 +320,10 @@ def coordinate(api, start=False):
         marker = re.fullmatch(r"FF-ASSIGNMENT (FF-\d{3}) (" + SHA + ")", first[0])
         require(marker, "Damaged assignment marker")
         key, baseline = marker.groups()
+        if key == "FF-005":
+            require(retired is None, "Duplicate FF-005")
+            retired = (issue, baseline)
+            continue
         row = next((r for r in rows if r["id"] == key), None)
         require(row and issue["title"] == key + " — " + row["title"] and row["authorized"] and issue["body"] == assignment(row, baseline), "Assignment changed")
         if issue["state"] == "closed":
@@ -298,6 +334,10 @@ def coordinate(api, start=False):
         else:
             existing.append((row, issue, baseline))
     require(len(existing) <= 1, "Multiple active assignments")
+    if retired:
+        require("FF-004" in completed and (retired[0]["state"] == "closed" or not existing),
+                "Unexpected active assignment during supersession")
+        retire_linear_studio(api, *retired, main)
     if existing:
         row, issue, baseline = existing[0]
         approved_rows = roadmap(api.file("ROADMAP.md", baseline))

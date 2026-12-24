@@ -13,13 +13,8 @@ Research is feature-level benchmarking from public descriptions, not a recreatio
 
 ## Delivery
 
-1. FF-007: standalone manual Limits and Fits Calculator and shared fit engine with reverse sizing and target intervals.
-2. FF-008: geometry-first Assembly Fit and Tolerance Studio: single bore, two parallel holes with explicit center offset and constraint, stepped pin/bore with passage and shoulder-depth checks, plus advanced axial chain.
-3. FF-009: verified standards-based lookup for bounded ISO 286 and ASME B4.1 data. Data provenance and authorization are hard gates. No purchase, scraping or unsupported standards claims. If unavailable, request authorized source data rather than invent values.
-4. Later, separately approved: GD&T-based position/virtual condition (including datum/material-condition rules), two-pin patterns and rotational freedom, nonparallel or 3D assemblies, statistical/RSS/Monte Carlo with explicit distributions/correlation, thermal and elastic effects. None belongs in the initial deterministic template release.
+FF-010 (trust defects and verification), FF-011 (usability and guided project), and FF-012 (decision checks) precede fit expansion. See the audit ledger for traceability. FF-007 and FF-008 replace FF-005 and share one deterministic fit engine. FF-006 revision comparison and FF-009 standards lookup follow.
 
-## Campaign safety and approval
+## Supersession
 
-The approved FF-005 revision is pinned, has passed independent acceptance, and is awaiting owner review. The product revision is not a defect in its numerical specification. This draft extends the roadmap only; do not merge while either FF-005 or FF-006 is open or before production verification closes both issues. The current coordinator compares each assigned completion against its exact pinned roadmap, so modifying main prematurely can block acceptance/progression. If Sean elects to accept FF-005 as a foundation, the original campaign completes in order. Then synchronize this draft with main preserving all six completed statuses, rerun the campaign test, review and approve the extension. If Sean elects not to release FF-005, pause the current campaign and agree on an explicit supersession plan before changing pinned specifications. Never merge or close an assignment on his behalf. Do not start new tasks until the new roadmap is merged and the corresponding authorized Issue exists.
-
-All proposed assignments use the existing permitted High effort settings, with Astra for complex assembly/standards integration. The current schema does not support Medium for newly dispatched assignments. No change to orchestration, credentials, QA release gates or architecture.
+The owner declined release of FF-005. PR #69 is closed unmerged, with the source and QA history available for selective reuse. On approval of PR #70, the coordinator validates that historical assignment and closed PR, records the supersession on Issue #68 and closes it as not planned, then creates FF-010. Active assignments retain the normal CI, QA, owner approval and production verification gates.

@@ -2,6 +2,8 @@
 
 Sean authorizes the ordered scope below. Starting the campaign requires manual Architect dispatch on main. Completion requires a verified merge and production smoke evidence in the assignment Issue.
 
+FF-005 was superseded by FF-007 and FF-008 at owner review. PR #69 closed unmerged. Its ID is reserved and conveys no release credit. Follow dependencies in the order below.
+
 ```json
 [
   {
@@ -59,39 +61,53 @@ Sean authorizes the ordered scope below. Starting the campaign requires manual A
     "acceptance": "docs/roadmap/mobile-print-evidence.md#independent-acceptance"
   },
   {
-    "id": "FF-005",
-    "title": "Linear Tolerance Stack Studio",
-    "spec": "docs/roadmap/linear-tolerance-stack.md",
+    "id": "FF-010",
+    "title": "Calculator Trust and Verification",
+    "spec": "docs/roadmap/calculator-trust-and-verification.md",
     "dependencies": [
       "FF-004"
     ],
     "status": "queued",
     "authorized": true,
     "model": "SOL",
-    "effort": "High",
-    "branch": "feature/ff-005-linear-tolerance-stack",
-    "acceptance": "docs/roadmap/linear-tolerance-stack.md#independent-acceptance"
+    "effort": "Medium",
+    "branch": "feature/ff-010-calculator-trust-and-verification",
+    "acceptance": "docs/roadmap/calculator-trust-and-verification.md#independent-acceptance"
   },
   {
-    "id": "FF-006",
-    "title": "Engineering Project Revision Comparison",
-    "spec": "docs/roadmap/revision-comparison.md",
+    "id": "FF-011",
+    "title": "Workbench Usability and Guided Project",
+    "spec": "docs/roadmap/workbench-usability.md",
     "dependencies": [
-      "FF-005"
+      "FF-010"
     ],
     "status": "queued",
     "authorized": true,
     "model": "SOL",
-    "effort": "High",
-    "branch": "feature/ff-006-revision-comparison",
-    "acceptance": "docs/roadmap/revision-comparison.md#independent-acceptance"
+    "effort": "Medium",
+    "branch": "feature/ff-011-workbench-usability",
+    "acceptance": "docs/roadmap/workbench-usability.md#independent-acceptance"
+  },
+  {
+    "id": "FF-012",
+    "title": "Engineering Decision Checks",
+    "spec": "docs/roadmap/engineering-decision-checks.md",
+    "dependencies": [
+      "FF-011"
+    ],
+    "status": "queued",
+    "authorized": true,
+    "model": "SOL",
+    "effort": "Medium",
+    "branch": "feature/ff-012-engineering-decision-checks",
+    "acceptance": "docs/roadmap/engineering-decision-checks.md#independent-acceptance"
   },
   {
     "id": "FF-007",
     "title": "Limits and Fits Calculator",
     "spec": "docs/roadmap/limits-and-fits.md",
     "dependencies": [
-      "FF-006"
+      "FF-012"
     ],
     "status": "queued",
     "authorized": true,
@@ -115,11 +131,25 @@ Sean authorizes the ordered scope below. Starting the campaign requires manual A
     "acceptance": "docs/roadmap/assembly-fit-studio.md#independent-acceptance"
   },
   {
+    "id": "FF-006",
+    "title": "Engineering Project Revision Comparison",
+    "spec": "docs/roadmap/revision-comparison.md",
+    "dependencies": [
+      "FF-008"
+    ],
+    "status": "queued",
+    "authorized": true,
+    "model": "SOL",
+    "effort": "High",
+    "branch": "feature/ff-006-revision-comparison",
+    "acceptance": "docs/roadmap/revision-comparison.md#independent-acceptance"
+  },
+  {
     "id": "FF-009",
     "title": "ISO and ASME Fit Reference",
     "spec": "docs/roadmap/standards-fit-reference.md",
     "dependencies": [
-      "FF-008"
+      "FF-006"
     ],
     "status": "queued",
     "authorized": true,

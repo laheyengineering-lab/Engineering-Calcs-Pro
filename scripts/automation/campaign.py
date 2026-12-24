@@ -31,7 +31,7 @@ def roadmap(source):
         require(re.fullmatch("feature/" + key.lower() + r"-[a-z0-9-]+", row["branch"]), "Invalid branch")
         require(type(row["authorized"]) is bool and row["status"] in ("queued", "complete"), "Invalid state")
         require(re.fullmatch(r"[A-Za-z0-9 -]+", row["title"]) and row["model"] in ("Astra", "SOL")
-                and row["effort"] == "High", "Invalid assignment")
+                and row["effort"] in ("Medium", "High"), "Invalid assignment")
         seen.add(key)
     return rows
 
