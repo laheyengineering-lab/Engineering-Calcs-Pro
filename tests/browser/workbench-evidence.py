@@ -24,7 +24,7 @@ PRIORITY = {
     ),
     "thread-strength": (
         {"majorDiameter": "12", "threadPitch": "1.75", "tensileStressArea": "84.3", "engagementLength": "12",
-         "appliedLoad": "10000", "boltStrength": "800", "internalStrength": "400"}, "majorDiameter", "-1"
+         "appliedLoad": "10", "boltStrength": "800", "internalStrength": "400"}, "majorDiameter", "-1"
     ),
     "press-fit": (
         {"interfaceDiameter": "50", "diametralInterference": "0.04", "hubOuterDiameter": "90",
@@ -91,6 +91,91 @@ def click_calculate(page):
     expect(page.locator("#result .result-value").first).to_be_visible()
 
 
+def check_thread_result(page, force_unit="kN", load="10", capacity="67.44"):
+    expect(page.locator("#forceUnit")).to_have_value(force_unit)
+    expect(page.locator("#appliedLoad")).to_have_value(load)
+    result = page.locator("#result")
+    for value in (
+        f"Applied Tensile Load: {float(load):,g} {force_unit}",
+        "Applied Fastener Stress: 118.62 MPa",
+        f"Fastener Tensile Capacity: {capacity} {force_unit}",
+        "Fastener Utilization: 14.828%",
+    ):
+        expect(result.get_by_text(value, exact=True)).to_be_visible()
+
+
+def thread_report_entries(page):
+    return page.evaluate("FormulaFoundryReport.store.load().entries")
+
+
+def check_thread_preferences(page, origin, folder, pinned_report):
+    # Read and preserve a snapshot produced by the pinned baseline, then capture the corrected example.
+    page.evaluate("(report) => localStorage.setItem(FormulaFoundryReport.STORAGE_KEY, report)", pinned_report)
+    previous = thread_report_entries(page)
+    assert len(previous) == 1
+    page.get_by_role("button", name="Add to Project Report").click()
+    expect(page.locator(".report-status")).to_contain_text("Added")
+    entries = thread_report_entries(page)
+    assert entries[:-1] == previous
+    load = next(row for row in entries[-1]["inputs"] if row["label"].startswith("Applied Tensile Load"))
+    assert float(load["value"]) == 10 and load["unit"] == "kN", load
+
+    reset = page.get_by_role("button", name="Reset", exact=True)
+    reset.click()
+    expect(page.locator(".workbench-state")).to_have_attribute("data-workbench-state", "reset")
+    click_calculate(page)
+    check_thread_result(page)
+    shots = [capture(page, folder, "thread-reset-defaults")]
+
+    page.get_by_text("Workbench preferences", exact=True).click()
+    prefs = page.get_by_label("Small dimensions")
+    prefs.select_option("mm")
+    expect(page.locator("#distanceUnit")).to_have_value("mm")
+    reset.click()
+    click_calculate(page)
+    check_thread_result(page)
+    prefs.select_option("in")
+    expect(page.locator("#distanceUnit")).to_have_value("in")
+    click_calculate(page)
+    check_thread_result(page)
+
+    page.reload(wait_until="domcontentloaded")
+    expect(page.locator("#distanceUnit")).to_have_value("in")
+    reset.click()
+    click_calculate(page)
+    check_thread_result(page)
+    shots.append(capture(page, folder, "thread-reset-remembered-inch"))
+
+    page.locator("#forceUnit").select_option("N")
+    click_calculate(page)
+    check_thread_result(page, "N", "10000", "67,440")
+    page.reload(wait_until="domcontentloaded")
+    expect(page.locator("#distanceUnit")).to_have_value("in")
+    click_calculate(page)
+    check_thread_result(page, "N", "10000", "67,440")
+    reset.click()
+    click_calculate(page)
+    check_thread_result(page, "N", "10000", "67,440")
+    page.locator("#forceUnit").select_option("kN")
+    click_calculate(page)
+    check_thread_result(page)
+    assert thread_report_entries(page) == entries
+    report = page.context.new_page()
+    try:
+        visit(report, origin + "/report.html")
+        expect(report.locator(".report-entry")).to_have_count(2)
+        inputs = report.locator(".report-entry").last.get_by_role("table", name="Inputs", exact=True)
+        row = inputs.get_by_role("row").filter(has_text=load["label"])
+        expect(row.get_by_role("cell")).to_have_text([load["label"], "10", "kN"])
+        row.screenshot(path=folder / "thread-report-load.png", animations="disabled")
+        shots.append("thread-report-load.png")
+    finally:
+        report.close()
+    page.get_by_text("Workbench preferences", exact=True).click()
+    prefs.select_option("")
+    return shots, load
+
+
 def baseline_journey(page, baseline, tool, fields):
     start = perf_counter()
     visit(page, baseline + "/calculators/" + tool + ".html")
@@ -122,6 +207,9 @@ def priorities(browser, origin, baseline, out, index):
                 click_calculate(page)
                 elapsed = (perf_counter() - start) * 1000
                 check_width(page, width)
+                if tool == "thread-strength":
+                    check_thread_result(old)
+                    check_thread_result(page)
                 shots.append(capture(page, folder, "first-calculation"))
 
                 jump = page.get_by_role("link", name="Jump to inputs")
@@ -161,10 +249,19 @@ def priorities(browser, origin, baseline, out, index):
                 page.get_by_role("link", name="Theory and assumptions").click()
                 expect(page.locator("#theory details").first).to_have_attribute("open", "")
                 shots.append(capture(page, folder, "reset-and-open-theory"))
+                extra = {}
+                if tool == "thread-strength":
+                    old.get_by_role("button", name="Add to Project Report").click()
+                    expect(old.locator(".report-status")).to_contain_text("Added")
+                    pinned_report = old.evaluate("localStorage.getItem(FormulaFoundryReport.STORAGE_KEY)")
+                    click_calculate(page)
+                    more_shots, load = check_thread_preferences(page, origin, folder, pinned_report)
+                    shots.extend(more_shots)
+                    extra["thread_report_load"] = load
                 assert not errors, errors
                 index.append({"width": width, "tool": tool, "path": str(folder.relative_to(out)),
                               "browser_actions_ms": {"baseline": round(before, 1), "workbench": round(elapsed, 1)},
-                              "screenshots": shots})
+                              "screenshots": shots, **extra})
 
 
 def journeys(browser, origin, out):

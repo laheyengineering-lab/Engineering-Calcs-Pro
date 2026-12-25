@@ -88,6 +88,12 @@ def validate_workbench(folder, head, returncode, run_id, attempt):
         files = set(case["screenshots"])
         require((priority_files if case in priority else journey_files) <= files,
                 f"Missing required screen captures at {path}")
+        if case.get("tool") == "thread-strength":
+            require({"thread-reset-defaults.png", "thread-reset-remembered-inch.png", "thread-report-load.png"} <= files,
+                    f"Missing Thread Strength reset or report captures at {path}")
+            load = case["thread_report_load"]
+            require(float(load["value"]) == 10 and load["unit"] == "kN",
+                    f"Incorrect Thread Strength report load at {path}")
         for name in files:
             signature = b"%PDF-" if name.endswith(".pdf") else b"\x89PNG\r\n\x1a\n"
             require((path / name).read_bytes().startswith(signature), f"Invalid evidence file {name}")

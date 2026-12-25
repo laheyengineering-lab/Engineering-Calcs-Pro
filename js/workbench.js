@@ -88,6 +88,7 @@
         });
     }
 
+    const threadExampleForceN = 10_000;
     const examples = {
         "differential-thermal-expansion": ["Free expansion of a steel pin and aluminum sleeve.", {
             secA1Material: "carbon-steel", secA1Length: 500, secA1Ti: 20, secA1Tf: 100,
@@ -95,7 +96,7 @@
         }],
         "thread-strength": ["M12 × 1.75 geometry, 84.3 mm² tensile stress area, and a 10 kN tensile load. Example strengths are entered directly.", {
             majorDiameter: 12, threadPitch: 1.75, tensileStressArea: 84.3, engagementLength: 12,
-            appliedLoad: 10000, boltStrength: 800, internalStrength: 400
+            boltStrength: 800, internalStrength: 400
         }],
         "press-fit": ["A 50 mm steel shaft in a 90 mm steel hub with 0.04 mm diametral interference.", {
             interfaceDiameter: 50, diametralInterference: 0.04, hubOuterDiameter: 90, shaftBoreDiameter: 0,
@@ -132,6 +133,8 @@
         const selectors = () => Array.from(column.querySelectorAll("select")).filter(saveable);
         const example = examples[id];
         const start = new Map(Array.from(column.querySelectorAll("input, select, textarea"), (node) => [node, node.value]));
+        const threadForceUnit = id === "thread-strength" ? $("forceUnit") : null;
+        let previousThreadForceUnit = threadForceUnit?.value;
         let adjusting = false;
         let worked = false;
         let state = "draft";
@@ -264,7 +267,7 @@
                     }
                 }
             }
-            if (!modern && example) {
+            if (!modern && example && select !== threadForceUnit) {
                 const table = select.id === "forceUnit" ? forceUnits :
                     select.id === "pressureUnit" ? stressUnits : null;
                 const field = select.closest(".input-row")?.querySelector("input[type=number]");
@@ -326,12 +329,16 @@
                     else node.value = String(value);
                 }
             }
-            if (id === "thread-strength") {
+            if (threadForceUnit) {
+                previousThreadForceUnit = threadForceUnit.value;
                 for (const [material, strength] of [["boltMaterial", "boltStrength"], ["internalMaterial", "internalStrength"]]) {
                     if (prefs.state.tools[id]?.[material] && has($(material), prefs.state.tools[id][material])) $(strength).value = "";
                 }
             }
             restoreChoices();
+            if (threadForceUnit) {
+                $("appliedLoad").value = String(convertForceToUnit(threadExampleForceN, threadForceUnit.value));
+            }
         }
 
         function reloadInputs() {
@@ -382,6 +389,14 @@
             }
         }
 
+        threadForceUnit?.addEventListener("change", () => {
+            const load = $("appliedLoad");
+            const next = threadForceUnit.value;
+            if (next !== previousThreadForceUnit && Number.isFinite(load.valueAsNumber)) {
+                load.value = String(convertForceToUnit(convertForce(load.valueAsNumber, previousThreadForceUnit), next));
+            }
+            previousThreadForceUnit = next;
+        });
         column.addEventListener("input", edited);
         column.addEventListener("change", (event) => {
             const select = event.target;
