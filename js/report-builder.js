@@ -482,11 +482,7 @@
     // ---------- Formatting ----------
 
     function formatValue(value) {
-        if (typeof value === "number") {
-            if (value === 0) return "0";
-            return String(Number(value.toPrecision(6)));
-        }
-        return String(value);
+        return formatEngineeringValue(value, { grouped: false, locale: "en-US" });
     }
 
     // ---------- Calculator-page integration ----------

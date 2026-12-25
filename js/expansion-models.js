@@ -250,6 +250,9 @@ const expansionModels = (() => {
         for (const field of [...model.inputs, ...model.outputs]) {
             if (field.group) groups[field.group] = expansionGroups[field.group];
         }
+        if (id === "multilayer-insulation") {
+            groups.diameter = { ...groups.diameter, label: "Layer thickness" };
+        }
         function activeInputs(values) {
             const selections = { ...values };
             for (const field of model.inputs) {

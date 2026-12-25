@@ -43,10 +43,10 @@ function calculateBoltTorque() {
     const output = convertMomentToUnit(torqueNm, outputUnit);
 
     // Format values once, reuse them
-    const formattedOutput = output.toLocaleString(undefined, { maximumFractionDigits: 2 });
-    const formattedTorqueNm = torqueNm.toLocaleString(undefined, { maximumFractionDigits: 2 });
-    const formattedDiameterM = diameterM.toFixed(4);
-    const formattedLoadN = loadN.toLocaleString();
+    const formattedOutput = formatEngineeringValue(output);
+    const formattedTorqueNm = formatEngineeringValue(torqueNm);
+    const formattedDiameterM = formatEngineeringValue(diameterM);
+    const formattedLoadN = formatEngineeringValue(loadN);
 
     resultPanel.innerHTML = `
         <h3>Result</h3>

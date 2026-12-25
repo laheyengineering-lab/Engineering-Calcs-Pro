@@ -12,7 +12,7 @@ function memoryStorage(initial = {}) {
 }
 
 function setup(storage = memoryStorage()) {
-    const { window } = loadCore(['js/report-builder.js']);
+    const { window } = loadCore(['js/engineering-units.js', 'js/report-builder.js']);
     const api = window.FormulaFoundryReport;
     return { api, storage, store: api.createProjectStore(storage) };
 }

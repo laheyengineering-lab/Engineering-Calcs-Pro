@@ -4,6 +4,21 @@
 // All unit conversions to SI base units
 // ======================================================
 
+// Display only: keep the original value in calculation, storage and transfer paths.
+function formatEngineeringValue(value, { digits = 6, grouped = true, locale } = {}) {
+    if (typeof value !== "number") return String(value);
+    if (!Number.isFinite(value)) return "—";
+    if (value === 0) return "0";
+
+    const magnitude = Math.abs(value);
+    const scientific = magnitude < 1e-3 || magnitude >= 1e9;
+    return value.toLocaleString(locale, {
+        maximumSignificantDigits: digits,
+        notation: scientific ? "scientific" : "standard",
+        useGrouping: grouped
+    }).replace(/E(?=[-+0-9])/, "e");
+}
+
 // ========== UNIT CONVERSION SYSTEMS ==========
 
 // ========== FORCE (Base: Newtons) ==========

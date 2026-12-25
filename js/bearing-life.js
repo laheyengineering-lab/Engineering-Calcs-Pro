@@ -46,20 +46,20 @@ function calculateBearingLife() {
 
         bearingResultPanel.innerHTML = `
             <h3>Result</h3>
-            <div class="result-value">L<sub>10</sub> = ${lifeMillionRevolutions.toLocaleString(undefined, { maximumFractionDigits: 6 })} million rev</div>
+            <div class="result-value">L<sub>10</sub> = ${formatEngineeringValue(lifeMillionRevolutions, { digits: 8 })} million rev</div>
             <hr>
-            <p><strong>Life in Revolutions:</strong> ${lifeRevolutions.toLocaleString(undefined, { maximumFractionDigits: 2 })} rev</p>
-            <p><strong>Life in Operating Hours:</strong> ${lifeHours.toLocaleString(undefined, { maximumFractionDigits: 3 })} h</p>
-            <p><strong>Selected Exponent:</strong> p = ${exponent.toLocaleString(undefined, { maximumFractionDigits: 6 })} (${safeBearingType} bearing)</p>
+            <p><strong>Life in Revolutions:</strong> ${formatEngineeringValue(lifeRevolutions)} rev</p>
+            <p><strong>Life in Operating Hours:</strong> ${formatEngineeringValue(lifeHours)} h</p>
+            <p><strong>Selected Exponent:</strong> p = ${formatEngineeringValue(exponent)} (${safeBearingType} bearing)</p>
             ${loadWarning}
             <hr>
             <p><strong>Calculation Summary</strong></p>
             <p>L<sub>10</sub> = (C/P)<sup>p</sup></p>
-            <p>L<sub>10</sub> = (${dynamicLoadRatingN.toLocaleString(undefined, { maximumFractionDigits: 2 })} N / ${equivalentLoadN.toLocaleString(undefined, { maximumFractionDigits: 2 })} N)<sup>${exponent.toLocaleString(undefined, { maximumFractionDigits: 6 })}</sup></p>
-            <p>= <strong>${lifeMillionRevolutions.toLocaleString(undefined, { maximumFractionDigits: 6 })} million rev</strong></p>
+            <p>L<sub>10</sub> = (${formatEngineeringValue(dynamicLoadRatingN)} N / ${formatEngineeringValue(equivalentLoadN)} N)<sup>${formatEngineeringValue(exponent)}</sup></p>
+            <p>= <strong>${formatEngineeringValue(lifeMillionRevolutions, { digits: 8 })} million rev</strong></p>
             <p>L<sub>10h</sub> = (L<sub>10</sub> × 10⁶) / (60n)</p>
-            <p>L<sub>10h</sub> = (${lifeMillionRevolutions.toLocaleString(undefined, { maximumFractionDigits: 6 })} × 10⁶) / (60 × ${speedRpm.toLocaleString(undefined, { maximumFractionDigits: 6 })} rpm)</p>
-            <p>= <strong>${lifeHours.toLocaleString(undefined, { maximumFractionDigits: 3 })} h</strong></p>
+            <p>L<sub>10h</sub> = (${formatEngineeringValue(lifeMillionRevolutions, { digits: 8 })} × 10⁶) / (60 × ${formatEngineeringValue(speedRpm)} rpm)</p>
+            <p>= <strong>${formatEngineeringValue(lifeHours)} h</strong></p>
         `;
         drawing?.publish({ lifeMillions: lifeMillionRevolutions, lifeHours });
     } catch (error) {

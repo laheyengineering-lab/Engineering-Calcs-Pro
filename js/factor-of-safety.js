@@ -94,17 +94,17 @@ function calculateFactorOfSafety() {
 
             fosResultPanel.innerHTML = `
                 <h3>Result</h3>
-                <div class="result-value">FoS = ${fosValue.toLocaleString(undefined, { maximumFractionDigits: 6 })}</div>
+                <div class="result-value">FoS = ${formatEngineeringValue(fosValue)}</div>
                 <hr>
-                <p><strong>Capacity/Strength:</strong> ${strengthDisplay.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${escapeHtml(strengthUnit)}</p>
+                <p><strong>Capacity/Strength:</strong> ${formatEngineeringValue(strengthDisplay)} ${escapeHtml(strengthUnit)}</p>
                 <p><strong>Strength provenance:</strong> ${escapeHtml(provenance)}</p>
-                <p><strong>Applied Stress:</strong> ${appliedDisplay.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${escapeHtml(appliedStressUnit)}</p>
+                <p><strong>Applied Stress:</strong> ${formatEngineeringValue(appliedDisplay)} ${escapeHtml(appliedStressUnit)}</p>
                 <p><strong>Interpretation:</strong> ${escapeHtml(interpretation)}</p>
                 <hr>
                 <p><strong>Calculation Summary</strong></p>
                 <p>FoS = Strength / Applied Stress</p>
-                <p>FoS = ${strengthPa.toLocaleString(undefined, { maximumFractionDigits: 2 })} Pa / ${appliedStressPa.toLocaleString(undefined, { maximumFractionDigits: 2 })} Pa</p>
-                <p>= <strong>${fosValue.toLocaleString(undefined, { maximumFractionDigits: 6 })}</strong></p>
+                <p>FoS = ${formatEngineeringValue(strengthPa)} Pa / ${formatEngineeringValue(appliedStressPa)} Pa</p>
+                <p>= <strong>${formatEngineeringValue(fosValue)}</strong></p>
             `;
             window.FormulaFoundryCalculatorDiagramPage?.publish({ factor: fosValue });
             return;
@@ -130,16 +130,16 @@ function calculateFactorOfSafety() {
 
         fosResultPanel.innerHTML = `
             <h3>Result</h3>
-            <div class="result-value">FoS = ${fosValue.toLocaleString(undefined, { maximumFractionDigits: 6 })}</div>
+            <div class="result-value">FoS = ${formatEngineeringValue(fosValue)}</div>
             <hr>
-            <p><strong>Capacity/Failure Load:</strong> ${failureDisplay.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${escapeHtml(failureLoadUnit)}</p>
-            <p><strong>Applied Load:</strong> ${appliedDisplay.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${escapeHtml(appliedLoadUnit)}</p>
+            <p><strong>Capacity/Failure Load:</strong> ${formatEngineeringValue(failureDisplay)} ${escapeHtml(failureLoadUnit)}</p>
+            <p><strong>Applied Load:</strong> ${formatEngineeringValue(appliedDisplay)} ${escapeHtml(appliedLoadUnit)}</p>
             <p><strong>Interpretation:</strong> ${escapeHtml(interpretation)}</p>
             <hr>
             <p><strong>Calculation Summary</strong></p>
             <p>FoS = Failure Load / Applied Load</p>
-            <p>FoS = ${failureLoadN.toLocaleString(undefined, { maximumFractionDigits: 2 })} N / ${appliedLoadN.toLocaleString(undefined, { maximumFractionDigits: 2 })} N</p>
-            <p>= <strong>${fosValue.toLocaleString(undefined, { maximumFractionDigits: 6 })}</strong></p>
+            <p>FoS = ${formatEngineeringValue(failureLoadN)} N / ${formatEngineeringValue(appliedLoadN)} N</p>
+            <p>= <strong>${formatEngineeringValue(fosValue)}</strong></p>
         `;
         window.FormulaFoundryCalculatorDiagramPage?.publish({ factor: fosValue });
     } catch (error) {

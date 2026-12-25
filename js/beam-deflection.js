@@ -120,7 +120,7 @@ function beamDeflectionEscape(value) {
 }
 
 function beamDeflectionFormat(value, digits = 6) {
-    return Number(value).toLocaleString(undefined, { maximumSignificantDigits: digits });
+    return formatEngineeringValue(value, { digits });
 }
 
 function beamDeflectionProfileInputs(profile) {

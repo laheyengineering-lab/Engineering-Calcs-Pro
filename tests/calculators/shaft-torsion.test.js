@@ -36,6 +36,25 @@ describe('shaft torsion calculator', () => {
         expect(extractNumber(resultText, /= ([\d.,e+-]+) rad/i)).toBeCloseTo(0.020372, 5);
     });
 
+    it('reproduces the solid benchmark with an inch diameter and foot length', () => {
+        const { document, window } = setup();
+        setSelectValue(document, 'shaftType', 'solid');
+        setInputValue(document, 'torque', 500);
+        setInputValue(document, 'outerDiameter', 50 / 25.4);
+        setInputValue(document, 'length', 2 / 0.3048);
+        setInputValue(document, 'shearModulus', 80);
+        setSelectValue(document, 'torqueUnit', 'N·m');
+        setSelectValue(document, 'diameterUnit', 'in');
+        setSelectValue(document, 'lengthUnit', 'ft');
+        setSelectValue(document, 'modulusUnit', 'GPa');
+        setSelectValue(document, 'stressUnit', 'MPa');
+
+        window.calculateShaftTorsion();
+
+        expect(extractLeadingNumber(getResultValueText(document))).toBeCloseTo(20.3718, 4);
+        expect(getResultText(document)).toContain('0.0203718 rad');
+    });
+
     it('calculates hollow-shaft behavior with the implemented formula set', () => {
         const { document, window } = setup();
 

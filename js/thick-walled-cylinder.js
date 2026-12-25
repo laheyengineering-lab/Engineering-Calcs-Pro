@@ -14,7 +14,7 @@ function thickCylinderEl(id) {
 }
 
 function thickCylinderFmt(value) {
-    return Number(value.toPrecision(6)).toLocaleString(undefined, { maximumSignificantDigits: 6 });
+    return formatEngineeringValue(value);
 }
 
 function thickCylinderClearResult() {

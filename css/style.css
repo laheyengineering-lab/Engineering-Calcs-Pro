@@ -529,6 +529,7 @@ a.calculator-card:hover h3 {
 }
 
 .katex-display {
+    position: relative;
     max-width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
@@ -537,7 +538,15 @@ a.calculator-card:hover h3 {
 }
 
 .katex {
+    position: relative;
     max-width: 100%;
+}
+
+/* Center display math when it fits; keep the leading terms reachable when it scrolls. */
+.katex-display > .katex {
+    width: max-content;
+    min-width: 100%;
+    max-width: none;
 }
 
 .engineering-diagram {
@@ -816,10 +825,6 @@ button:disabled {
     max-width: 100%;
 }
 
-.example-box .katex-display > .katex {
-    min-width: max-content;
-}
-
 @media (max-width: 700px) {
     .example-box .katex-display > .katex {
         font-size: 1em;
@@ -935,6 +940,12 @@ footer,
     /* Compact context between the header and the inputs */
     .calculator-header {
         margin-bottom: var(--space-3);
+    }
+
+    .calculator-header h1,
+    .calculator-box,
+    .example-box {
+        overflow-wrap: anywhere;
     }
 
     .calculator-context {

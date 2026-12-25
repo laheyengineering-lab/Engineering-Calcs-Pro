@@ -520,8 +520,9 @@ describe('report integration', () => {
         const entry = store.addEntry(built.snapshot).entry;
         expect(entry.study.kind).toBe('sweep');
         expect(entry.tables[0].rows).toHaveLength(4);
-        expect(entry.tables[0].rows[3]).toEqual(['120', 'FAILED', expect.stringMatching(/smaller than the bore/)]);
+        expect(entry.tables[0].rows[3]).toEqual([120, 'FAILED', expect.stringMatching(/smaller than the bore/)]);
         expect(entry.chart.points[3]).toEqual({ x: 120, y: null });
+        expect(entry.tables[0].rows[1].slice(0, 2)).toEqual([sweep.points[1].x, sweep.points[1].y]);
         expect(entry.chart.xLabel).toMatch(/\[mm\]/);
         expect(entry.chart.yLabel).toMatch(/\[kN\]/);
         expect(entry.warnings.join(' ')).toMatch(/model-based exploration/);

@@ -627,6 +627,12 @@ def main():
                                                    for before, after in zip(before_renders, renders, strict=True)), (
                                             f"{paper}: rendered PDF pages changed after live edit"
                                         )
+                if not args.negative_control and preview is None:
+                    # The approved CI driver invokes this entry point for clean runs.
+                    # Keep FF-004's cases and control outputs isolated.
+                    import_module("calculator-trust").run(
+                        browser, browser_page, katex, output / "calculator-trust", index["runner_commit"], evidence.PAPERS
+                    )
                 browser.close()
             assert not args.negative_control, "Negative control unexpectedly passed"
         index["outcome"] = "passed"
