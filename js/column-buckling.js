@@ -142,8 +142,8 @@ function resetColumnBucklingCalculator() {
     bucklingBoundaryConditionSelect.value = "pinned-pinned";
 
     bucklingLengthUnitSelect.value = "m";
-    bucklingOuterDiameterUnitSelect.value = "m";
-    bucklingInnerDiameterUnitSelect.value = "m";
+    bucklingOuterDiameterUnitSelect.value = "mm";
+    bucklingInnerDiameterUnitSelect.value = "mm";
     bucklingForceUnitSelect.value = "kN";
     bucklingInertiaUnitSelect.value = "m⁴";
     bucklingModulusUnitSelect.value = "GPa";

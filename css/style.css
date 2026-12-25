@@ -1570,3 +1570,67 @@ footer,
 .expansion-field input, .expansion-field select { width: 100%; min-width: 0; }
 #expansionTransfer { margin-block: .85rem; }
 #transferContext { overflow-wrap: anywhere; }
+
+/* Calculator workbench */
+.workbench-page .calculator-context { display: none; }
+
+.workbench-page .calculator-layout {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr);
+}
+
+.workbench-page .theory-column { order: 0; }
+
+.workbench-controls,
+.workbench-tool-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+.workbench-controls select { max-width: 100%; }
+.workbench-controls a,
+.workbench-detail summary { padding-block: 0.5rem; }
+.workbench-tool-list li { margin-block: 0.4rem; }
+
+.workbench-detail { margin-block: 0.75rem; }
+.workbench-detail summary,
+#workbenchHome > summary { cursor: pointer; font-weight: 650; }
+.workbench-detail summary:focus-visible,
+.workbench-controls a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+.workbench-example,
+.workbench-state { color: var(--color-text-muted); font-size: var(--text-sm); }
+.workbench-state { font-weight: 650; }
+.workbench-state[data-workbench-state="invalid"] { color: var(--color-text); }
+
+.workbench-page #result,
+.workbench-page #workbench-inputs { scroll-margin-top: 4rem; }
+.workbench-page .section-grid { min-width: 0; }
+.workbench-result-summary {
+    position: sticky;
+    top: calc(var(--toolbar, 0px) + 0.5rem);
+    z-index: 2;
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.35rem 0.6rem;
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.35rem;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}
+
+.workbench-result-summary[hidden] { display: none; }
+.workbench-page #workbench-inputs :is(input, select, button, a) { scroll-margin-block: 4rem 1rem; }
+.calculator-box:has(:is(input, select, button):focus-visible) > .workbench-result-summary { position: static; }
+.workbench-table-scroll { overflow-x: auto; }
+.workbench-table-scroll .result-table :is(td, th):not(:first-child) { white-space: nowrap; }
+.workbench-table-scroll .result-table { min-width: 16rem; }
+
+@media (max-width: 550px), (max-height: 530px) {
+    .workbench-result-summary { position: static; }
+}

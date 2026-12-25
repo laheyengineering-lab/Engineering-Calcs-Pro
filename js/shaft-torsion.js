@@ -187,8 +187,8 @@ function resetShaftTorsionCalculator() {
     torsionShearModulusInput.value = "";
     
     torsionTorqueUnitSelect.value = "N·m";
-    torsionDiameterUnitSelect.value = "m";
-    torsionInnerDiameterUnitSelect.value = "m";
+    torsionDiameterUnitSelect.value = "mm";
+    torsionInnerDiameterUnitSelect.value = "mm";
     torsionLengthUnitSelect.value = "m";
     torsionModulusUnitSelect.value = "GPa";
     torsionStressUnitSelect.value = "MPa";

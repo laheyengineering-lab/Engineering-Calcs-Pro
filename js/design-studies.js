@@ -684,6 +684,37 @@
 
     // ---------- Init ----------
 
+    function openGuidedPump() {
+        const adapter = S.getAdapter("pump-hydraulic-power");
+        try {
+            const handoff = FluidSystemTransfer.receiveStudy();
+            if (!handoff) throw new Error("No pump result was transferred in this tab.");
+            const study = S.createStudy("Guided project · Pump duty", adapter.id);
+            let scenario = S.createScenario(adapter, "Transferred pump duty");
+            for (const [id, unit] of Object.entries(handoff.units)) scenario = S.setScenarioUnit(adapter, scenario, id, unit);
+            for (const [id, value] of Object.entries(handoff.inputs)) scenario = S.setScenarioInput(adapter, scenario, id, value);
+            const calculated = S.calculateScenario(adapter, scenario);
+            if (calculated.status !== "calculated") throw new Error(calculated.error || "The pump baseline is invalid.");
+            studies.push(S.addScenario(study, calculated));
+            persist();
+            openStudy(study.id);
+            const flow = calculated.inputs.flow;
+            sweepForm = { ...sweepForm, inputId: "flow", outputId: "shaftPower",
+                start: String(flow > 0 ? flow / 2 : 0), end: String(flow > 0 ? flow * 1.5 : 1), count: "7" };
+            const heading = $("sweepHeading");
+            const guide = el("p", null, "4 of 4 · Run the flow sweep at fixed pressure rise and efficiency. Add the sweep to your project report, then open Project Reports to export JSON or print.");
+            const report = el("a", null, " Open Project Reports");
+            report.href = "report.html";
+            guide.append(report);
+            heading.after(guide);
+            renderSweepForm();
+            heading.scrollIntoView();
+        } catch (error) {
+            status(error.message + " You can start a new guided project from the homepage.", true);
+        }
+        history.replaceState(null, "", location.pathname + location.hash);
+    }
+
     function init() {
         const calcSelect = $("newStudyCalculator");
         const supported = $("supportedList");
@@ -733,6 +764,7 @@
             persist(); renderScenarios(); renderComparison(); renderSweepForm();
         });
         renderAll();
+        if (new URLSearchParams(location.search).get("guide") === "pump") openGuidedPump();
     }
 
     if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", init);
