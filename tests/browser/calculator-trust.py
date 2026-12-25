@@ -1,5 +1,6 @@
 """Batched Chromium regression evidence for FF-010."""
 import json
+import os
 import re
 import subprocess
 from contextlib import contextmanager
@@ -99,6 +100,78 @@ def search(page, keyword, route):
 
 VISUAL_TOOLS = ["column-buckling", "multilayer-insulation", "thermal-expansion",
                 "pipe-pressure-drop", "hertzian-contact", "rlc-impedance"]
+
+
+def narrow_evidence(page, origin, folder):
+    cylinder = "/calculators/cylinder-force.html"
+    open_page(page, origin, cylinder)
+    expect(page.locator(".formula-box .katex-display math").first).to_be_attached()
+    fields = {"boreDiameter": "100", "rodDiameter": "50", "workingPressure": "100", "efficiency": "90"}
+    for name, value in fields.items():
+        page.locator("#" + name).fill(value)
+    for name, unit in {"distanceUnit": "mm", "pressureUnit": "bar", "forceUnit": "kN"}.items():
+        expect(page.locator("#" + name)).to_have_value(unit)
+    calculate = page.get_by_role("button", name="Calculate", exact=True)
+    calculate.click()
+    values = page.locator("#result .result-value")
+    expect(values).to_have_text(["Extension: 78.5398 kN", "Retraction: 58.9049 kN"])
+    layout(page, 320)
+    bounds = {}
+    for label, locator in {**{name: page.locator("#" + name) for name in fields},
+                           "calculate": calculate, "extension": values.first, "retraction": values.last}.items():
+        expect(locator).to_be_visible()
+        locator.scroll_into_view_if_needed()
+        box = locator.bounding_box()
+        assert box and 0 <= box["x"] < box["x"] + box["width"] <= 320, (label, box)
+        assert 0 <= box["y"] < box["y"] + box["height"] <= page.viewport_size["height"], (label, box)
+        bounds[label] = box
+    capture(page, folder, "cylinder-force-solved")
+
+    hertz = "/calculators/hertzian-contact.html"
+    open_page(page, origin, hertz)
+    example = page.locator(".example-box")
+    expect(example).to_contain_text("50 mm (equivalent R = 12.5 mm), F = 1000 N")
+    expect(example).to_contain_text("E = 200 GPa and ν = 0.30")
+    equations = {}
+    for name, source in {"sphere-radius": "109.89", "sphere-pressure": "2464"}.items():
+        display = example.locator(".katex-display").filter(has=page.locator("annotation", has_text=source))
+        expect(display).to_have_count(1)
+        expect(display.locator("math")).to_be_attached()
+        layout(page, 320)
+        positions = {}
+        for side in ("start", "end"):
+            geometry = display.evaluate("""(node, side) => {
+                node.scrollLeft = side === "start" ? 0 : node.scrollWidth;
+                const port = node.getBoundingClientRect();
+                const terms = [...node.querySelectorAll(".katex-html .base")]
+                    .map(term => term.getBoundingClientRect());
+                return {scroll: node.scrollLeft, width: node.clientWidth, content: node.scrollWidth,
+                    portLeft: port.left, portRight: port.right, terms: terms.length,
+                    first: Math.min(...terms.map(term => term.left)),
+                    last: Math.max(...terms.map(term => term.right))};
+            }""", side)
+            assert geometry["terms"] and 0 <= geometry["portLeft"] < geometry["portRight"] <= 320, geometry
+            if side == "start":
+                assert geometry["first"] >= geometry["portLeft"] - 1, geometry
+            else:
+                assert geometry["last"] <= geometry["portRight"] + 1, geometry
+                assert abs(geometry["scroll"] - (geometry["content"] - geometry["width"])) <= 1, geometry
+            filename = f"hertzian-contact-{name}-{side}.png"
+            display.screenshot(path=folder / filename, animations="disabled")
+            positions[side] = {"capture": filename, **geometry}
+        equations[name] = {"tex": display.locator("annotation").text_content(), "positions": positions}
+
+    return {
+        "viewport_css_px": 320,
+        "cylinder_force": {"route": cylinder, "inputs": {"bore_mm": 100, "rod_mm": 50,
+                            "pressure_bar": 100, "efficiency_percent": 90},
+                           "results": ["78.5398 kN extension", "58.9049 kN retraction"],
+                           "capture": "cylinder-force-solved.png", "bounds_css_px": bounds},
+        "hertzian_contact": {"route": hertz, "worked_inputs": {"diameters_mm": [50, 50],
+                             "equivalent_radius_mm": 12.5, "force_N": 1000,
+                             "elastic_moduli_GPa": [200, 200], "poisson_ratios": [0.3, 0.3]},
+                             "equations": equations}
+    }
 
 
 def visual_cases(page, origin, folder, width):
@@ -303,6 +376,7 @@ def print_report(page, output, papers):
 def run(browser, browser_page, katex, output, head, papers):
     output.mkdir()
     index = {"runner_commit": head, "browser": browser.version, "target": "local",
+             "ci_run_id": os.environ.get("GITHUB_RUN_ID"), "ci_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
              "assignment": "FF-010", "outcome": "incomplete", "passed": [],
              "limitations": ["Local 404 status exercises the static-host convention",
                              "Chromium keyboard and MathML assertions; physical device and screen reader review pending"]}
@@ -313,6 +387,8 @@ def run(browser, browser_page, katex, output, head, papers):
                 folder.mkdir()
                 with browser_page(browser, width, origin, katex) as page:
                     route_count = visual_cases(page, origin, folder, width)
+                    if width == 320:
+                        index["narrow_evidence"] = narrow_evidence(page, origin, folder)
                 index["passed"].append(f"A01–A07 regressions, {route_count} calculator routes and "
                                        f"{len(WORKFLOWS)} workflow layouts at {width} CSS px")
             with browser_page(browser, 1440, origin, katex) as page:
