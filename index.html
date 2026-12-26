@@ -66,6 +66,22 @@
     </section>
 
     <div class="container">
+        <ul class="home-pillars" id="platformFeatures" aria-label="Platform features">
+            <li><a href="#catalog">Calculators</a><p>Solve one engineering relationship.</p></li>
+            <li><a href="projects.html">Connected Engineering Projects</a><p>Transfer loads and pump duty or try the <a href="projects.html#assistant">Simulated assistant</a>.</p></li>
+            <li><a href="design-studies.html">Design Studies</a><p>Compare scenarios and sweep calculator inputs.</p></li>
+            <li><a href="workflows/index.html">Engineering Workflows</a><p>Connect calculations to analyze a system.</p></li>
+            <li><a href="report.html">Project Reports</a><p>Assemble and document results.</p></li>
+        </ul>
+
+        <section class="content-card" aria-labelledby="first-project">
+            <h2 id="first-project">First project · size a pump duty point</h2>
+            <p>Follow a water line from pipe flow to friction loss and pump power. Sweep the duty flow and export your results.</p>
+            <a href="calculators/pipe-flow.html?guide=1#workbench-inputs">Start the guided project</a>
+        </section>
+        <details class="content-card" id="workbenchHome">
+            <summary>Recent tools, favorites and unit preferences</summary>
+        </details>
         <section class="home-catalog" id="catalog" aria-labelledby="catalog-title" tabindex="-1">
             <h2 id="catalog-title">Calculator catalog</h2>
             <form class="search-box home-search" role="search" onsubmit="return false">
@@ -82,14 +98,6 @@
             </form>
             <p class="search-status" id="searchStatus" role="status"></p>
         </section>
-
-        <ul class="home-pillars" id="platformFeatures" aria-label="Platform features">
-            <li><a href="#catalog">Calculators</a><p>Solve one engineering relationship.</p></li>
-            <li><a href="projects.html">Connected Engineering Projects</a><p>Transfer loads and pump duty or try the <a href="projects.html#assistant">Simulated assistant</a>.</p></li>
-            <li><a href="design-studies.html">Design Studies</a><p>Compare scenarios and sweep calculator inputs.</p></li>
-            <li><a href="workflows/index.html">Engineering Workflows</a><p>Connect calculations to analyze a system.</p></li>
-            <li><a href="report.html">Project Reports</a><p>Assemble and document results.</p></li>
-        </ul>
 
         <div class="home-results">
             <div class="home-catalog-results">
@@ -131,6 +139,8 @@
 <script src="js/homepage.js"></script>
 
 <script src="js/report-builder.js"></script>
+<script src="js/workbench-preferences.js"></script>
+<script src="js/workbench.js"></script>
 </body>
 
 </html>

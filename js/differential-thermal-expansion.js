@@ -189,10 +189,11 @@ function calculateDifferentialThermalExpansion() {
     }
     html += `
         <p><small>Positive expansion = lengthening; negative = contraction. Positive differential means member A lengthens more than member B.</small></p>
+        <div class="workbench-table-scroll" tabindex="0" role="region" aria-label="Expansion by section">
         <table class="result-table">
             <thead><tr><th>Section</th><th>L<sub>0</sub> (${escapeHtml(outUnit)})</th><th>ΔT (°C)</th><th>ΔL (${escapeHtml(outUnit)})</th></tr></thead>
             <tbody>${memberRows("A", result.memberA)}${result.memberB ? memberRows("B", result.memberB) : ""}</tbody>
-        </table>`;
+        </table></div>`;
     if (result.memberB) {
         html += `
         <p>Member A final length: ${dteFmt(out(result.memberA.finalLength))} ${escapeHtml(outUnit)}; member B final length: ${dteFmt(out(result.memberB.finalLength))} ${escapeHtml(outUnit)}</p>

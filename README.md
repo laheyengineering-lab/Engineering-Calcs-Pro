@@ -86,6 +86,7 @@ tests/                                                     Vitest + jsdom tests
 - [Connected Engineering Projects](docs/connected-projects.md) — review shaft and fluid transfers, track revisions and capture accepted results.
 - [Shaft & Bearing System Designer](docs/shaft-bearing-workflow.md) — shaft and bearing model, engineering references, sensitivity and verification.
 - [Project reporting](docs/reporting.md) — report snapshots and print workflow.
+- [Calculator workbench and guided project](docs/workbench-usability-guide.md) — example inputs, local preferences and the first pump sweep.
 - [Fluid, thermal and practical calculators](docs/fluid-thermal-practical-calculators.md) — catalog, models, worked cases and transfer workflow.
 - [Electrical engineering calculators](docs/electrical-calculators.md) — circuit topologies, worked cases, applicability, and sources.
 - [Engineering units](docs/engineering-units.md) — shared conversion and material utilities.

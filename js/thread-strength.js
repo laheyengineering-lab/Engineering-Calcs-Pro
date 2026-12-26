@@ -122,6 +122,7 @@ function resetThreadStrengthCalculator() {
     threadElement("areaUnit").value = "mm²";
     threadElement("forceUnit").value = "N";
     threadElement("strengthUnit").value = "MPa";
+    threadElement("strengthUnit").dataset.previousUnit = "MPa";
     threadElement("result").textContent = "Ready to calculate.";
 }
 
@@ -131,14 +132,14 @@ document.addEventListener("DOMContentLoaded", () => {
     threadElement("boltMaterial").value = "";
     threadElement("internalMaterial").value = "";
     const strengthUnit = threadElement("strengthUnit");
-    let previousUnit = strengthUnit.value;
+    strengthUnit.dataset.previousUnit = strengthUnit.value;
     strengthUnit.addEventListener("change", () => {
         ["boltStrength", "internalStrength"].forEach((id) => {
             const value = threadNumber(id);
             if (Number.isFinite(value) && value > 0) {
-                threadElement(id).value = String(convertStressToUnit(convertStress(value, previousUnit), strengthUnit.value));
+                threadElement(id).value = String(convertStressToUnit(convertStress(value, strengthUnit.dataset.previousUnit), strengthUnit.value));
             }
         });
-        previousUnit = strengthUnit.value;
+        strengthUnit.dataset.previousUnit = strengthUnit.value;
     });
 });
