@@ -262,7 +262,7 @@ def scenarios(page, origin, path, width, us, selection):
             entries, expected, comparisons = scenario(tool, name, benchmark, us)
             enter(page, entries)
             calculate(page, tool, touch)
-            cards = page.locator(".ff-decision-result")
+            cards = page.locator("[data-decision-status]")
             if tool == "fillet-weld" and name == "invalid":
                 expect(page.locator("#result")).to_contain_text("Applied load must be")
                 expect(cards).to_have_count(0)
