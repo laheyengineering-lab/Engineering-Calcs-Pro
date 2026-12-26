@@ -182,6 +182,10 @@ def visual_cases(page, origin, folder, width):
         open_page(page, origin, "/calculators/" + slug + ".html")
         expect(page.locator(".formula-box .katex-display math").first).to_be_attached()
         if slug == "thermal-expansion":
+            disclosure = page.get_by_role("link", name="Theory and assumptions", exact=True)
+            if disclosure.is_visible():
+                disclosure.click()
+                expect(page.locator("#theory details").first).to_have_attribute("open", "")
             expect(page.get_by_role("heading", name="Variable Definitions")).to_have_count(1)
             page.locator("#alpha").fill("0.000012")
             page.locator("#originalLength").fill("2")

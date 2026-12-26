@@ -120,8 +120,8 @@ function calculateFilletWeld() {
 
 function resetFilletWeldCalculator() {
     ["weldLeg", "weldLength", "appliedLoad"].forEach((id) => { weldEl(id).value = ""; });
-    weldEl("weldLegUnit").value = "in";
-    weldEl("weldLengthUnit").value = "in";
+    weldEl("weldLegUnit").value = "mm";
+    weldEl("weldLengthUnit").value = "mm";
     weldEl("electrode").value = "E70XX";
     weldEl("loadDirection").value = "0";
     weldEl("designMethod").value = "LRFD";

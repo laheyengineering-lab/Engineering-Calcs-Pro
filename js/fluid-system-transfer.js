@@ -2,6 +2,7 @@
 // Each payload contains SI quantities, and the destination selects display units.
 const FluidSystemTransfer = (() => {
     const key = "formulaFoundry.fluidSystemTransfer.v1";
+    const studyKey = "formulaFoundry.guidedPumpStudy.v1";
     const routes = {
         "pipe-flow": {
             to: "pipe-pressure-drop",
@@ -42,5 +43,16 @@ const FluidSystemTransfer = (() => {
             return null;
         }
     }
-    return { routes, send, receive };
+    function sendStudy(inputs, units) {
+        sessionStorage.setItem(studyKey, JSON.stringify({ inputs, units }));
+    }
+
+    function receiveStudy() {
+        const raw = sessionStorage.getItem(studyKey);
+        if (!raw) return null;
+        sessionStorage.removeItem(studyKey);
+        return JSON.parse(raw);
+    }
+
+    return { routes, send, receive, sendStudy, receiveStudy };
 })();

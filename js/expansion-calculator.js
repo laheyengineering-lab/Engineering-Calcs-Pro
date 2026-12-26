@@ -8,6 +8,21 @@
     const resultPanel = byId("result");
     const transferAction = byId("expansionTransfer");
     const transferContext = byId("transferContext");
+    const guide = new URLSearchParams(location.search).get("guide") === "1";
+    const examples = {
+        "multilayer-insulation": { thickness1: 100, conductivity1: 0.04 },
+        "hydraulic-cylinder-speed": { bore: 100, rod: 60, stroke: 200, extensionFlow: 6, retractionFlow: 6 },
+        "pneumatic-air-consumption": { bore: 100, rod: 60, stroke: 200, gaugePressure: 500,
+            referencePressure: 100, operatingTemperature: 20, referenceTemperature: 20, frequency: 10 },
+        "wall-heat-loss": { resistance: 1 / 0.3, area: 20, inside: 20, outside: 0, duration: 10 },
+        "wall-mounting": { weight: 200, offset: 0, count: 2 }
+    };
+    const guideExamples = {
+        "pipe-flow": { diameter: 50, density: 998, dynamicViscosity: 1, flow: 60 },
+        "pipe-pressure-drop": { length: 20, roughness: 0.045, minorCoefficient: 2 },
+        "pump-hydraulic-power": { efficiency: 75 }
+    };
+    const example = guide ? guideExamples[adapter.id] : examples[adapter.id];
     const report = window.FormulaFoundryReport;
     const diagrams = window.FormulaFoundryCalculatorDiagrams;
     const diagramHost = host.querySelector("[data-diagram]");
@@ -118,6 +133,41 @@
         }
     }
 
+    for (const [id, value] of Object.entries(example || {})) {
+        const field = fields[id];
+        if (field.tagName === "SELECT") {
+            for (const option of field.options) option.defaultSelected = option.value === value;
+        } else {
+            field.defaultValue = String(value);
+        }
+    }
+
+    if (example && !guide) {
+        const note = append(form, "p", "Example inputs are loaded. Replace them with values for your case.", "workbench-example");
+        form.prepend(note);
+    }
+    if (adapter.id === "multilayer-insulation") {
+        const inputs = byId("expansionInputs");
+        const layers = append(inputs, "details", undefined, "workbench-detail");
+        append(layers, "summary", "Add material layers 2–6");
+        const films = append(inputs, "details", undefined, "workbench-detail");
+        append(films, "summary", "Add surface film resistances");
+        for (const [id, field] of Object.entries(fields)) {
+            if (/[2-6]$/.test(id)) layers.append(field.parentElement);
+            if (id.endsWith("Film")) films.append(field.parentElement);
+        }
+    }
+
+    const guideText = {
+        "pipe-flow": "1 of 4 · Calculate the flow regime for the example water line and send the flow and fluid properties to Pipe Pressure Drop. Add the result to your project report if you want to retain it.",
+        "pipe-pressure-drop": "2 of 4 · Review the transferred inputs, then calculate loss for 20 m of pipe with 0.045 mm roughness and a fitting K sum of 2. Add this result to your report and transfer the segment loss to Pump Power.",
+        "pump-hydraulic-power": "3 of 4 · Calculate shaft power with the example efficiency of 75%. The transferred loss is only this pipe segment’s friction. Add the result to your report and open the pump sweep."
+    };
+    if (guide && guideText[adapter.id]) {
+        const instructions = append(form, "p", guideText[adapter.id], "workbench-example");
+        form.prepend(instructions);
+    }
+
     for (const [key, group] of Object.entries(adapter.groups)) {
         units[key] = group.default;
         if (group.options.length === 1) continue;
@@ -151,6 +201,21 @@
 
     function offerTransfer(inputs, outputs) {
         const route = FluidSystemTransfer.routes[adapter.id];
+        if (guide && adapter.id === "pump-hydraulic-power") {
+            const next = append(transferAction, "button", "Open pump duty sweep in Design Studies");
+            next.type = "button";
+            next.addEventListener("click", () => {
+                try {
+                    FluidSystemTransfer.sendStudy(inputs, units);
+                    window.location.assign("../design-studies.html?guide=pump#sweepHeading");
+                } catch {
+                    append(transferAction, "p", "Tab storage is unavailable. Open Design Studies and enter these pump inputs manually.");
+                    append(transferAction, "a", "Open Design Studies").href = "../design-studies.html";
+                    next.disabled = true;
+                }
+            });
+            return;
+        }
         if (!route) return;
         const button = append(transferAction, "button", route.label);
         button.type = "button";
@@ -160,10 +225,12 @@
                 if (adapter.id === "pipe-flow") quantities.flow = adapter.groups.flow.toBase(outputs.flow, units.flow);
                 else quantities.pressure = adapter.groups.pressure.toBase(outputs.total, units.pressure);
                 FluidSystemTransfer.send(adapter.id, quantities, outputs.reynolds);
-                window.location.assign(route.to + ".html");
+                window.location.assign(route.to + ".html" + (guide ? "?guide=1#workbench-inputs" : ""));
             } catch {
                 transferAction.replaceChildren();
-                append(transferAction, "p", "Tab storage is unavailable. Enter the values manually on the linked calculator.");
+                append(transferAction, "p", "Tab storage is unavailable. Enter the values manually on the next calculator.");
+                append(transferAction, "a", "Open " + calculators.find((item) => item.id === route.to).name)
+                    .href = route.to + ".html" + (guide ? "?guide=1#workbench-inputs" : "");
             }
         });
     }
@@ -228,6 +295,11 @@
     });
 
     receive();
+    if (guide && adapter.id !== "pipe-flow" && !transfer) {
+        transferContext.hidden = false;
+        transferContext.textContent = "No transfer was found in this tab. Return to the guided Pipe Flow page or enter the missing inputs manually.";
+        append(transferContext, "a", " Restart the guided project").href = "pipe-flow.html?guide=1#workbench-inputs";
+    }
     refresh();
     window.FormulaFoundryRenderMath?.();
 })();
