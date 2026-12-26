@@ -61,6 +61,7 @@ function calculateBearingLife() {
             <p>L<sub>10h</sub> = (${formatEngineeringValue(lifeMillionRevolutions, { digits: 8 })} × 10⁶) / (60 × ${formatEngineeringValue(speedRpm)} rpm)</p>
             <p>= <strong>${formatEngineeringValue(lifeHours)} h</strong></p>
         `;
+        window.FormulaFoundryDecisionPage?.publish({ basicHours: lifeHours, heavyLoad: equivalentLoadN >= dynamicLoadRatingN });
         drawing?.publish({ lifeMillions: lifeMillionRevolutions, lifeHours });
     } catch (error) {
         bearingResultPanel.innerHTML = `<h3>Calculation Error</h3><p>${escapeHtml(error.message)}</p>`;
@@ -69,6 +70,7 @@ function calculateBearingLife() {
 }
 
 function resetBearingLifeCalculator() {
+    window.FormulaFoundryDecisionPage?.reset();
     bearingTypeSelect.value = "ball";
     bearingDynamicRatingInput.value = "";
     bearingEquivalentLoadInput.value = "";

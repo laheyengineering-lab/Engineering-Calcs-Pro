@@ -115,6 +115,13 @@ function calculateHertzContact() {
         <p><small>Maximum shear values use the ν ≈ 0.3 coefficients of the cited references and are indicative only. Contact pressure alone is not a fatigue, wear, yield or life assessment.</small></p>
     `;
 
+    const patchRadius = cyl ? r.halfWidth : r.contactRadius;
+    const smallestRadius = convertDistance(Math.min(raw.diameter1, raw.diameter2 ?? Infinity) / 2, distanceUnit);
+    window.FormulaFoundryDecisionPage?.publish({
+        pressure: s(r.maxPressure), configuration, shape: shape2, nu1: raw.nu1, nu2: raw.nu2,
+        radiusRatio: patchRadius / smallestRadius, unit: stressUnit
+    });
+
     if (window.FormulaFoundryReport) {
         const shapeLabel = { convex: "Convex body", flat: "Flat plate", concave: "Concave (internal) body" }[shape2];
         const inputs = [
@@ -150,6 +157,7 @@ function calculateHertzContact() {
 }
 
 function resetHertzCalculator() {
+    window.FormulaFoundryDecisionPage?.reset();
     ["diameter1", "diameter2", "contactLength", "contactForce", "modulus1", "poisson1", "modulus2", "poisson2"].forEach((id) => { hertzEl(id).value = ""; });
     hertzEl("configuration").value = "cylinders";
     hertzEl("shape2").value = "convex";

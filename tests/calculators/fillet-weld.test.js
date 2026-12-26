@@ -56,14 +56,13 @@ describe('fillet weld calculator', () => {
         expect(extractNumber(text, /Required Weld Leg Size: ([\d.,]+) in/)).toBeCloseTo(0.11226, 4);
     });
 
-    it('calculates utilization, remaining capacity, and PASS/REVIEW status', () => {
+    it('calculates utilization and signed remaining capacity', () => {
         const pass = run({ appliedLoad: 33410 }, { designMethod: 'LRFD' });
         expect(extractNumber(pass.text, /Utilization: ([\d.,]+)/)).toBeCloseTo(0.5, 2);
-        expect(pass.text).toContain('PASS');
         expect(extractNumber(pass.text, /Remaining Capacity: ([\d.,]+) lbf/) / KIP).toBeCloseTo(33.41, 1);
 
         const fail = run({ appliedLoad: 80000 }, { designMethod: 'LRFD' });
-        expect(fail.text).toContain('REVIEW / INADEQUATE');
+        expect(extractNumber(fail.text, /Remaining Capacity: (-[\d.,]+) lbf/) / KIP).toBeCloseTo(-13.19, 1);
     });
 
     it('allows an explicit zero applied load', () => {

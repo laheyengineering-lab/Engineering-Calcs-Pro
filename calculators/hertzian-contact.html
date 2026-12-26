@@ -172,6 +172,7 @@
     <select id="stressUnit" class="output-select"><option selected>MPa</option><option>GPa</option><option>psi</option><option>ksi</option><option>Pa</option></select>
     <label class="input-label" for="contactUnit">Contact Dimension Units</label>
     <select id="contactUnit" class="output-select"><option selected>mm</option><option>µm</option><option>in</option><option>cm</option><option>m</option></select>
+    <details class="ff-decision-controls" data-engineering-decisions="hertzian-contact"></details>
     <div class="button-row">
         <button type="button" onclick="calculateHertzContact()">Calculate</button>
         <button type="button" class="secondary-button" onclick="resetHertzCalculator()">Reset</button>
@@ -241,6 +242,8 @@
 <script src="../js/diagram-renderers-structural.js"></script>
 <script src="../js/calculator-diagram-pages.js"></script>
 <script src="../js/report-builder.js"></script>
+<script src="../js/engineering-decision-checks.js"></script>
+<script src="../js/engineering-decision-page.js"></script>
 <script src="../js/hertzian-contact.js"></script>
 <script src="../js/workbench-preferences.js"></script>
 <script src="../js/workbench.js"></script>

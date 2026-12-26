@@ -246,6 +246,7 @@ function calculateBeamDeflection() {
             <p><small>Assumptions: linear-elastic homogeneous material, small deflection, prismatic beam with constant E and I, Euler–Bernoulli theory (shear deformation neglected), static loading, and ideal pin/roller or fixed-free supports. Not suitable where shear deformation, plasticity, local/lateral buckling, connection flexibility, support settlement, or dynamic effects dominate. Deflected-shape sketches are schematic, not to scale.</small></p>
         `;
         if (typeof window.FormulaFoundryRenderMath === "function") window.FormulaFoundryRenderMath();
+        window.FormulaFoundryDecisionPage?.publish({ spanM, actual: deflectionOutput, unit: deflectionUnit });
         updateBeamDeflectionDiagram(false, { maxDeflection: deflectionMagnitude, deflectionUnit });
 
         if (window.FormulaFoundryReport) {
@@ -314,6 +315,7 @@ function calculateBeamDeflection() {
 }
 
 function resetBeamDeflectionCalculator() {
+    window.FormulaFoundryDecisionPage?.reset();
     beamLengthInput.value = "";
     pointLoadInput.value = "";
     distributedLoadInput.value = "";

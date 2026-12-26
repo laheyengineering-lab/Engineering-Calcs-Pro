@@ -277,6 +277,9 @@
                 for (const warning of warnings) append(messages, "li", warning);
             }
             resultPanel.dataset.resultState = "calculated";
+            if (adapter.id === "wall-heat-loss") {
+                window.FormulaFoundryDecisionPage?.publish({ actual: result.heatRate, unit: units.heatRate });
+            }
             const provenance = transferSummary(inputs);
             report.recordResult({
                 calculatorId: adapter.id, calculatorName: adapter.name, title: adapter.name, path: adapter.path,
