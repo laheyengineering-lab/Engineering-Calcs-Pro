@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+from math import isclose
 import os
 from pathlib import Path
 import re
@@ -106,6 +107,64 @@ def check_thread_result(page, force_unit="kN", load="10", capacity="67.44"):
 
 def thread_report_entries(page):
     return page.evaluate("FormulaFoundryReport.store.load().entries")
+
+
+def check_thread_pitch(page, folder):
+    pitch = page.locator("#threadPitch")
+    unit = page.locator("#pitchUnit")
+    reset = page.get_by_role("button", name="Reset", exact=True)
+    expected_tpi = 25.4 / 1.75
+
+    def check(expected_unit, expected_value):
+        expect(unit).to_have_value(expected_unit)
+        value = float(pitch.input_value())
+        assert isclose(value, expected_value, rel_tol=1e-12), (expected_unit, value, expected_value)
+        return value
+
+    check("mm", 1.75)
+    for choice, value in [("in", 1.75 / 25.4), ("TPI", expected_tpi), ("mm", 1.75), ("TPI", expected_tpi)]:
+        unit.select_option(choice)
+        check(choice, value)
+        click_calculate(page)
+        check_thread_result(page)
+
+    page.reload(wait_until="domcontentloaded")
+    check("TPI", expected_tpi)
+    click_calculate(page)
+    check_thread_result(page)
+
+    pitch.fill("20")
+    unit.select_option("mm")
+    check("mm", 1.27)
+    unit.select_option("TPI")
+    check("TPI", 20)
+    reset.click()
+    click_calculate(page)
+    saved_tpi = check("TPI", expected_tpi)
+    check_thread_result(page)
+    shot = capture(page, folder, "thread-reset-remembered-tpi")
+
+    for value in ["0", "-1", ""]:
+        pitch.fill(value)
+        unit.select_option("mm")
+        expect(pitch).to_have_value(value)
+        unit.select_option("TPI")
+        expect(pitch).to_have_value(value)
+        page.get_by_role("button", name="Calculate", exact=True).click()
+        expect(page.locator(".workbench-state")).to_have_attribute("data-workbench-state", "invalid")
+
+    reset.click()
+    check("TPI", expected_tpi)
+    page.get_by_text("Workbench preferences", exact=True).click()
+    prefs = page.get_by_label("Small dimensions")
+    prefs.select_option("in")
+    check("in", 1.75 / 25.4)
+    prefs.select_option("mm")
+    check("mm", 1.75)
+    click_calculate(page)
+    check_thread_result(page)
+    prefs.select_option("")
+    return shot, saved_tpi
 
 
 def check_thread_preferences(page, origin, folder, pinned_report):
@@ -258,6 +317,9 @@ def priorities(browser, origin, baseline, out, index):
                     more_shots, load = check_thread_preferences(page, origin, folder, pinned_report)
                     shots.extend(more_shots)
                     extra["thread_report_load"] = load
+                    pitch_shot, pitch_tpi = check_thread_pitch(page, folder)
+                    shots.append(pitch_shot)
+                    extra["thread_pitch_tpi"] = pitch_tpi
                 assert not errors, errors
                 index.append({"width": width, "tool": tool, "path": str(folder.relative_to(out)),
                               "browser_actions_ms": {"baseline": round(before, 1), "workbench": round(elapsed, 1)},

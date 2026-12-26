@@ -89,13 +89,16 @@
     }
 
     const threadExampleForceN = 10_000;
+    const threadExamplePitchM = 0.00175;
+    const threadPitchFromMeters = (meters, unit) =>
+        unit === "TPI" ? distanceUnits.in / meters : convertDistanceToUnit(meters, unit);
     const examples = {
         "differential-thermal-expansion": ["Free expansion of a steel pin and aluminum sleeve.", {
             secA1Material: "carbon-steel", secA1Length: 500, secA1Ti: 20, secA1Tf: 100,
             secB1Material: "aluminum", secB1Length: 500, secB1Ti: 20, secB1Tf: 100
         }],
         "thread-strength": ["M12 × 1.75 geometry, 84.3 mm² tensile stress area, and a 10 kN tensile load. Example strengths are entered directly.", {
-            majorDiameter: 12, threadPitch: 1.75, tensileStressArea: 84.3, engagementLength: 12,
+            majorDiameter: 12, tensileStressArea: 84.3, engagementLength: 12,
             boltStrength: 800, internalStrength: 400
         }],
         "press-fit": ["A 50 mm steel shaft in a 90 mm steel hub with 0.04 mm diametral interference.", {
@@ -109,7 +112,6 @@
     const smallDimensions = {
         lengthUnit: ["originalLength"],
         distanceUnit: ["interfaceDiameter", "hubOuterDiameter", "shaftBoreDiameter", "engagementLength", "majorDiameter", "boreDiameter", "rodDiameter"],
-        pitchUnit: ["threadPitch"],
         areaUnit: ["tensileStressArea"]
     };
     const liveTools = new Set(["differential-thermal-expansion", "thread-strength", "press-fit", "fillet-weld", "moment", "cylinder-force"]);
@@ -134,7 +136,9 @@
         const example = examples[id];
         const start = new Map(Array.from(column.querySelectorAll("input, select, textarea"), (node) => [node, node.value]));
         const threadForceUnit = id === "thread-strength" ? $("forceUnit") : null;
+        const threadPitchUnit = id === "thread-strength" ? $("pitchUnit") : null;
         let previousThreadForceUnit = threadForceUnit?.value;
+        let previousThreadPitchUnit = threadPitchUnit?.value;
         let adjusting = false;
         let worked = false;
         let state = "draft";
@@ -242,9 +246,8 @@
         function changeSelect(select, next) {
             const before = select.value;
             if (before === next || !has(select, next)) return;
-            if (!modern && isDimension(select)) {
+            if (!modern && isDimension(select) && select !== threadPitchUnit) {
                 const units = has(select, "mm²") ? areaUnits : distanceUnits;
-                // TPI is a reciprocal pitch. Keep it an explicit calculator choice.
                 if (units[before] && units[next]) {
                     for (const field of dimensionFields(select)) {
                         if (Number.isFinite(field.valueAsNumber)) {
@@ -331,6 +334,7 @@
             }
             if (threadForceUnit) {
                 previousThreadForceUnit = threadForceUnit.value;
+                previousThreadPitchUnit = threadPitchUnit.value;
                 for (const [material, strength] of [["boltMaterial", "boltStrength"], ["internalMaterial", "internalStrength"]]) {
                     if (prefs.state.tools[id]?.[material] && has($(material), prefs.state.tools[id][material])) $(strength).value = "";
                 }
@@ -338,6 +342,7 @@
             restoreChoices();
             if (threadForceUnit) {
                 $("appliedLoad").value = String(convertForceToUnit(threadExampleForceN, threadForceUnit.value));
+                $("threadPitch").value = String(threadPitchFromMeters(threadExamplePitchM, threadPitchUnit.value));
             }
         }
 
@@ -396,6 +401,18 @@
                 load.value = String(convertForceToUnit(convertForce(load.valueAsNumber, previousThreadForceUnit), next));
             }
             previousThreadForceUnit = next;
+        });
+        threadPitchUnit?.addEventListener("change", () => {
+            const pitch = $("threadPitch");
+            const value = pitch.valueAsNumber;
+            const next = threadPitchUnit.value;
+            if (next !== previousThreadPitchUnit && Number.isFinite(value) && value > 0) {
+                const meters = previousThreadPitchUnit === "TPI"
+                    ? distanceUnits.in / value : convertDistance(value, previousThreadPitchUnit);
+                const converted = threadPitchFromMeters(meters, next);
+                if (Number.isFinite(converted) && converted > 0) pitch.value = String(converted);
+            }
+            previousThreadPitchUnit = next;
         });
         column.addEventListener("input", edited);
         column.addEventListener("change", (event) => {
