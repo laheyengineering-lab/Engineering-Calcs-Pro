@@ -77,7 +77,7 @@
     const references = {
         "beam-deflection": "MIT 1.105, Engineering Mechanics for Structures, Ch. 10. Project-selected serviceability criterion.",
         "column-buckling": "MIT 2.002 (Spring 2004), Lecture 2. Project material data for the compressive limits.",
-        "hertzian-contact": "Johnson, Contact Mechanics (1985), §4.2; NBS Technical Note 962 (1978), §2.",
+        "hertzian-contact": "Johnson, Contact Mechanics (1985), eq. 3.45 and p. 95; NBS Technical Note 962 (1978), §2.",
         "bearing-life": "ISO 281:2007 basic-life model; applicable supplier documentation for adjustment factors.",
         "bolt-torque": "NASA RP-1228 (1990), Fastener Torque; NASA-STD-5020B, §4.3 and Appendix A.",
         "dc-wire-voltage-drop": "Use the entered installation-specific rating source and governing edition.",

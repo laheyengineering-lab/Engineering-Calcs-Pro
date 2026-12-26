@@ -81,7 +81,7 @@
         return [validity, load];
     }
 
-    // Johnson (1985), equations 4.15–4.16: on the axis of circular contact,
+    // Johnson (1985), equation 3.45 and chapter 4, p. 95: on the axis of circular contact,
     // Tresca equivalent stress is the difference between axial and radial principal stresses.
     // For nu=0.30 the axial maximum is bracketed by z/a=0.4 and 0.6.
     function hertzTrescaCoefficient() {
