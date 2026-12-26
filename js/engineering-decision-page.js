@@ -244,37 +244,54 @@
         return [typeof value === "number" ? formatEngineeringValue(value, { digits: 8 }) : value, unit].filter((item) => item !== "").join(" ");
     }
 
+    function definitionList(parent, rows) {
+        const values = element(parent, "dl");
+        for (const [label, raw, unit] of rows) {
+            element(values, "dt", label);
+            element(values, "dd", format(raw, unit));
+        }
+    }
+
+    function decisionContext(check) {
+        const rows = [
+            ["Model limits", check.limits, ""],
+            ["Method reference", references[id], ""],
+            ["Applicability input", yesNo[scope()], ""]
+        ];
+        for (const [label, entry] of Object.entries(check.inputs)) {
+            const [raw, unit = ""] = Array.isArray(entry) ? entry : [entry];
+            rows.push([label, safe(raw), Number.isFinite(raw) ? unit : ""]);
+        }
+        return rows;
+    }
+
     function publish(data) {
         const container = element(panel, "section", undefined, "ff-decision-results");
         container.setAttribute("aria-label", "Preliminary decision checks");
-        const tables = [];
-        for (const check of adapter(data)) {
+        const results = adapter(data);
+        const contexts = results.map(decisionContext);
+        const shared = contexts[0].filter(([label, value, unit]) => contexts.every((rows) =>
+            rows.some(([otherLabel, otherValue, otherUnit]) => label === otherLabel && value === otherValue && unit === otherUnit)));
+        const sharedLabels = new Set(shared.map(([label]) => label));
+        const tables = results.map((check, index) => {
             const card = element(container, "section", undefined, "ff-decision-result");
             card.dataset.decisionStatus = check.status;
             element(card, "h4", check.title);
             const outcome = labels[check.status];
             element(card, "p", outcome, "ff-decision-outcome");
-            const rows = [
-                ["Outcome", outcome, ""],
+            const comparison = [
                 ["Requirement (" + check.kind + ")", safe(check.requirement), check.requirement === null ? "" : check.unit],
                 ["Actual", safe(check.actual), check.actual === null ? "" : check.unit],
                 ["Margin (positive is favorable)", safe(check.margin), check.margin === null ? "" : check.unit],
-                ["Reason", check.reason, ""],
-                ["Model limits", check.limits, ""],
-                ["Method reference", references[id], ""],
-                ["Applicability input", yesNo[scope()], ""]
+                ["Reason", check.reason, ""]
             ];
-            for (const [label, entry] of Object.entries(check.inputs)) {
-                const [raw, unit = ""] = Array.isArray(entry) ? entry : [entry];
-                rows.push([label, safe(raw), Number.isFinite(raw) ? unit : ""]);
-            }
-            const values = element(card, "dl");
-            for (const [label, raw, unit] of rows.slice(1)) {
-                element(values, "dt", label);
-                element(values, "dd", format(raw, unit));
-            }
-            tables.push({ caption: check.title, columns: ["Decision detail", "Value", "Units"], rows });
-        }
+            definitionList(card, [...comparison, ...contexts[index].filter(([label]) => !sharedLabels.has(label))]);
+            return { caption: check.title, columns: ["Decision detail", "Value", "Units"],
+                rows: [["Outcome", outcome, ""], ...comparison, ...contexts[index]] };
+        });
+        const context = element(container, "section", undefined, "ff-decision-result ff-decision-context");
+        element(context, "h4", "Decision inputs and model limits");
+        definitionList(context, shared);
         publication = { container, tables };
     }
 

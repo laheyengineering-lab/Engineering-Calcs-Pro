@@ -273,8 +273,10 @@ def scenarios(page, origin, path, width, us, selection):
                 tables = page.evaluate("window.FormulaFoundryDecisionPage.snapshotTables()")
                 for i, (status, (actual, requirement, unit)) in enumerate(zip(expected, comparisons, strict=True)):
                     expect(cards.nth(i)).to_have_attribute("data-decision-status", status)
-                    for label in ("Actual", "Reason", "Model limits"):
+                    for label in ("Actual", "Reason"):
                         expect(cards.nth(i).get_by_text(label, exact=True)).to_be_visible()
+                    expect(page.locator(".ff-decision-context").get_by_text("Model limits", exact=True)).to_be_visible()
+                    expect(page.locator(".ff-decision-results").get_by_text("Model limits", exact=True)).to_have_count(1)
                     table = tables[i]
                     values = {label: (result, units) for label, result, units in table["rows"]}
                     requirement_label = next(label for label in values if label.startswith("Requirement ("))
