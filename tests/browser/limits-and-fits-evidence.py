@@ -191,6 +191,29 @@ def print_frozen(page, folder, phase):
     return pages_by_paper
 
 
+def verify_transfer_return(page, low, high, clearance):
+    page.go_back(wait_until="commit")
+    expect(page).to_have_url(re.compile(r"/calculators/limits-and-fits\.html$"))
+    expect(page.locator("#hole-mode")).to_have_value("deviations")
+    expect(page.locator("#shaft-mode")).to_have_value("limits")
+    expect(page.locator("#shaft-unit")).to_have_value("mm")
+    expect(page.locator("#shaft-nominal")).to_have_value("9.980")
+    expect(page.locator("#shaft-min")).to_be_visible()
+    expect(page.locator("#shaft-min")).to_be_editable()
+    expect(page.locator("#shaft-max")).to_be_visible()
+    expect(page.locator("#shaft-max")).to_be_editable()
+    expect(page.locator("#shaft-min")).to_have_value(low)
+    expect(page.locator("#shaft-max")).to_have_value(high)
+    expect(page.locator("#shaft-tolerance")).to_be_hidden()
+    expect(page.locator("#target-mode")).to_have_value("interval")
+    expect(page.locator("#target-min")).to_have_value("0.020")
+    expect(page.locator("#target-max")).to_have_value("0.030")
+    check_result(page, "Interference", clearance)
+    page.get_by_role("button", name="Calculate", exact=True).click()
+    check_result(page, "Interference", clearance)
+    expect(page.locator("#result")).to_contain_text("Never meets target")
+
+
 def journey(browser, base, width, folder):
     context = workbench.context(browser, width)
     page = context.new_page()
@@ -282,6 +305,13 @@ def journey(browser, base, width, folder):
         screenshots.append(workbench.capture(page, folder, "interference"))
 
         expect(page.get_by_role("link", name="Press Fit Calculator", exact=True)).to_have_attribute("href", "press-fit.html")
+        exact_option(page, width, "#fitExample")
+        page.locator("#target-min").fill("0.020")
+        page.locator("#target-max").fill("0.030")
+        page.locator("#shaft-mode").select_option("limits")
+        page.locator("#shaft-min").fill("10.030")
+        page.locator("#shaft-max").fill("10.050")
+        page.get_by_role("button", name="Calculate", exact=True).click()
         exact_option(page, width, '#fitTransfer button:has-text("maximum")')
         expect(page).to_have_url(re.compile(r"/calculators/press-fit\.html\?from=limits-and-fits#workbench-inputs$"))
         expect(page.locator("#interferenceUnit")).to_have_value("mm")
@@ -290,7 +320,15 @@ def journey(browser, base, width, folder):
             expect(page.locator("#" + name)).to_have_value("")
         expect(page.get_by_text("Limits and Fits transferred maximum interference", exact=False)).to_be_visible()
         screenshots.append(workbench.capture(page, folder, "press-fit-transfer", full=False))
+
+        verify_transfer_return(page, "10.030", "10.050", "-0.050 to -0.010 mm")
+        screenshots.append(workbench.capture(page, folder, "transfer-return"))
+
         if width == 1440:
+            page.locator("#shaft-min").fill("10.040")
+            page.locator("#shaft-max").fill("10.060")
+            exact_option(page, width, '#fitTransfer button:has-text("maximum")')
+            expect(page.locator("#diametralInterference")).to_have_value("0.06")
             page.locator("#distanceUnit").select_option("mm")
             for name, value in {"interfaceDiameter": "10", "hubOuterDiameter": "20", "shaftBoreDiameter": "0",
                                 "engagementLength": "8", "frictionCoefficient": "0.12"}.items():
@@ -298,9 +336,11 @@ def journey(browser, base, width, folder):
             page.locator("#hubMaterial").select_option("carbon-steel")
             page.locator("#shaftMaterial").select_option("carbon-steel")
             page.get_by_role("button", name="Calculate", exact=True).click()
-            expect(page.locator("#result .result-value").first).to_contain_text("375")
+            expect(page.locator("#result .result-value").first).to_contain_text("450")
             page.reload(wait_until="domcontentloaded")
             expect(page.get_by_text("Limits and Fits transferred maximum interference", exact=False)).to_have_count(0)
+
+            verify_transfer_return(page, "10.040", "10.060", "-0.060 to -0.020 mm")
 
         report.reload(wait_until="domcontentloaded")
         verify_report(report)

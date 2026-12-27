@@ -121,6 +121,23 @@
         };
     }
 
+    function rememberTransferSource() {
+        // One history entry owns the form draft; the Press Fit packet stays single-use.
+        const draft = { hole: featureInput("hole"), shaft: featureInput("shaft"), target: targetInput() };
+        history.replaceState({ ...history.state, [sectionId]: draft }, "");
+    }
+
+    function restoreTransferSource() {
+        const draft = history.state?.[sectionId];
+        if (!draft) return false;
+        for (const id of ["hole", "shaft"]) {
+            writeFeature(id, draft[id]);
+            $(id + "-note").textContent = "";
+        }
+        for (const [key, value] of Object.entries(draft.target)) $("target-" + key).value = value;
+        return true;
+    }
+
     function loadExample() {
         for (const id of ["hole", "shaft"]) {
             writeFeature(id, example[id]);
@@ -202,6 +219,7 @@
             });
             button.addEventListener("click", () => {
                 try {
+                    rememberTransferSource();
                     window.LimitsAndFitsTransfer.send(key, value);
                 } catch {
                     $("fitTransferStatus").textContent = "Tab storage is unavailable. Enter " + dimensionText(value)
@@ -275,5 +293,15 @@
         if (event.target instanceof HTMLSelectElement) calculate();
     });
     $("fitExample").addEventListener("click", loadExample);
+    window.addEventListener("pagehide", () => {
+        if (history.state?.[sectionId]) rememberTransferSource();
+    });
+    window.addEventListener("pageshow", () => {
+        // History traversal can restore native controls after pageshow.
+        if (history.state?.[sectionId]) setTimeout(() => {
+            if (restoreTransferSource()) calculate();
+        }, 0);
+    });
+    restoreTransferSource();
     calculate();
 })();
