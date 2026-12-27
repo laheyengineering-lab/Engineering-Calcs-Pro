@@ -235,7 +235,7 @@
 }
 
 @media screen and (max-width: 700px) {
-    .report-entry:has([data-diagram-id="limits-and-fits"]) .report-table td:last-child {
+    .report-entry:has([data-diagram-id="limits-and-fits"]) .report-table :is(th, td):last-child {
         white-space: nowrap;
     }
 

@@ -138,6 +138,8 @@ def verify_report(page):
         row = entry.get_by_role("row").filter(has=page.get_by_role("cell", name=label, exact=True))
         expect(row.locator("td")).to_have_text([label, number, "mm"])
         verify_value_and_unit(row, label)
+    results = entry.get_by_role("table", name="Results", exact=True)
+    verify_value_and_unit(results.locator("thead tr"), "Results header")
     expect(entry.get_by_text("Guaranteed", exact=True)).to_be_visible()
     diagram_labels(entry.locator('[data-diagram-id="limits-and-fits"]'), SECTION_VALUES)
     expect(entry.locator('[data-diagram-id="limits-and-fits-plot"]')).to_be_visible()
@@ -304,8 +306,18 @@ def journey(browser, base, width, folder):
         verify_report(report)
         screenshots.append(workbench.capture(report, folder, "frozen-report"))
         results_image = "frozen-report-results.png"
-        report.get_by_role("table", name="Results", exact=True).screenshot(
-            path=folder / results_image, animations="disabled")
+        results = report.get_by_role("table", name="Results", exact=True)
+        results.evaluate("""table => {
+            const header = document.querySelector(".site-header");
+            const top = header.getBoundingClientRect().bottom + 12;
+            window.scrollBy(0, table.getBoundingClientRect().top - top);
+        }""")
+        table_box = results.bounding_box()
+        last = results.get_by_role("row").filter(
+            has=report.get_by_role("cell", name="Diametral clearance maximum", exact=True)).bounding_box()
+        report.screenshot(path=folder / results_image, animations="disabled", clip={
+            **table_box, "height": last["y"] + last["height"] - table_box["y"]
+        })
         screenshots.append(results_image)
         after = print_frozen(report, folder, "after-edit") if width == 1440 else {}
         pdfs = []
