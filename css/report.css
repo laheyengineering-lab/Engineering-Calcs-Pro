@@ -432,6 +432,18 @@
         break-inside: avoid;
     }
 
+    .report-entry:has([data-diagram-id="limits-and-fits"]) .report-table {
+        line-height: 1.25;
+    }
+
+    .report-entry:has([data-diagram-id="limits-and-fits"]) .report-table :is(th, td) {
+        padding-block: 1px;
+    }
+
+    .report-entry:has([data-diagram-id="limits-and-fits"]) .report-table thead {
+        break-after: avoid;
+    }
+
     .report-table-wrap {
         overflow: visible;
     }
