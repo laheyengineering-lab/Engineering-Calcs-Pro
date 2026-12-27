@@ -61,6 +61,7 @@ function calculateBoltTorque() {
         <p>= <strong>${formattedTorqueNm} N·m</strong></p>
         <p>= <strong>${formattedOutput} ${outputUnit}</strong></p>
     `;
+    window.FormulaFoundryDecisionPage?.publish({ loadN, unit: loadUnit, torque: output, torqueUnit: outputUnit });
     window.FormulaFoundryCalculatorDiagramPage?.publish({ torque: output, torqueUnit: outputUnit });
 }
 
@@ -76,6 +77,7 @@ function updateDiameterDisplay() {
 }
 
 function resetBoltTorqueCalculator() {
+    window.FormulaFoundryDecisionPage?.reset();
     boltSizeSelect.value = "";
     clampLoadInput.value = "";
     nutFactorInput.value = "0.20";

@@ -114,6 +114,10 @@ function calculateColumnBuckling() {
             <p>P<sub>cr</sub> = π² × ${formatEngineeringValue(youngsModulusPa)} Pa × ${formatEngineeringValue(inertiaM4)} m⁴ / (${kFactor} × ${formatEngineeringValue(lengthM)} m)²</p>
             <p>= <strong>${formatEngineeringValue(criticalLoadOutput)} ${escapeHtml(forceUnit)}</strong></p>
         `;
+        window.FormulaFoundryDecisionPage?.publish({
+            criticalN: criticalLoadN, inertiaM4, diameterM: outerDiameterM, boreM: innerDiameterM ?? 0,
+            effectiveLengthM, forceUnit, lengthUnit
+        });
         window.FormulaFoundryCalculatorDiagramPage?.publish({ critical: criticalLoadOutput, forceUnit });
         if (bucklingReport) {
             const snapshot = bucklingReport.scrapeSnapshot();
@@ -134,6 +138,7 @@ function calculateColumnBuckling() {
 }
 
 function resetColumnBucklingCalculator() {
+    window.FormulaFoundryDecisionPage?.reset();
     bucklingSectionTypeSelect.value = "solid";
     bucklingMaterialSelect.value = "";
     bucklingLengthInput.value = "";

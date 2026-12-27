@@ -255,6 +255,12 @@
         steps.hidden = walkthrough.length === 0;
         status.textContent = outputs.length ? `${outputs[0].label} ${formatted(outputs[0])}` : "Results updated.";
 
+        if (model.id === "dc-wire-voltage-drop") {
+            window.FormulaFoundryDecisionPage?.publish({
+                current: solved.raw.loadCurrent, material: solved.raw.material,
+                size: solved.raw.sizeMode === "awg" ? "AWG " + solved.raw.gauge : format(solved.area) + " " + units.area
+            });
+        }
         report.recordResult({
             calculatorId: model.id, calculatorName: model.name, title: model.name, path: model.path,
             inputs: reportInputs, outputs, assumptions: model.assumptions, warnings, method: model.method,

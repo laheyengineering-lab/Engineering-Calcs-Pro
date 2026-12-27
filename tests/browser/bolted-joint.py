@@ -633,6 +633,9 @@ def main():
                     import_module("calculator-trust").run(
                         browser, browser_page, katex, output / "calculator-trust", index["runner_commit"], evidence.PAPERS
                     )
+                    import_module("engineering-decisions").run(
+                        browser, browser_page, origin, katex, output / "ff-012-decisions", index["runner_commit"]
+                    )
                 browser.close()
             assert not args.negative_control, "Negative control unexpectedly passed"
         index["outcome"] = "passed"

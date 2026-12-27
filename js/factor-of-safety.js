@@ -106,6 +106,7 @@ function calculateFactorOfSafety() {
                 <p>FoS = ${formatEngineeringValue(strengthPa)} Pa / ${formatEngineeringValue(appliedStressPa)} Pa</p>
                 <p>= <strong>${formatEngineeringValue(fosValue)}</strong></p>
             `;
+            window.FormulaFoundryDecisionPage?.publish({ actual: fosValue, basis: fosStrengthSourceSelect.selectedOptions[0].textContent });
             window.FormulaFoundryCalculatorDiagramPage?.publish({ factor: fosValue });
             return;
         }
@@ -141,6 +142,7 @@ function calculateFactorOfSafety() {
             <p>FoS = ${formatEngineeringValue(failureLoadN)} N / ${formatEngineeringValue(appliedLoadN)} N</p>
             <p>= <strong>${formatEngineeringValue(fosValue)}</strong></p>
         `;
+        window.FormulaFoundryDecisionPage?.publish({ actual: fosValue, basis: "Entered failure load" });
         window.FormulaFoundryCalculatorDiagramPage?.publish({ factor: fosValue });
     } catch (error) {
         window.FormulaFoundryCalculatorDiagramPage?.publish();
@@ -149,6 +151,7 @@ function calculateFactorOfSafety() {
 }
 
 function resetFactorOfSafetyCalculator() {
+    window.FormulaFoundryDecisionPage?.reset();
     fosModeSelect.value = "stress";
     fosStrengthSourceSelect.value = "direct";
     fosMaterialSelect.value = "";

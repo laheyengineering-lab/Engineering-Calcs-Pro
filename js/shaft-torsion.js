@@ -119,6 +119,9 @@ function calculateShaftTorsion() {
         `;
         
         torsionResultPanel.innerHTML = resultHTML;
+        window.FormulaFoundryDecisionPage?.publish({
+            shear: tauMaxOutput, twist: thetaDegrees, unit: stressUnit, boreMissing: isHollow && innerDiameterText === ""
+        });
         drawing?.publish({
             twist: thetaDegrees, twistUnit: "°", tauMax: tauMaxOutput, stressUnit,
             ...(isHollow && innerDiameterText === "" ? { inner: innerDiameter } : {})
@@ -180,6 +183,7 @@ function calculateShaftTorsion() {
 }
 
 function resetShaftTorsionCalculator() {
+    window.FormulaFoundryDecisionPage?.reset();
     torsionTorqueInput.value = "";
     torsionOuterDiameterInput.value = "";
     torsionInnerDiameterInput.value = "";

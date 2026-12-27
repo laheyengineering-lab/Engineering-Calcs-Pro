@@ -79,14 +79,12 @@ function calculateFilletWeld() {
 
         let loadHtml = "";
         if (hasLoad) {
-            const pass = r.utilization <= 1;
             loadHtml = `
             <hr>
             <p><strong>Applied Load:</strong> ${f(loadN)} ${escapeHtml(forceUnit)}</p>
             <p><strong>Required Weld Leg Size:</strong> ${weldFmt(legOut(r.requiredLegM), 5)} ${escapeHtml(legUnit)}</p>
             <p><strong>Utilization:</strong> ${weldFmt(r.utilization, 3)}</p>
-            <p><strong>Remaining Capacity:</strong> ${f(r.remainingN)} ${escapeHtml(forceUnit)}</p>
-            <p><strong>Status: ${pass ? "PASS" : "REVIEW / INADEQUATE"}</strong> (weld-metal check only)</p>`;
+            <p><strong>Remaining Capacity:</strong> ${f(r.remainingN)} ${escapeHtml(forceUnit)}</p>`;
         } else {
             loadHtml = `<hr><p>Enter an applied load to calculate the required weld leg size and utilization.</p>`;
         }
@@ -106,8 +104,11 @@ function calculateFilletWeld() {
             <p><strong>Nominal Weld Stress (Fnw):</strong> ${weldFmt(convertStressToUnit(r.Fnw, "MPa"), 1)} MPa</p>
             ${loadHtml}
             <hr>
-            <p><em>This is a simplified weld-metal calculation, not a code-compliant connection approval. A weld that passes may still fail another applicable connection or base-metal check.</em></p>
+            <p><em>These capacities apply to weld metal. Connection and base-metal limit states require separate evaluation.</em></p>
         `;
+        window.FormulaFoundryDecisionPage?.publish({
+            capacity: convertForceToUnit(r.designN, forceUnit), load, unit: forceUnit, method, lengthRatio: lengthM / legM, angle: angleDeg
+        });
         window.FormulaFoundryCalculatorDiagramPage?.publish({ throat: legOut(r.throatM) });
     } catch (error) {
         weldEl("result").innerHTML = `
@@ -119,6 +120,7 @@ function calculateFilletWeld() {
 }
 
 function resetFilletWeldCalculator() {
+    window.FormulaFoundryDecisionPage?.reset();
     ["weldLeg", "weldLength", "appliedLoad"].forEach((id) => { weldEl(id).value = ""; });
     weldEl("weldLegUnit").value = "mm";
     weldEl("weldLengthUnit").value = "mm";

@@ -518,8 +518,14 @@
         return match ? match[1] : "";
     }
 
+    function withDecisionTables(snapshot) {
+        const decisions = root.FormulaFoundryDecisionPage?.snapshotTables() ?? [];
+        return decisions.length ? { ...snapshot, tables: [...(snapshot.tables ?? []), ...decisions] } : snapshot;
+    }
+
     // Structured calculators call this AFTER writing their result panel.
     function recordResult(snapshot) {
+        snapshot = withDecisionTables(snapshot);
         const checked = validateSnapshot(snapshot);
         pending = checked.ok ? { snapshot, fingerprint: fingerprint(), signature: resultSignature() } : null;
         setStatus("");
@@ -631,7 +637,7 @@
         const name = heading ? heading.textContent.trim() : slug;
         const inputs = [];
         formRoot().querySelectorAll("input, select").forEach((element) => {
-            if (element.closest("#result, .ff-diagram-controls")) return;
+            if (element.closest("#result, .ff-diagram-controls, .ff-decision-controls")) return;
             const isSelect = element.tagName === "SELECT";
             const value = isSelect ? (element.selectedOptions[0] ? element.selectedOptions[0].textContent.trim() : "") : element.value.trim();
             if (value === "") return;
@@ -648,6 +654,7 @@
         const outputs = [];
         const panel = resultPanel();
         panel.querySelectorAll(".result-value, p, li").forEach((node) => {
+            if (node.closest(".ff-decision-results")) return;
             const line = node.textContent.replace(/\s+/g, " ").trim();
             if (!line) return;
             if (node.classList.contains("result-value")) {
@@ -708,7 +715,7 @@
                 pending = null;
                 return;
             }
-            const snapshot = scrapeSnapshot();
+            const snapshot = withDecisionTables(scrapeSnapshot());
             const checked = validateSnapshot(snapshot);
             pending = checked.ok ? { snapshot, fingerprint: fingerprint(), signature: resultSignature() } : null;
         }).observe(panel, { childList: true, subtree: true, characterData: true });
