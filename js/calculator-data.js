@@ -90,6 +90,16 @@ const calculators = [
         keywords: ["factor of safety", "safety factor", "margin", "yield strength", "load ratio"]
     },
     {
+        id: "limits-and-fits",
+        name: "Limits and Fits Calculator",
+        shortDescription: "Calculate hole and shaft size limits, clearance, and interference.",
+        description: "Check a signed diametral clearance target and find allowable shaft sizes from entered cylindrical hole and shaft tolerances.",
+        category: "Manufacturing",
+        path: "calculators/limits-and-fits.html",
+        related: ["press-fit"],
+        keywords: ["limits and fits", "size fit", "hole and shaft", "clearance", "interference", "transition fit", "tolerance zone", "reverse sizing"]
+    },
+    {
         id: "press-fit",
         name: "Press Fit Calculator",
         shortDescription: "Calculate interference-fit contact pressure, assembly force, and torque capacity.",

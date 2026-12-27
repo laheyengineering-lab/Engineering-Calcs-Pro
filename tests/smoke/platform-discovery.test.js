@@ -138,18 +138,18 @@ describe('engineering workflow discovery', () => {
 });
 
 describe('calculator catalog discovery', () => {
-    it('links all 36 active calculators from the catalog and keeps placeholders unavailable', () => {
+    it('links all 37 active calculators from the catalog and keeps placeholders unavailable', () => {
         const { document, dom } = loadPlatformPage('index.html');
         try {
             const links = [...document.querySelectorAll('a.calculator-card[href]')];
-            expect(links).toHaveLength(36);
+            expect(links).toHaveLength(37);
             expect(links.map((link) => destination(link, 'index.html')).sort()).toEqual(
                 calculators.map(({ path }) => new URL(path, site).href).sort()
             );
             const pending = [...document.querySelectorAll('.calculator-card.is-coming-soon')];
             expect(pending.length).toBeGreaterThan(0);
             expect(pending.every((card) => card.matches('div') && !card.querySelector('a'))).toBe(true);
-            expect(document.querySelector('#searchStatus').textContent).toMatch(/36 calculators available/i);
+            expect(document.querySelector('#searchStatus').textContent).toMatch(/37 calculators available/i);
             const featured = document.querySelector('#featuredWorkflows');
             expect(featured.hidden).toBe(false);
             const featuredCards = [...featured.querySelectorAll('.workflow-card[data-workflow-id]')];

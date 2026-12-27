@@ -426,6 +426,12 @@
         page-break-inside: avoid;
     }
 
+    .report-calc-diagram-group:has([data-diagram-id="limits-and-fits"]) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        break-inside: avoid;
+    }
+
     .report-table-wrap {
         overflow: visible;
     }
