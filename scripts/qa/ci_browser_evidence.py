@@ -125,7 +125,7 @@ def validate_limits_and_fits(folder, head, returncode, run_id, attempt):
             "Incomplete FF-007 browser widths")
     expected_images = {"clearance-target.png", "mixed-unit-contact.png", "transition.png",
                        "invalid-limits.png", "interference.png", "press-fit-transfer.png",
-                       "frozen-report.png"}
+                       "frozen-report.png", "frozen-report-results.png"}
     expected_pdfs = {f"{phase}-{paper.lower()}/report.pdf": paper
                      for phase in ("captured", "after-edit") for paper in ("A4", "Letter")}
     png = b"\x89PNG\r\n\x1a\n"

@@ -235,6 +235,10 @@
 }
 
 @media screen and (max-width: 700px) {
+    .report-entry:has([data-diagram-id="limits-and-fits"]) .report-table td:last-child {
+        white-space: nowrap;
+    }
+
     .report-bolted-results .report-table { display: table; }
 
     .report-bolted-results :is(th, td) {

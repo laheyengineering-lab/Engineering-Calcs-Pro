@@ -103,12 +103,41 @@ def fit_layout(page, width):
     assert not errors, errors
 
 
+def verify_value_and_unit(row, label):
+    # Text content alone also passes when each "m" occupies a different line.
+    layout = row.evaluate("""row => {
+        const [value, unit] = Array.from(row.cells).slice(1);
+        const table = row.closest(".report-table-wrap");
+        const textRects = cell => {
+            const range = document.createRange();
+            range.selectNodeContents(cell);
+            return [...range.getClientRects()].filter(rect => rect.width && rect.height);
+        };
+        const values = textRects(value), units = textRects(unit);
+        if (values.length !== 1 || units.length !== 1) {
+            return { error: "split value or unit", valueLines: values.length, unitLines: units.length };
+        }
+        const [number] = values, [token] = units;
+        const left = table.getBoundingClientRect().left + table.clientLeft;
+        const right = left + table.clientWidth;
+        const cell = unit.getBoundingClientRect();
+        if (number.left < left - 1 || token.right > right + 1
+            || token.left < cell.left - 1 || token.right > cell.right + 1
+            || number.right > token.left + 1 || Math.abs(number.top - token.top) > 1) {
+            return { error: "clipped or misaligned value/unit pair" };
+        }
+        return null;
+    }""")
+    assert layout is None, f"{row.page.viewport_size['width']} CSS px, {label}: {layout}"
+
+
 def verify_report(page):
     expect(page.locator(".report-entry")).to_have_count(1)
     entry = page.locator(".report-entry")
     for label, number in REPORT_ROWS.items():
         row = entry.get_by_role("row").filter(has=page.get_by_role("cell", name=label, exact=True))
         expect(row.locator("td")).to_have_text([label, number, "mm"])
+        verify_value_and_unit(row, label)
     expect(entry.get_by_text("Guaranteed", exact=True)).to_be_visible()
     diagram_labels(entry.locator('[data-diagram-id="limits-and-fits"]'), SECTION_VALUES)
     expect(entry.locator('[data-diagram-id="limits-and-fits-plot"]')).to_be_visible()
@@ -274,6 +303,10 @@ def journey(browser, base, width, folder):
         report.reload(wait_until="domcontentloaded")
         verify_report(report)
         screenshots.append(workbench.capture(report, folder, "frozen-report"))
+        results_image = "frozen-report-results.png"
+        report.get_by_role("table", name="Results", exact=True).screenshot(
+            path=folder / results_image, animations="disabled")
+        screenshots.append(results_image)
         after = print_frozen(report, folder, "after-edit") if width == 1440 else {}
         pdfs = []
         for paper, first in before.items():
