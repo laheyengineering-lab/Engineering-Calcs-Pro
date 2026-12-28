@@ -239,6 +239,17 @@
         white-space: nowrap;
     }
 
+    .report-axial-ordered :is(th, td) {
+        font-size: var(--text-sm);
+        padding-inline: var(--space-1);
+    }
+
+    /* Unit, nominal and signed deviation cells each contain a single token. */
+    .report-axial-ordered td:nth-child(n+3) {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
     .report-bolted-results .report-table { display: table; }
 
     .report-bolted-results :is(th, td) {

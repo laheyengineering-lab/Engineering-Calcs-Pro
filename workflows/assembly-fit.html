@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Check ideal pin and bore geometry, stepped insertion paths and axial gaps.">
+    <meta name="theme-color" content="#26282B">
+    <title>Assembly Fit and Tolerance Studio | Formula Foundry</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="icon" type="image/svg+xml" href="../assets/brand/icons/formula-foundry-icon.svg">
+    <link rel="stylesheet" href="../css/studio.css">
+    <link rel="stylesheet" href="../css/assembly-fit.css">
+</head>
+<body class="studio">
+<a class="skip-link" href="#main">Skip to Assembly Fit and Tolerance Studio</a>
+<header class="site-header">
+    <div class="site-header-inner">
+        <a class="brand" href="../index.html" aria-label="Formula Foundry home">
+            <img class="brand-logo" src="../assets/brand/logos/formula-foundry-logo-horizontal-reversed.svg" alt="Formula Foundry" width="274" height="34">
+        </a>
+        <div class="site-navigation">
+            <nav class="site-nav" aria-label="Primary">
+                <a href="../index.html#catalog">Calculators</a>
+                <a class="studies-nav-link" href="../design-studies.html">Design Studies</a>
+                <a class="workflows-nav-link" href="index.html" aria-current="true">Engineering Workflows</a>
+                <a class="report-nav-link" href="../report.html">Project Reports <span class="report-count" hidden aria-hidden="true"></span></a>
+            </nav>
+            <nav class="site-nav site-nav-secondary" aria-label="Resources">
+                <a href="../references.html">References</a>
+                <a href="../methodology.html">Methodology</a>
+                <a href="../about.html">About</a>
+            </nav>
+        </div>
+    </div>
+</header>
+<script src="../js/calculator-data.js"></script>
+<script src="../js/workflow-data.js"></script>
+<script src="../js/studio-shell.js"></script>
+
+<main id="main" class="assembly">
+    <header>
+        <a href="../index.html#catalog">← Back to catalog</a>
+        <h1>Assembly Fit and Tolerance Studio</h1>
+    </header>
+    <section id="choose">
+        <h2>Choose an assembly</h2>
+        <p>Start with sample dimensions. Select a feature to enter your own limits.</p>
+        <div id="templates"></div>
+    </section>
+    <section id="bench" hidden>
+        <div class="assembly-actions">
+            <button id="back" class="secondary-button">← Templates</button>
+            <h2 id="templateName" tabindex="-1"></h2>
+        </div>
+        <div class="assembly-actions">
+            <label>Configuration<select id="config"><option value="baseline">Baseline</option><option value="alternative">Alternative</option></select></label>
+            <button id="copy">Copy to alternative</button>
+            <label id="nameField">Alternative name<input id="altName" maxlength="48" autocomplete="off"></label>
+        </div>
+        <div class="studio-model">
+            <figure class="content-card studio-viewport">
+                <h2 id="viewTitle"></h2>
+                <div id="section"></div>
+                <div id="headline" role="status"></div>
+                <figcaption id="legend"></figcaption>
+            </figure>
+            <form class="content-card studio-inspector" id="analysisForm" autocomplete="off">
+                <h2>Select a feature</h2>
+                <div id="parts" class="assembly-actions"></div>
+                <div id="editor"></div>
+                <h2>Functional requirement</h2>
+                <div id="requirement"></div>
+                <p id="error" role="alert"></p>
+                <button type="submit">Check geometry</button>
+                <button id="discard" type="button" class="secondary-button" hidden>Discard invalid edits</button>
+                <button type="button" id="sample" class="secondary-button">Reset active example</button>
+            </form>
+        </div>
+        <section class="content-card" id="assessment">
+            <h2>Endpoint details</h2>
+            <dl id="facts"></dl>
+            <details open><summary>Model limits</summary><ul id="limits"></ul></details>
+        </section>
+        <section class="content-card" id="comparison" hidden>
+            <h2>Compare configurations</h2>
+            <div id="compare"></div>
+        </section>
+        <section class="content-card" id="report">
+            <h2>Keep this configuration</h2>
+            <p>A report freezes the active inputs, geometry and results. Save or export the workflow to edit both configurations later.</p>
+            <div class="assembly-actions">
+                <button id="addReport" disabled>Add to Project Report</button>
+                <a href="../report.html">View Project Report</a>
+                <button id="save" class="secondary-button">Save locally</button>
+                <button id="export" class="secondary-button">Export workflow JSON</button>
+            </div>
+            <p id="saveStatus" role="status"></p>
+        </section>
+    </section>
+    <section class="content-card">
+        <h2>Open a workflow</h2>
+        <div class="assembly-actions">
+            <button id="restore" class="secondary-button">Open local save</button>
+            <button id="legacy" class="secondary-button" hidden>Open saved axial preview</button>
+            <label>Import workflow or version-1 axial file<input id="file" type="file" accept=".json,application/json"></label>
+        </div>
+        <p id="fileStatus" role="status"></p>
+    </section>
+    <section class="content-card">
+        <h2>Worked example · Two plates</h2>
+        <div class="example-box">
+            <h3>Given</h3><p>A straight Ø10.00 mm pin, Ø10.20 and Ø10.10 mm holes, and 0.12 mm center offset.</p>
+            <h3>Find</h3><p>Can a parallel pin fit freely or on the first center?</p>
+            <h3>Solution</h3>
+            <div class="formula-box">\[r_1=(10.20-10)/2=0.10\]\[r_2=(10.10-10)/2=0.05\]</div>
+            <p>Use the smaller local radius and the remaining offset capacity for a free pin. Fixing the center leaves only the second radius for offset.</p>
+            <div class="formula-box">\[0.10+0.05-0.12=0.03\]\[m_f=\min(0.10,0.05,0.03)=0.03\]\[m_1=\min(0.10,0.05-0.12)=-0.07\]</div>
+            <h3>Result</h3><p>The free pin has 0.03 mm radial margin. On the first center it misses by 0.07 mm.</p>
+        </div>
+    </section>
+    <section class="content-card">
+        <h2>Related calculators</h2>
+        <p>Use <a href="../calculators/limits-and-fits.html">Limits and Fits</a> for deviation entry and reverse sizing.
+        For mechanical analysis of interference, see the <a href="../calculators/press-fit.html">Press Fit Calculator</a>.</p>
+    </section>
+</main>
+<script src="../js/engineering-units.js"></script>
+<script src="../js/engineering-diagram.js"></script>
+<script src="../js/calculator-diagrams.js"></script>
+<script src="../js/limits-and-fits-core.js"></script>
+<script src="../js/linear-tolerance-stack-core.js"></script>
+<script src="../js/linear-tolerance-stack-project.js"></script>
+<script src="../js/linear-tolerance-stack-diagram.js"></script>
+<script src="../js/assembly-fit-core.js"></script>
+<script src="../js/assembly-fit-diagram.js"></script>
+<script src="../js/assembly-fit-project.js"></script>
+<script src="../js/report-builder.js"></script>
+<script src="../js/assembly-fit-page.js"></script>
+<script src="../js/katex-loader.js"></script>
+</body>
+</html>

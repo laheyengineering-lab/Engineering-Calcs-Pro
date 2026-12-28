@@ -1,0 +1,35 @@
+{
+  "workflowId": "linear-tolerance-stack",
+  "schemaVersion": 1,
+  "project": {
+    "displayUnit": "mm",
+    "active": "baseline",
+    "baseline": [
+      {
+        "name": "Opening A",
+        "direction": 1,
+        "unit": "mm",
+        "nominal": 10,
+        "lower": -0.1,
+        "upper": 0.2
+      },
+      {
+        "name": "Opening B",
+        "direction": 1,
+        "unit": "mm",
+        "nominal": 5,
+        "lower": -0.05,
+        "upper": 0.05
+      },
+      {
+        "name": "Insert",
+        "direction": -1,
+        "unit": "mm",
+        "nominal": 14,
+        "lower": -0.2,
+        "upper": 0.3
+      }
+    ],
+    "alternative": null
+  }
+}

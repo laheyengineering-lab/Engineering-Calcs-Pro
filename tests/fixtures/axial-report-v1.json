@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "title": "",
+    "number": "",
+    "customer": "",
+    "preparedBy": "",
+    "date": "",
+    "revision": "",
+    "scope": "",
+    "notes": ""
+  },
+  "entries": [
+    {
+      "id": "emy71fhouy3r4na",
+      "calculatorId": "linear-tolerance-stack",
+      "calculatorName": "Linear Tolerance Stack Studio",
+      "path": "workflows/linear-tolerance-stack.html",
+      "title": "Linear Tolerance Stack · Baseline",
+      "addedAt": "2026-12-28T08:51:15.149Z",
+      "notes": "",
+      "inputs": [
+        {
+          "label": "Configuration",
+          "value": "Baseline",
+          "unit": ""
+        },
+        {
+          "label": "Result unit",
+          "value": "mm",
+          "unit": ""
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Gap classification",
+          "value": "Positive clearance",
+          "unit": ""
+        },
+        {
+          "label": "Nominal gap",
+          "value": "1",
+          "unit": "mm"
+        },
+        {
+          "label": "Minimum gap",
+          "value": "0.55",
+          "unit": "mm"
+        },
+        {
+          "label": "Maximum gap",
+          "value": "1.45",
+          "unit": "mm"
+        }
+      ],
+      "equations": [
+        "g_0=\\sum_i s_i x_i",
+        "g_{\\min}=\\sum_i\\min\\bigl(s_i(x_i+l_i),s_i(x_i+u_i)\\bigr)",
+        "g_{\\max}=\\sum_i\\max\\bigl(s_i(x_i+l_i),s_i(x_i+u_i)\\bigr)"
+      ],
+      "assumptions": [
+        "The named dimensions are independent, collinear lengths of rigid parts. Each may reach either endpoint simultaneously with any other dimension.",
+        "A positive signed gap is clearance. A negative signed gap is interference. Zero is exact contact.",
+        "The limits are deterministic worst cases. The model excludes statistical variation, thermal effects, geometric tolerancing (GD&T), and correlated dimensions.",
+        "Inputs use finite browser numbers. Their decimal values and the shared mm/in conversion factors are summed exactly in meters before classification. Displayed results are rounded to six significant digits."
+      ],
+      "method": "For each dimension, use the smaller signed endpoint for the minimum gap and the larger signed endpoint for the maximum. A subtracting dimension reverses which physical endpoint controls. Width is the difference between signed endpoints.",
+      "diagram": {
+        "type": "calc-diagram",
+        "id": "linear-tolerance-stack",
+        "model": {
+          "minimum": 0.00055,
+          "maximum": 0.00145,
+          "nominal": 0.001
+        }
+      },
+      "tables": [
+        {
+          "caption": "Ordered dimensions",
+          "columns": [
+            "Dimension",
+            "Direction",
+            "Unit",
+            "Nominal",
+            "Lower deviation",
+            "Upper deviation"
+          ],
+          "rows": [
+            [
+              "1. Opening A",
+              "+ (adds)",
+              "mm",
+              "10",
+              "-0.1",
+              "0.2"
+            ],
+            [
+              "2. Opening B",
+              "+ (adds)",
+              "mm",
+              "5",
+              "-0.05",
+              "0.05"
+            ],
+            [
+              "3. Insert",
+              "− (subtracts)",
+              "mm",
+              "14",
+              "-0.2",
+              "0.3"
+            ]
+          ]
+        },
+        {
+          "caption": "Controlling endpoints and contribution widths",
+          "columns": [
+            "Dimension",
+            "Min contribution",
+            "Max contribution",
+            "Width"
+          ],
+          "rows": [
+            [
+              "1. Opening A",
+              "Lower · 9.9 mm",
+              "Upper · 10.2 mm",
+              "0.3 mm"
+            ],
+            [
+              "2. Opening B",
+              "Lower · 4.95 mm",
+              "Upper · 5.05 mm",
+              "0.1 mm"
+            ],
+            [
+              "3. Insert",
+              "Upper · -14.3 mm",
+              "Lower · -13.8 mm",
+              "0.5 mm"
+            ]
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  ]
+}

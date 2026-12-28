@@ -255,22 +255,49 @@ def transfer(page, origin, folder):
     capture(page, folder, "transfer-provenance")
 
 
+# Independent hub inventory, keyed by route and checked against card and report IDs.
 WORKFLOWS = {
-    "fluid-system": ("#loadExample", "#calculate", "#addToReport"),
-    "shaft-bearing": ("#loadExample", "#calculate", "#addReport"),
-    "beam-studio": (".beam-example-button", "#solve", "#addReport"),
-    "fluid-power": (None, "#solve", "#addReport"),
-    "building-thermal": ('[data-example="workshop"]', "#solve", "#addReport"),
-    "bolted-joint": ("#loadExample", "#analysisForm button", "#addReport"),
+    "fluid-system": ("fluid-system", "#loadExample", "#calculate", "#addToReport"),
+    "shaft-bearing": ("shaft-bearing", "#loadExample", "#calculate", "#addReport"),
+    "beam-studio": ("beam-studio", ".beam-example-button", "#solve", "#addReport"),
+    "fluid-power": ("fluid-power-studio", None, "#solve", "#addReport"),
+    "building-thermal": ("building-thermal-studio", '[data-example="workshop"]', "#solve", "#addReport"),
+    "bolted-joint": ("bolted-joint-studio", "#loadExample", "#analysisForm button", "#addReport"),
+    "assembly-fit": ("assembly-fit-studio", '[data-template="plates"]', '#analysisForm button[type="submit"]', "#addReport"),
 }
+
+
+def save_assembly_fit(page, origin, solve):
+    page.locator('#parts [data-id="offset"]').click()
+    page.locator("#max").fill("0.14")
+    page.locator(solve).click()
+    # Offset capacity 0.15 mm minus the edited [0.12, 0.14] mm interval.
+    margin = "0.01 to 0.03 mm"
+    expect(page.locator("#headline")).to_contain_text(margin)
+    page.locator("#save").click()
+    expect(page.locator("#saveStatus")).to_have_text("Saved in this browser.")
+    page.reload()
+    expect(page.locator("#headline")).to_contain_text(margin)
+    # A fresh chooser has no template in history.state. Require the local save.
+    open_page(page, origin, "/workflows/assembly-fit.html")
+    page.locator("#restore").click()
+    expect(page).to_have_url(origin + "/workflows/assembly-fit.html?template=plates")
+    page.locator('#parts [data-id="offset"]').click()
+    expect(page.locator("#max")).to_have_value("0.14")
+    expect(page.locator("#headline")).to_contain_text(margin)
 
 
 def workflows(page, origin, folder):
     open_page(page, origin, "/workflows/index.html")
-    expect(page.locator("#workflowCards .workflow-card")).to_have_count(len(WORKFLOWS))
-    for slug, (example, solve, report) in WORKFLOWS.items():
+    cards = page.locator("#workflowCards .workflow-card")
+    expect(cards).to_have_count(len(WORKFLOWS))
+    for slug, (workflow_id, example, solve, report) in WORKFLOWS.items():
         open_page(page, origin, "/workflows/index.html")
-        page.locator(f'#workflowCards .workflow-open-link[href="../workflows/{slug}.html"]').click()
+        card = page.locator(f'#workflowCards .workflow-card[data-workflow-id="{workflow_id}"]')
+        expect(card).to_have_count(1)
+        link = card.locator(".workflow-open-link")
+        expect(link).to_have_attribute("href", f"../workflows/{slug}.html")
+        link.click()
         expect(page).to_have_url(origin + "/workflows/" + slug + ".html")
         if example:
             button = page.locator(example)
@@ -280,15 +307,19 @@ def workflows(page, origin, folder):
                 expect(details).to_have_attribute("open", "")
                 expect(details.locator(".katex-display").first).to_be_visible()
             button.click()
-        if page.locator(solve).is_enabled():
-            page.locator(solve).click()
-        saved_before = page.evaluate("Object.entries(localStorage)")
-        page.locator('[data-workspace-action="save"]').click()
-        page.wait_for_function("before => JSON.stringify(Object.entries(localStorage)) !== JSON.stringify(before)",
-                               arg=saved_before)
-        page.reload()
+        if slug == "assembly-fit":
+            save_assembly_fit(page, origin, solve)
+        else:
+            if page.locator(solve).is_enabled():
+                page.locator(solve).click()
+            saved_before = page.evaluate("Object.entries(localStorage)")
+            page.locator('[data-workspace-action="save"]').click()
+            page.wait_for_function("before => JSON.stringify(Object.entries(localStorage)) !== JSON.stringify(before)",
+                                   arg=saved_before)
+            page.reload()
         page.locator(report).click()
-        expect(page.locator("#reportStatus")).to_contain_text(re.compile("added", re.I))
+        status = "#saveStatus" if slug == "assembly-fit" else "#reportStatus"
+        expect(page.locator(status)).to_contain_text(re.compile("added", re.I))
         capture(page, folder, slug)
 
 
@@ -321,11 +352,20 @@ def sweep(page, origin, folder):
 
 def report_round_trip(page, context_page, origin, output):
     open_page(page, origin, "/report.html")
-    expect(page.locator(".report-entry")).to_have_count(9)
+    # One entry per studio plus buckling, the pressure-drop transfer and the Moment sweep.
+    expected_count = len(WORKFLOWS) + 3
+    expect(page.locator(".report-entry")).to_have_count(expected_count)
     with page.expect_download() as download:
         page.locator("#exportProject").click()
     source = download.value.path()
     original = json.loads(source.read_text())
+    saved = sorted((entry["path"], entry["calculatorId"]) for entry in original["entries"]
+                   if entry["path"].startswith("workflows/"))
+    assert saved == sorted((f"workflows/{slug}.html", spec[0]) for slug, spec in WORKFLOWS.items()), saved
+    assembly = next(entry for entry in original["entries"] if entry["calculatorId"] == "assembly-fit-studio")
+    assert {"label": "Center offset", "value": "0.12 to 0.14", "unit": "mm"} in assembly["inputs"]
+    assert {"label": "Radial assembly margin", "value": "0.01 to 0.03", "unit": "mm"} in assembly["outputs"]
+    assert assembly["diagram"]["model"]["offset"] == 0.14
     column = next(entry for entry in original["entries"] if entry["calculatorId"] == "column-buckling")
     inertia = next(row["value"] for row in column["outputs"] if row["label"] == "Section inertia")
     assert abs(inertia - 2.043171232590885e-8) < 1e-16, inertia
@@ -337,9 +377,10 @@ def report_round_trip(page, context_page, origin, output):
     open_page(context_page, origin, "/report.html")
     expect(context_page.locator(".report-entry")).to_have_count(0)
     context_page.locator("#projectFile").set_input_files(source)
-    expect(context_page.locator(".report-entry")).to_have_count(9)
+    expect(context_page.locator(".report-entry")).to_have_count(expected_count)
     context_page.reload()
-    expect(context_page.locator(".report-entry")).to_have_count(9)
+    expect(context_page.locator(".report-entry")).to_have_count(expected_count)
+    expect(context_page.locator('.report-entry [data-diagram-id="assembly-fit-studio"]')).to_be_visible()
     with context_page.expect_download() as downloaded:
         context_page.locator("#exportProject").click()
     restored = json.loads(downloaded.value.path().read_text())
@@ -406,7 +447,7 @@ def run(browser, browser_page, katex, output, head, papers):
                 with browser_page(browser, 1440, origin, katex) as restored:
                     report_round_trip(page, restored, origin, folder)
                     print_report(restored, output, papers)
-                index["passed"].append("A09 transfer, six workflow captures, signed Design Study sweep, "
+                index["passed"].append(f"A09 transfer, {len(WORKFLOWS)} workflow captures, signed Design Study sweep, "
                                        "report reimport and reload, A4 and Letter")
         index["outcome"] = "passed"
     except Exception as error:
