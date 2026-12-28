@@ -121,6 +121,23 @@
 </form>
 <div class="history"></div>
 </section>
+<template id="revision-comparison-template">
+    <details class="revision-comparison">
+        <summary>Compare saved revisions</summary>
+        <p class="comparison-empty">Accept two destination revisions to compare them here.</p>
+        <div class="comparison-controls row" hidden>
+            <label>Before revision<select class="comparison-before"></select></label>
+            <label>After revision<select class="comparison-after"></select></label>
+            <button type="button" class="comparison-swap">Swap before and after</button>
+        </div>
+        <p class="comparison-status" role="status"></p>
+        <div class="comparison-results"></div>
+        <div class="comparison-actions row" hidden>
+            <button type="button" class="comparison-capture">Add comparison to Project Report</button>
+            <a href="report.html">View Project Report</a>
+        </div>
+    </details>
+</template>
 <dialog aria-labelledby="review">
 <h2 id="review">Review transfer</h2>
 <div id="proposal"></div>
@@ -143,6 +160,7 @@
 <script src="js/report-builder.js"></script>
 <script src="js/expansion-models.js"></script>
 <script src="js/connected-projects.js"></script>
+<script src="js/revision-comparison.js"></script>
 <script src="js/simulated-assistant.js"></script>
 <script src="js/assistant-page.js"></script>
 <script src="js/projects-page.js"></script>

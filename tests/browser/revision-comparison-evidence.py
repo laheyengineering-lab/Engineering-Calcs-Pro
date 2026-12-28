@@ -1,0 +1,293 @@
+"""Capture FF-006's real local comparison and frozen report journeys."""
+import argparse
+from importlib import import_module
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+from xml.etree import ElementTree
+
+from playwright.sync_api import expect, sync_playwright
+
+workbench = import_module("workbench-evidence")
+printing = import_module("bolted-joint-evidence")
+PROJECTS = "formulaFoundry.connectedProjects"
+REPORT = "formulaFoundry.projectReport"
+
+
+def print_frozen(page, folder, phase):
+    tools = printing.pdf_tools()
+    reports = {}
+    page.emulate_media(media="print")
+    try:
+        expect(page.locator("#reportControls")).to_be_hidden()
+        for paper, dimensions in printing.PAPERS.items():
+            path = folder / f"{phase}-{paper.lower()}" / "report.pdf"
+            path.parent.mkdir()
+            override = page.add_style_tag(content="@page {size: Letter}") if paper == "Letter" else None
+            try:
+                page.pdf(path=path, prefer_css_page_size=True, print_background=True)
+            finally:
+                if override:
+                    override.evaluate("style => style.remove()")
+            text = subprocess.check_output([tools["pdftotext"], "-layout", path, "-"], text=True)
+            normalized = " ".join(text.split())
+            for piece in ("200 W", "300 W", "+100 W (+50%)", "1000 million rev", "125 million rev",
+                          "−875 million rev (−87.5%)", "Accepted r1", "Accepted r2", "Source r1", "Source r2",
+                          "Before configuration", "After configuration", "Stale", "Current",
+                          "Hydraulic power 200 W 300 W +100 W (+50%) Physical change",
+                          "L10 bearing life 1000 million rev 125 million rev −875 million rev (−87.5%) Physical change",
+                          "Transfer method · Both revisions"):
+                assert piece in normalized, (path, piece)
+            assert "Accepted r3" not in normalized and "37.037" not in normalized
+            boxes = subprocess.check_output([tools["pdftotext"], "-bbox-layout", path, "-"])
+            pages = ElementTree.fromstring(boxes).findall(".//pdf:page", printing.PDF_NS)
+            assert pages
+            for sheet in pages:
+                width, height = float(sheet.get("width")), float(sheet.get("height"))
+                assert abs(width - dimensions[0]) < 1 and abs(height - dimensions[1]) < 1
+                words = sheet.findall(".//pdf:word", printing.PDF_NS)
+                assert words, f"Blank page in {path}"
+                for word in words:
+                    left, top, right, bottom = [float(word.get(key)) for key in ("xMin", "yMin", "xMax", "yMax")]
+                    assert 40 <= left < right <= width - 40 and 47 <= top < bottom <= height - 8, (path, word.text)
+            subprocess.run([tools["pdftoppm"], "-r", "110", "-png", path, path.parent / "page"], check=True)
+            assert len(list(path.parent.glob("page-*.png"))) == len(pages)
+            reports[paper] = {"path": str(path.relative_to(folder)), "paper": paper, "pages": len(pages), "text": text}
+    finally:
+        page.emulate_media(media="screen")
+    return reports
+
+
+def upload(locator, content):
+    locator.set_input_files({"name": "revision.json", "mimeType": "application/json", "buffer": content})
+
+
+def stored(page, key):
+    return page.evaluate("key => localStorage.getItem(key)", key)
+
+
+def capture(panel, page, width, folder, name):
+    workbench.check_width(page, width)
+    problems = panel.evaluate("""panel => [...panel.querySelectorAll('select, button, li, dd')].flatMap(node => {
+        if (!node.checkVisibility()) return [];
+        const bounds = node.getBoundingClientRect();
+        if (bounds.left < 0 || bounds.right > document.documentElement.clientWidth ||
+            node.scrollWidth > node.clientWidth + 1) return [node.textContent];
+        return [];
+    })""")
+    assert not problems, (width, problems)
+    panel.screenshot(path=folder / (name + ".png"), animations="disabled")
+    return name + ".png"
+
+
+def journey(browser, base, width, folder):
+    context = workbench.context(browser, width)
+    touch = width != 1440
+    page = context.new_page()
+    page.clock.set_fixed_time("2025-01-01T12:00:00Z")
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    report_page = context.new_page()
+    report_page.on("pageerror", lambda error: errors.append(str(error)))
+    screenshots = []
+
+    def activate(locator):
+        locator.tap() if touch else locator.click()
+
+    def open_comparison(kind):
+        panel = page.locator(f"#{kind} .revision-comparison")
+        activate(panel.locator(":scope > summary"))
+        return panel
+
+    def transfer(kind, confirm=True):
+        activate(page.locator(f"#{kind} > form button"))
+        review = page.get_by_role("dialog")
+        expect(review).to_be_visible()
+        activate(review.get_by_role("button", name="Confirm transfer" if confirm else "Cancel"))
+        expect(review).to_be_hidden()
+
+    def fluid_source(pressure, unit):
+        # Build a portable workflow file and exercise the normal upload and transfer UI.
+        raw = page.evaluate("""([pressure, unit]) => {
+            const file = JSON.parse(ConnectedProjects.example('fluid', 2));
+            const inputs = file.project.configurations[0].inputs;
+            inputs.elevation = pressure / (1000 * 9.80665);
+            inputs.units.pressure = unit;
+            return JSON.stringify(file);
+        }""", [pressure, unit]).encode()
+        upload(page.locator("#fluid input[type=file]"), raw)
+        return raw
+
+    def field(panel, label):
+        return panel.locator(".comparison-row").filter(has=page.get_by_role("heading", name=label, exact=True))
+
+    def report():
+        workbench.visit(report_page, base + "/report.html")
+        expect(report_page.locator(".report-entry")).to_have_count(3)
+        expect(report_page.get_by_role("heading", name=re.compile(r"Pump power revision comparison"))).to_be_visible()
+        expect(report_page.get_by_role("heading", name=re.compile(r"Bearing life revision comparison"))).to_be_visible()
+        workbench.check_width(report_page, width)
+
+    try:
+        workbench.visit(page, base + "/index.html")
+        activate(page.get_by_role("link", name="Connected Engineering Projects").first)
+        activate(page.locator("#fluid .example"))
+        transfer("fluid")
+        panel = open_comparison("fluid")
+        expect(panel.get_by_text("Accept two destination revisions", exact=False)).to_be_visible()
+        activate(panel.locator(":scope > summary"))
+        activate(page.locator("#fluid .history article button"))
+        expect(page.locator("#status")).to_have_text("Report snapshot saved.")
+
+        fluid_source(150000, "kPa")
+        expect(page.locator("#fluid .source")).to_contain_text("r2")
+        before_cancel = stored(page, PROJECTS)
+        transfer("fluid", confirm=False)
+        assert stored(page, PROJECTS) == before_cancel
+        expect(page.locator("#fluid .history article")).to_have_count(1)
+        expect(page.locator("#fluid .history")).to_contain_text("Stale")
+        transfer("fluid")
+        before_compare = stored(page, PROJECTS)
+        panel = open_comparison("fluid")
+        expect(panel.locator(".comparison-before")).to_have_value("1")
+        expect(panel.locator(".comparison-after")).to_have_value("2")
+        expect(panel.locator(".comparison-references")).to_contain_text(re.compile(r"Stale.*Current", re.S))
+        expect(field(panel, "Hydraulic power").locator("dd")).to_have_text([
+            "200 W", "300 W", "+100 W (+50%)", "Physical change"
+        ])
+        screenshots.append(capture(panel, page, width, folder, "pump-forward"))
+        activate(panel.get_by_role("button", name="Swap before and after"))
+        expect(field(panel, "Hydraulic power").locator("dd")).to_have_text([
+            "300 W", "200 W", "−100 W (−33.33%)", "Physical change"
+        ])
+        screenshots.append(capture(panel, page, width, folder, "pump-reversed"))
+        panel.locator(".comparison-after").select_option("2")
+        expect(panel.get_by_role("status")).to_have_text("Choose two different saved revisions.")
+        expect(panel.get_by_role("button", name="Add comparison to Project Report")).to_be_hidden()
+        panel.locator(".comparison-before").select_option("1")
+        assert stored(page, PROJECTS) == before_compare
+        activate(panel.get_by_role("button", name="Add comparison to Project Report"))
+        expect(page.locator("#status")).to_have_text("Comparison snapshot saved.")
+
+        activate(page.locator("#shaft .example"))
+        transfer("shaft")
+        page.locator("#shaft input").first.fill("4000")
+        activate(page.locator("#shaft .example"))
+        page.locator("#shaft [name=speed]").fill("1000")
+        transfer("shaft")
+        shaft = open_comparison("shaft")
+        expect(field(shaft, "L10 bearing life").locator("dd")).to_have_text([
+            "1000 million rev", "125 million rev", "−875 million rev (−87.5%)", "Physical change"
+        ])
+        expect(field(shaft, "L10 operating life").locator("dd")).to_have_text([
+            "Unavailable", "2083.3333 h", "Unavailable", "Added"
+        ])
+        screenshots.append(capture(shaft, page, width, folder, "bearing"))
+        activate(shaft.get_by_role("button", name="Add comparison to Project Report"))
+
+        frozen = stored(page, REPORT)
+        project = json.loads(stored(page, PROJECTS))[0]
+        report()
+        captured = print_frozen(report_page, folder, "captured") if not touch else {}
+
+        bar_file = fluid_source(100000, "bar")
+        expect(page.locator("#fluid .source")).to_contain_text("r3")
+        transfer("fluid")
+        expect(panel.locator(".comparison-after")).to_have_value("2")
+        expect(panel.locator(".comparison-references")).not_to_contain_text("Current")
+        panel.locator(".comparison-after").select_option("3")
+        expect(field(panel, "Required pressure rise").locator("dd")).to_have_text([
+            "100 kPa", "100 kPa (1 bar saved)", "0 kPa (0%)", "Unit-only change"
+        ])
+        expect(field(panel, "Hydraulic power").locator("dd")).to_have_text(["200 W", "200 W", "0 W (0%)", "Unchanged"])
+        screenshots.append(capture(panel, page, width, folder, "unit-only"))
+
+        page.locator("#shaft input").first.fill("6000")
+        activate(page.locator("#shaft .example"))
+        page.locator("#shaft [name=side]").select_option("b")
+        transfer("shaft")
+        shaft.locator(".comparison-after").select_option("3")
+        expect(field(shaft, "Shaft support")).to_contain_text("Changed assumption")
+        expect(field(shaft, "Equivalent radial load P")).to_contain_text("Incompatible quantity")
+        screenshots.append(capture(shaft, page, width, folder, "changed-assumption"))
+
+        raw = stored(page, PROJECTS)
+        current = json.loads(raw)[0]
+        for kind in ("shaft", "fluid"):
+            assert current[kind]["accepted"][:2] == project[kind]["accepted"]
+        assert stored(page, REPORT) == frozen
+        # Unsupported solver imports are reported at the existing FF-002 validation boundary.
+        future = json.loads(bar_file)
+        future["modelVersion"] = 2
+        upload(page.locator("#fluid input[type=file]"), json.dumps(future).encode())
+        expect(page.locator("#status")).to_contain_text("version is unsupported")
+        assert stored(page, PROJECTS) == raw
+        with page.expect_download() as pending:
+            activate(page.locator("#export"))
+        portable = pending.value.path().read_bytes()
+        assert json.loads(portable) == current
+        wrong = json.loads(portable)
+        wrong["fluid"]["accepted"][1]["outputs"][0]["value"] = 0
+        upload(page.locator("#import"), json.dumps(wrong).encode())
+        expect(page.locator("#status")).to_have_text("Inconsistent transfer or result.")
+        assert stored(page, PROJECTS) == raw
+        page.locator("#metadata [name=title]").fill("Changed after capture")
+        activate(page.locator("#metadata button"))
+        with page.expect_event("dialog") as replacement:
+            upload(page.locator("#import"), portable)
+        replacement.value.dismiss()
+        expect(page.locator("#metadata [name=title]")).to_have_value("Changed after capture")
+        with page.expect_event("dialog") as replacement:
+            upload(page.locator("#import"), portable)
+        replacement.value.accept()
+        expect(page.locator("#metadata [name=title]")).to_have_value(current["title"])
+        panel = open_comparison("fluid")
+        expect(panel.locator(".comparison-after")).to_have_value("3")
+        expect(field(panel, "Hydraulic power")).to_contain_text("−100 W (−33.33%)")
+        assert stored(page, REPORT) == frozen
+
+        report()
+        screenshots.append(workbench.capture(report_page, folder, "frozen-report"))
+        after = print_frozen(report_page, folder, "after-edit") if not touch else {}
+        pdfs = []
+        for paper, previous in captured.items():
+            latest = after[paper]
+            assert previous.pop("text") == latest.pop("text")
+            assert previous["pages"] == latest["pages"]
+            for image in (folder / previous["path"]).parent.glob("page-*.png"):
+                assert image.read_bytes() == (folder / latest["path"]).with_name(image.name).read_bytes()
+            pdfs.extend([previous, latest])
+        assert not errors, errors
+        return {"width": width, "touch": touch, "path": folder.name, "screenshots": screenshots, "pdfs": pdfs}
+    finally:
+        context.close()
+
+
+def main(output):
+    output.mkdir(parents=True, exist_ok=False)
+    with workbench.site(workbench.ROOT) as base, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--no-sandbox"])
+        index = {
+            "assignment": "FF-006", "target": "local", "runner_commit": workbench.git("rev-parse", "HEAD"),
+            "runner_worktree_dirty": bool(workbench.git("status", "--porcelain")),
+            "browser": {"name": "Chromium", "version": browser.version},
+            "run_id": os.environ.get("GITHUB_RUN_ID"), "attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+            "outcome": "failed", "journeys": [],
+        }
+        try:
+            for width in workbench.WIDTHS:
+                folder = output / str(width)
+                folder.mkdir()
+                index["journeys"].append(journey(browser, base, width, folder))
+            index["outcome"] = "passed"
+        finally:
+            (output / "index.json").write_text(json.dumps(index, indent=2) + "\n")
+            browser.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    main(parser.parse_args().output.resolve())

@@ -7,6 +7,7 @@
     const metadata = $("#metadata");
     const dialog = $("#projects dialog");
     let projects = [], current, stored, pending;
+    const comparisons = {};
 
     function attempt(action) {
         try { action(); }
@@ -70,6 +71,113 @@
         project: () => current, adopt: result => edit(p => core.adopt(p, result)), download, describe
     });
 
+    function node(tag, text, className) {
+        const element = document.createElement(tag);
+        element.textContent = text;
+        if (className) element.className = className;
+        return element;
+    }
+
+    function comparisonRow(label, headings, cells, kind = "quantity") {
+        const row = node("li", "", "comparison-row comparison-" + kind);
+        row.append(node("h4", label));
+        const values = document.createElement("dl");
+        headings.forEach((heading, index) => {
+            const group = document.createElement("div");
+            group.append(node("dt", heading), node("dd", cells[index],
+                heading === "Change" ? "comparison-change" : ""));
+            values.append(group);
+        });
+        row.append(values);
+        return row;
+    }
+
+    function comparisonPanel(kind) {
+        const api = RevisionComparison;
+        const panel = $("#revision-comparison-template").content.firstElementChild.cloneNode(true);
+        const find = name => panel.querySelector(".comparison-" + name);
+        const before = find("before"), after = find("after");
+        let selected, destination;
+
+        function show() {
+            const results = find("results"), feedback = find("status");
+            selected = null;
+            results.replaceChildren();
+            find("actions").hidden = true;
+            feedback.textContent = "";
+            if (!before.value || !after.value) return;
+            try {
+                selected = api.compare(...[before, after].map(control =>
+                    api.projectRevision(current, kind, Number(control.value))));
+            } catch (error) {
+                feedback.textContent = error.message;
+                return;
+            }
+            const references = node("dl", "", "comparison-references");
+            for (const [label, revision] of [["Before", selected.before], ["After", selected.after]]) {
+                const group = document.createElement("div");
+                group.append(node("dt", label), node("dd", "Accepted r" + revision.revision
+                    + " · Source r" + revision.sourceRevision), node("dd", revision.freshness
+                    + " · Solver " + (revision.solverVersion ?? "unknown")));
+                references.append(group);
+            }
+            const ids = node("details", "", "comparison-ids");
+            ids.append(node("summary", "Revision references"), node("p", [
+                "Project · " + selected.before.projectId,
+                "Source · " + selected.before.sourceId,
+                "Destination · " + selected.before.destinationId,
+                "Before · " + selected.before.name + " · " + selected.before.configurationId,
+                "After · " + selected.after.name + " · " + selected.after.configurationId
+            ].join("\n")));
+            const fields = node("ul", "", "comparison-rows");
+            for (const row of selected.fields) {
+                fields.append(comparisonRow(row.label, ["Before", "After", "Difference", "Change"], api.fieldCells(row)));
+            }
+            const assumptions = node("ul", "", "comparison-rows");
+            for (const row of selected.assumptions) {
+                if (row.state === "Unchanged") {
+                    assumptions.append(comparisonRow(row.label, ["Both revisions"], [row.before.value], "assumption"));
+                } else {
+                    assumptions.append(comparisonRow(row.label, ["Before", "After", "Change"], [
+                        row.before?.value ?? "Unavailable", row.after?.value ?? "Unavailable", row.state
+                    ], "assumption"));
+                }
+            }
+            results.append(references, ids, node("h3", "Compared quantities"), fields, node("h3", "Assumptions"), assumptions);
+            feedback.textContent = "Comparing r" + selected.before.revision + " to r" + selected.after.revision + "."
+                + (selected.sourceIssue ? " " + selected.sourceIssue + "." : "");
+            find("actions").hidden = false;
+        }
+
+        before.onchange = after.onchange = show;
+        find("swap").onclick = () => {
+            [before.value, after.value] = [after.value, before.value];
+            show();
+        };
+        find("capture").onclick = () => attempt(() => {
+            const result = FormulaFoundryReport.addSnapshot(api.snapshot(current.title, selected));
+            status(result.error || (result.persisted ? "Comparison snapshot saved." : "Report storage unavailable."));
+        });
+        $("#" + kind + " .history").before(panel);
+        return (pair, reset) => {
+            const count = pair.accepted.length;
+            const choices = reset || destination !== pair.destinationId ? [] : [before.value, after.value];
+            if (reset || destination !== pair.destinationId) panel.open = false;
+            destination = pair.destinationId;
+            find("empty").hidden = count >= 2;
+            find("controls").hidden = count < 2;
+            for (const [index, control] of [before, after].entries()) {
+                control.replaceChildren(...pair.accepted.slice().reverse().map(entry =>
+                    new Option("r" + entry.acceptedRevision + " · Source r" + entry.sourceRevision,
+                        entry.acceptedRevision)));
+                control.value = count >= 2 ? (choices[index] || count - 1 + index) : "";
+            }
+            show();
+        };
+    }
+
+    for (const kind of core.kinds) comparisons[kind] = comparisonPanel(kind);
+
     function render(reset = true) {
         assistant.render(current, reset);
         $("#library").replaceChildren(...projects.map(p => new Option(p.title, p.id, false, p === current)));
@@ -98,6 +206,7 @@
                     : result.conditions.flow + " m³/s · required rise " + result.totals.pumpPressure + " Pa");
             }
             section.querySelector(".source").textContent = summary + "\nSource · " + pair.sourceId;
+            comparisons[kind](pair, reset);
             const history = section.querySelector(".history");
             history.textContent = last ? "" : "No accepted destination yet.";
             for (const entry of pair.accepted.slice().reverse()) {
