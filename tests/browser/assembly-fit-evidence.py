@@ -86,6 +86,64 @@ def download(page, selector):
     return pending.value.path().read_bytes()
 
 
+def legacy_token_issues(table):
+    return table.evaluate("""table => {
+        const port = table.closest('.report-table-wrap');
+        const left = port.getBoundingClientRect().left + port.clientLeft;
+        const right = Math.min(left + port.clientWidth, document.documentElement.clientWidth);
+        return [...table.tBodies[0].rows].flatMap((row, index) =>
+            [2, 3, 4, 5].flatMap(column => {
+                const cell = row.cells[column];
+                const range = document.createRange();
+                range.selectNodeContents(cell);
+                const rects = [...range.getClientRects()].filter(rect => rect.width && rect.height);
+                const box = cell.getBoundingClientRect();
+                const text = cell.textContent;
+                if (!cell.checkVisibility({checkOpacity: true, checkVisibilityCSS: true}) || !rects.length) {
+                    return [{row: index, text, issue: 'hidden'}];
+                }
+                if (rects.length !== 1) return [{row: index, text, issue: 'wrapped'}];
+                const rect = rects[0];
+                if (rect.left < Math.max(left, box.left) - 1 || rect.right > Math.min(right, box.right) + 1
+                    || rect.top < box.top - 1 || rect.bottom > box.bottom + 1) {
+                    return [{row: index, text, issue: 'clipped'}];
+                }
+                return [];
+            }));
+    }""")
+
+
+def verify_legacy_report(page, width):
+    entry = page.locator(".report-entry")
+    expect(entry.get_by_role("heading", name=re.compile(r"Linear Tolerance Stack · Baseline"))).to_be_visible()
+    for label, value in [("Minimum gap", "0.55"), ("Maximum gap", "1.45")]:
+        row = entry.get_by_role("row").filter(has=page.get_by_role("cell", name=label, exact=True))
+        expect(row.locator("td")).to_have_text([label, value, "mm"])
+    expect(entry.locator('[data-diagram-id="linear-tolerance-stack"]')).to_be_visible()
+    table = entry.get_by_role("table", name="Ordered dimensions")
+    expect(table.locator("tbody td")).to_have_text([
+        "1. Opening A", "+ (adds)", "mm", "10", "-0.1", "0.2",
+        "2. Opening B", "+ (adds)", "mm", "5", "-0.05", "0.05",
+        "3. Insert", "− (subtracts)", "mm", "14", "-0.2", "0.3",
+    ])
+    page.evaluate("document.fonts.ready")
+    workbench.check_width(page, width)
+    assert not (issues := legacy_token_issues(table)), (width, issues)
+    if width == 1440:
+        return
+    # Remove only the correction to reproduce the archived mobile layout.
+    table.evaluate("table => table.classList.remove('report-axial-ordered')")
+    try:
+        wrapped = [(issue["row"], issue["text"]) for issue in legacy_token_issues(table)
+                   if issue["issue"] == "wrapped"]
+        assert all((row, "mm") in wrapped for row in range(3)), (width, wrapped)
+        if width == 320:
+            assert any((1, deviation) in wrapped for deviation in ("-0.05", "0.05")), (width, wrapped)
+    finally:
+        table.evaluate("table => table.classList.add('report-axial-ordered')")
+    assert not (issues := legacy_token_issues(table)), (width, issues)
+
+
 def journey(browser, base, width, folder):
     context = workbench.context(browser, width)
     page = context.new_page()
@@ -235,8 +293,9 @@ def journey(browser, base, width, folder):
         page.once("dialog", lambda dialog: dialog.accept())
         page.locator("#projectFile").set_input_files(FIXTURES / "axial-report-v1.json")
         expect(page.locator(".report-entry")).to_have_count(1)
-        expect(page.locator(".report-entry")).to_contain_text("0.55")
-        expect(page.locator('[data-diagram-id="linear-tolerance-stack"]')).to_be_visible()
+        verify_legacy_report(page, width)
+        archived = json.loads((FIXTURES / "axial-report-v1.json").read_text())
+        assert json.loads(download(page, "#exportProject")) == archived
         screenshots.append(workbench.capture(page, folder, "legacy-report"))
         activate(".report-source-link")
         expect(page).to_have_url(re.compile(r"assembly-fit\.html\?template=axial$"))

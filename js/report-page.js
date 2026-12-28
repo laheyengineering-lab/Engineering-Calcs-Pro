@@ -58,9 +58,12 @@
         return wrapper;
     }
 
-    function dataTable(table) {
+    function dataTable(table, calculatorId) {
         const wrapper = el("div", "report-table-wrap");
         const node = el("table", "report-table report-data-table");
+        if (calculatorId === "linear-tolerance-stack" && table.caption === "Ordered dimensions") {
+            node.classList.add("report-axial-ordered");
+        }
         node.appendChild(el("caption", null, table.caption));
         const head = el("tr");
         table.columns.forEach((name) => head.appendChild(el("th", null, name)));
@@ -254,7 +257,7 @@
         const results = itemsTable("Results", entry.outputs);
         if (entry.calculatorId === "bolted-joint-studio") results.classList.add("report-bolted-results");
         section.appendChild(results);
-        (entry.tables || []).forEach((table) => section.appendChild(dataTable(table)));
+        (entry.tables || []).forEach((table) => section.appendChild(dataTable(table, entry.calculatorId)));
         const chartFigure = chartSection(entry.chart, entry.calculatorId);
         if (chartFigure) section.appendChild(chartFigure);
 
