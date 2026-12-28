@@ -68,6 +68,10 @@ def stored(page, key):
     return page.evaluate("key => localStorage.getItem(key)", key)
 
 
+def persisted_state(page):
+    return page.evaluate("keys => keys.map(key => localStorage.getItem(key))", [PROJECTS, REPORT])
+
+
 def capture(panel, page, width, folder, name):
     workbench.check_width(page, width)
     problems = panel.evaluate("""panel => [...panel.querySelectorAll('select, button, li, dd')].flatMap(node => {
@@ -102,11 +106,40 @@ def journey(browser, base, width, folder):
         return panel
 
     def transfer(kind, confirm=True):
+        before = persisted_state(page)
         activate(page.locator(f"#{kind} > form button"))
-        review = page.get_by_role("dialog")
+        review = page.locator("#projects dialog")
         expect(review).to_be_visible()
+        if not confirm:
+            review.evaluate("""dialog => {
+                dialog.removeAttribute('data-close-observed');
+                dialog.addEventListener('close', () => { dialog.dataset.closeObserved = 'yes'; }, { once: true });
+            }""")
         activate(review.get_by_role("button", name="Confirm transfer" if confirm else "Cancel"))
         expect(review).to_be_hidden()
+        if not confirm:
+            expect(review).to_have_attribute("data-close-observed", "yes")
+            assert persisted_state(page) == before, "Canceled transfer changed project or report storage"
+            return
+
+        # Closing the dialog queues the handler that persists the accepted transfer.
+        project_id = page.locator("#library").input_value()
+        original = json.loads(before[0])
+        pair = next(project[kind] for project in original if project["id"] == project_id)
+        revision, source_revision = len(pair["accepted"]) + 1, len(pair["sources"])
+        page.wait_for_function("""([key, id, kind, revision, sourceRevision]) => {
+            const project = JSON.parse(localStorage.getItem(key)).find(item => item.id === id);
+            const accepted = project?.[kind].accepted;
+            return accepted?.length === revision && accepted.at(-1).acceptedRevision === revision
+                && accepted.at(-1).sourceRevision === sourceRevision;
+        }""", arg=[PROJECTS, project_id, kind, revision, source_revision])
+        after = persisted_state(page)
+        saved = json.loads(after[0])
+        saved_pair = next(project[kind] for project in saved if project["id"] == project_id)
+        saved_pair["accepted"].pop()
+        assert saved == original, f"Confirming {kind} r{revision} changed data outside the appended transfer"
+        assert after[1] == before[1], f"Confirming {kind} r{revision} changed saved reports"
+        return after
 
     def fluid_source(pressure, unit):
         # Build a portable workflow file and exercise the normal upload and transfer UI.
@@ -143,13 +176,10 @@ def journey(browser, base, width, folder):
 
         fluid_source(150000, "kPa")
         expect(page.locator("#fluid .source")).to_contain_text("r2")
-        before_cancel = stored(page, PROJECTS)
         transfer("fluid", confirm=False)
-        assert stored(page, PROJECTS) == before_cancel
         expect(page.locator("#fluid .history article")).to_have_count(1)
         expect(page.locator("#fluid .history")).to_contain_text("Stale")
-        transfer("fluid")
-        before_compare = stored(page, PROJECTS)
+        before_compare = transfer("fluid")
         panel = open_comparison("fluid")
         expect(panel.locator(".comparison-before")).to_have_value("1")
         expect(panel.locator(".comparison-after")).to_have_value("2")
@@ -167,7 +197,7 @@ def journey(browser, base, width, folder):
         expect(panel.get_by_role("status")).to_have_text("Choose two different saved revisions.")
         expect(panel.get_by_role("button", name="Add comparison to Project Report")).to_be_hidden()
         panel.locator(".comparison-before").select_option("1")
-        assert stored(page, PROJECTS) == before_compare
+        assert persisted_state(page) == before_compare, "Comparison changed saved project or report bytes"
         activate(panel.get_by_role("button", name="Add comparison to Project Report"))
         expect(page.locator("#status")).to_have_text("Comparison snapshot saved.")
 
@@ -194,7 +224,7 @@ def journey(browser, base, width, folder):
 
         bar_file = fluid_source(100000, "bar")
         expect(page.locator("#fluid .source")).to_contain_text("r3")
-        transfer("fluid")
+        before_unit_only = transfer("fluid")
         expect(panel.locator(".comparison-after")).to_have_value("2")
         expect(panel.locator(".comparison-references")).not_to_contain_text("Current")
         panel.locator(".comparison-after").select_option("3")
@@ -203,15 +233,17 @@ def journey(browser, base, width, folder):
         ])
         expect(field(panel, "Hydraulic power").locator("dd")).to_have_text(["200 W", "200 W", "0 W (0%)", "Unchanged"])
         screenshots.append(capture(panel, page, width, folder, "unit-only"))
+        assert persisted_state(page) == before_unit_only, "Unit-only comparison changed project or report storage"
 
         page.locator("#shaft input").first.fill("6000")
         activate(page.locator("#shaft .example"))
         page.locator("#shaft [name=side]").select_option("b")
-        transfer("shaft")
+        before_changed_assumption = transfer("shaft")
         shaft.locator(".comparison-after").select_option("3")
         expect(field(shaft, "Shaft support")).to_contain_text("Changed assumption")
         expect(field(shaft, "Equivalent radial load P")).to_contain_text("Incompatible quantity")
         screenshots.append(capture(shaft, page, width, folder, "changed-assumption"))
+        assert persisted_state(page) == before_changed_assumption, "Bearing comparison changed project or report storage"
 
         raw = stored(page, PROJECTS)
         current = json.loads(raw)[0]
