@@ -1,5 +1,6 @@
 """Capture FF-006's real local comparison and frozen report journeys."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from importlib import import_module
 import json
 import os
@@ -313,26 +314,39 @@ def journey(browser, base, width, folder):
         context.close()
 
 
+def capture_width(base, width, folder):
+    # A separate Playwright instance gives each concurrent viewport its own browser and storage.
+    folder.mkdir()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--no-sandbox"])
+        try:
+            case = journey(browser, base, width, folder)
+            print(f"FF-006 browser evidence passed at {width} CSS px", flush=True)
+            return browser.version, case
+        finally:
+            browser.close()
+
+
 def main(output):
     output.mkdir(parents=True, exist_ok=False)
-    with workbench.site(workbench.ROOT) as base, sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--no-sandbox"])
-        index = {
-            "assignment": "FF-006", "target": "local", "runner_commit": workbench.git("rev-parse", "HEAD"),
-            "runner_worktree_dirty": bool(workbench.git("status", "--porcelain")),
-            "browser": {"name": "Chromium", "version": browser.version},
-            "run_id": os.environ.get("GITHUB_RUN_ID"), "attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
-            "outcome": "failed", "journeys": [],
-        }
-        try:
-            for width in workbench.WIDTHS:
-                folder = output / str(width)
-                folder.mkdir()
-                index["journeys"].append(journey(browser, base, width, folder))
-            index["outcome"] = "passed"
-        finally:
-            (output / "index.json").write_text(json.dumps(index, indent=2) + "\n")
-            browser.close()
+    index = {
+        "assignment": "FF-006", "target": "local", "runner_commit": workbench.git("rev-parse", "HEAD"),
+        "runner_worktree_dirty": bool(workbench.git("status", "--porcelain")),
+        "browser": {"name": "Chromium", "version": None},
+        "run_id": os.environ.get("GITHUB_RUN_ID"), "attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+        "outcome": "failed", "journeys": [],
+    }
+    try:
+        with workbench.site(workbench.ROOT) as base, ThreadPoolExecutor(max_workers=4) as executor:
+            jobs = [executor.submit(capture_width, base, width, output / str(width)) for width in workbench.WIDTHS]
+            for job in jobs:
+                version, case = job.result()
+                assert index["browser"]["version"] in (None, version), "Browser version differed across viewports"
+                index["browser"]["version"] = version
+                index["journeys"].append(case)
+        index["outcome"] = "passed"
+    finally:
+        (output / "index.json").write_text(json.dumps(index, indent=2) + "\n")
 
 
 if __name__ == "__main__":
