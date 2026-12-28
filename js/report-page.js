@@ -61,6 +61,8 @@
     function dataTable(table, calculatorId) {
         const wrapper = el("div", "report-table-wrap");
         const node = el("table", "report-table report-data-table");
+        const revisionQuantities = calculatorId === "connected-projects" && table.caption === "Compared quantities";
+        if (revisionQuantities) node.classList.add("report-revision-quantities");
         if (calculatorId === "linear-tolerance-stack" && table.caption === "Ordered dimensions") {
             node.classList.add("report-axial-ordered");
         }
@@ -71,7 +73,18 @@
         const body = el("tbody");
         table.rows.forEach((cells) => {
             const row = el("tr");
-            cells.forEach((cell) => row.appendChild(el("td", typeof cell === "number" ? "num" : null, typeof cell === "number" ? report.formatValue(cell) : cell)));
+            cells.forEach((cell, index) => {
+                const numeric = typeof cell === "number";
+                const td = el("td", numeric ? "num" : null, numeric ? report.formatValue(cell) : cell);
+                if (revisionQuantities && index > 0 && index < 4 && typeof cell === "string") {
+                    // Keep the measured value and unit together while allowing the note to wrap.
+                    const noteStart = cell.indexOf(" (");
+                    const value = noteStart < 0 ? cell : cell.slice(0, noteStart);
+                    td.replaceChildren(el("span", "report-value-with-unit", value));
+                    if (noteStart >= 0) td.append(cell.slice(noteStart));
+                }
+                row.appendChild(td);
+            });
             body.appendChild(row);
         });
         node.appendChild(body);

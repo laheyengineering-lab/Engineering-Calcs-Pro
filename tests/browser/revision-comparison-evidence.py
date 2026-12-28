@@ -19,6 +19,7 @@ REPORT = "formulaFoundry.projectReport"
 def print_frozen(page, folder, phase):
     tools = printing.pdf_tools()
     reports = {}
+    viewport = page.viewport_size
     page.emulate_media(media="print")
     try:
         expect(page.locator("#reportControls")).to_be_hidden()
@@ -28,7 +29,22 @@ def print_frozen(page, folder, phase):
             override = page.add_style_tag(content="@page {size: Letter}") if paper == "Letter" else None
             try:
                 page.pdf(path=path, prefer_css_page_size=True, print_background=True)
+                printable_width = round((dimensions[0] - 2 * printing.SIDE_MARGIN_PT) * 96 / 72)
+                page.set_viewport_size({"width": printable_width, "height": viewport["height"]})
+                bearings = page.get_by_role("row").filter(
+                    has=page.get_by_role("cell", name="L10 bearing life", exact=True)
+                ).locator(".report-value-with-unit")
+                expect(bearings).to_have_text(["1000 million rev", "125 million rev", "−875 million rev"])
+                assert bearings.evaluate_all("""values => values.every(value => {
+                    const range = document.createRange();
+                    range.selectNodeContents(value);
+                    const rect = range.getBoundingClientRect();
+                    const cell = value.closest('td').getBoundingClientRect();
+                    return range.getClientRects().length === 1 && rect.left >= cell.left - 1
+                        && rect.right <= cell.right + 1 && rect.right <= document.documentElement.clientWidth;
+                })"""), f"{paper}: split or clipped bearing values"
             finally:
+                page.set_viewport_size(viewport)
                 if override:
                     override.evaluate("style => style.remove()")
             text = subprocess.check_output([tools["pdftotext"], "-layout", path, "-"], text=True)
