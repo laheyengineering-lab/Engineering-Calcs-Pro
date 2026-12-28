@@ -123,7 +123,7 @@ FF-005 was superseded by FF-007 and FF-008 at owner review. PR #69 closed unmerg
     "dependencies": [
       "FF-007"
     ],
-    "status": "queued",
+    "status": "complete",
     "authorized": true,
     "model": "Astra",
     "effort": "High",

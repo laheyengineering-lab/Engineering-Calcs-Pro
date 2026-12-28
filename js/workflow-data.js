@@ -90,6 +90,17 @@
             capabilities: ["Selectable joint section and exact bolt and member inputs",
                 "Nominal bolt stress and separation assessment", "Independent configurations, service-load sweeps and Project Reports"],
             limits: "One concentric linear-elastic joint through incipient separation. Thread engagement, prying, fatigue and compliance are outside the model."
+        },
+        {
+            id: "assembly-fit-studio",
+            name: "Assembly Fit and Tolerance Studio",
+            discipline: "Mechanical Engineering",
+            description: "Check pin and bore clearances, alignment through two plates, or the insertion path of a stepped pin.",
+            path: "workflows/assembly-fit.html",
+            keywords: ["pin/hole alignment", "stepped bore", "shaft fit", "tolerance stack", "axial clearance", "limits and fits"],
+            relatedCalculators: ["limits-and-fits", "press-fit"],
+            capabilities: ["Dimensioned sections and center regions", "Independent size and depth limits", "Advanced axial chain, alternatives and Project Reports"],
+            limits: "Ideal rigid geometry only. No tilt, deformation, friction or press forces."
         }
     ];
 

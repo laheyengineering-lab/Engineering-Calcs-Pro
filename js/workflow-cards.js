@@ -112,7 +112,22 @@
         return g.svg;
     }
 
+    function drawAssemblyPreview(document) {
+        const g = root.FormulaFoundryDiagram.scene(document, {
+            size: [420, 147], label: "Pin through two plates", className: "workflow-card-preview"
+        });
+        for (const x of [85, 235]) {
+            g.hatchRect(x, 22, 100, 25);
+            g.hatchRect(x, 83, 100, 25);
+        }
+        g.rect(51, 53, 318, 24, "ff-accent-body");
+        g.centerline(36, 65, 384, 65);
+        g.text(210, 133, "Shared pin diameter", { anchor: "middle" });
+        return g.svg;
+    }
+
     const previews = {
+        "assembly-fit-studio": drawAssemblyPreview,
         "bolted-joint-studio": drawJointPreview,
         "building-thermal-studio": drawBuildingPreview,
         "fluid-power-studio": drawActuatorPreview,

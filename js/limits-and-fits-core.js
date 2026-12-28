@@ -242,5 +242,23 @@
         };
     }
 
-    root.LimitsAndFits = { units, fitLabels, targetLabels, assumptions, equations, solve, changeMode };
+    // Assembly templates combine signed radial and axial lengths at the same
+    // decimal precision as the size checks. One extra digit permits exact halves.
+    function lengthScale(entries) {
+        const values = entries.map(([value, unit, label]) => {
+            const length = canonical(decimal(value, label), readUnit(unit, label));
+            checkRange(length.coefficient, length.power);
+            return length;
+        });
+        const [power, coefficients] = align(values);
+        return {
+            lengths: coefficients.map(value => value * 10n),
+            mm(value) {
+                checkRange(value, power - 1);
+                return exactText(value, power - 1 - mmPower);
+            }
+        };
+    }
+
+    root.LimitsAndFits = { lengthScale, units, fitLabels, targetLabels, assumptions, equations, solve, changeMode };
 })(typeof window === "undefined" ? globalThis : window);

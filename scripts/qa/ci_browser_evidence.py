@@ -112,44 +112,55 @@ def validate_workbench(folder, head, returncode, run_id, attempt):
 
 
 def validate_limits_and_fits(folder, head, returncode, run_id, attempt):
-    index = json.loads((folder / "index.json").read_text())
-    require(returncode == 0 and index["outcome"] == "passed", "FF-007 browser run failed")
-    require(index["assignment"] == "FF-007" and index["runner_commit"] == head
-            and index["runner_worktree_dirty"] is False and index["target"] == "local"
-            and index["browser"]["name"] == "Chromium"
-            and index["run_id"] == run_id and index["attempt"] == attempt,
-            "Incorrect FF-007 evidence provenance")
-    journeys = index["journeys"]
-    widths = {320, 390, 430, 1440}
-    require({case["width"] for case in journeys} == widths and len(journeys) == len(widths),
-            "Incomplete FF-007 browser widths")
     expected_images = {"clearance-target.png", "mixed-unit-contact.png", "transition.png",
                        "invalid-limits.png", "interference.png", "press-fit-transfer.png",
                        "frozen-report.png", "frozen-report-results.png", "transfer-return.png"}
+    validate_fit_journeys(folder, head, returncode, run_id, attempt, "FF-007", expected_images)
+
+
+def validate_assembly_fit(folder, head, returncode, run_id, attempt):
+    expected_images = {name + ".png" for name in (
+        "templates", "single", "free", "constrained", "tangent", "conditional", "invalid",
+        "axial", "stepped", "alternative", "returning", "frozen-report", "legacy-report", "legacy-import")}
+    validate_fit_journeys(folder, head, returncode, run_id, attempt, "FF-008", expected_images)
+
+
+def validate_fit_journeys(folder, head, returncode, run_id, attempt, assignment, expected_images):
+    index = json.loads((folder / "index.json").read_text())
+    require(returncode == 0 and index["outcome"] == "passed", f"{assignment} browser run failed")
+    require(index["assignment"] == assignment and index["runner_commit"] == head
+            and index["runner_worktree_dirty"] is False and index["target"] == "local"
+            and index["browser"]["name"] == "Chromium"
+            and index["run_id"] == run_id and index["attempt"] == attempt,
+            f"Incorrect {assignment} evidence provenance")
+    journeys = index["journeys"]
+    widths = {320, 390, 430, 1440}
+    require({case["width"] for case in journeys} == widths and len(journeys) == len(widths),
+            f"Incomplete {assignment} browser widths")
     expected_pdfs = {f"{phase}-{paper.lower()}/report.pdf": paper
                      for phase in ("captured", "after-edit") for paper in ("A4", "Letter")}
     png = b"\x89PNG\r\n\x1a\n"
     for case in journeys:
         width = case["width"]
         require(case["path"] == str(width) and case["touch"] == (width != 1440),
-                f"Incorrect FF-007 viewport evidence at {width}")
+                f"Incorrect {assignment} viewport evidence at {width}")
         subfolder = folder / str(width)
         require(set(case["screenshots"]) == expected_images
                 and len(case["screenshots"]) == len(expected_images)
                 and all((subfolder / image).read_bytes().startswith(png) for image in expected_images),
-                f"Missing FF-007 screenshots at {width}")
+                f"Missing {assignment} screenshots at {width}")
         pdfs = case["pdfs"]
         if width != 1440:
             require(not pdfs, f"Unexpected print inventory at {width}")
             continue
         require({pdf["path"]: pdf["paper"] for pdf in pdfs} == expected_pdfs and len(pdfs) == len(expected_pdfs),
-                "Incomplete FF-007 frozen report PDFs")
+                f"Incomplete {assignment} frozen report PDFs")
         for pdf in pdfs:
             file = subfolder / pdf["path"]
             pages = list(file.parent.glob("page-*.png"))
             require(file.read_bytes().startswith(b"%PDF-") and len(pages) == pdf["pages"] > 0
                     and all(page.read_bytes().startswith(png) for page in pages),
-                    f"Invalid FF-007 report or page render at {file.parent.name}")
+                    f"Invalid {assignment} report or page render at {file.parent.name}")
 
 
 def main(repo, output, head):
@@ -198,6 +209,13 @@ def main(repo, output, head):
                                       cwd=repo, env=env, check=False).returncode
                 validate_limits_and_fits(size_fit, head, code, summary["run_id"], summary["attempt"])
                 summary["checks"].append({"name": folder.name + "/ff-007-limits-and-fits", "exit_code": code, "verified": True})
+        if (repo / "tests/browser/assembly-fit-evidence.py").is_file():
+            for folder in clean:
+                assembly = folder / "ff-008-assembly-fit"
+                code = subprocess.run([sys.executable, "tests/browser/assembly-fit-evidence.py", str(assembly)],
+                                      cwd=repo, env=env, check=False).returncode
+                validate_assembly_fit(assembly, head, code, summary["run_id"], summary["attempt"])
+                summary["checks"].append({"name": folder.name + "/ff-008-assembly-fit", "exit_code": code, "verified": True})
     finally:
         (output / "run.json").write_text(json.dumps(summary, indent=2) + "\n")
 
