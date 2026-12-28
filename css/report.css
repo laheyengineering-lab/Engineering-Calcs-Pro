@@ -235,6 +235,10 @@
 }
 
 @media screen and (max-width: 700px) {
+    .report-entry:has([data-diagram-id="limits-and-fits"]) .report-table :is(th, td):last-child {
+        white-space: nowrap;
+    }
+
     .report-bolted-results .report-table { display: table; }
 
     .report-bolted-results :is(th, td) {
@@ -424,6 +428,24 @@
     .report-profile-diagram {
         break-inside: avoid;
         page-break-inside: avoid;
+    }
+
+    .report-calc-diagram-group:has([data-diagram-id="limits-and-fits"]) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        break-inside: avoid;
+    }
+
+    .report-entry:has([data-diagram-id="limits-and-fits"]) .report-table {
+        line-height: 1.25;
+    }
+
+    .report-entry:has([data-diagram-id="limits-and-fits"]) .report-table :is(th, td) {
+        padding-block: 1px;
+    }
+
+    .report-entry:has([data-diagram-id="limits-and-fits"]) .report-table thead {
+        break-after: avoid;
     }
 
     .report-table-wrap {

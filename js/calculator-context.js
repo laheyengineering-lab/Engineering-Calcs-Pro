@@ -85,6 +85,13 @@
             ],
             inputs: [['2a, 2b', 'inner and outer diameter', 'mm, cm, m, in, ft'], ['p_i, p_o', 'internal and external pressure', 'MPa, bar, kPa, psi, ksi, Pa, GPa'], ['\\sigma_z', 'closed-end or open-end axial condition', '']]
         },
+        'limits-and-fits': {
+            eq: [
+                { tex: 'C_{\\min} = H_{\\min} - S_{\\max}', text: 'Minimum clearance = minimum hole diameter minus maximum shaft diameter' },
+                { tex: 'C_{\\max} = H_{\\max} - S_{\\min}', text: 'Maximum clearance = maximum hole diameter minus minimum shaft diameter' }
+            ],
+            inputs: [['H', 'hole diameter limits', 'mm or in'], ['S', 'shaft diameter limits', 'mm or in']]
+        },
         'press-fit': {
             eq: [
                 { tex: 'p = \\frac{\\delta_r}{c\\left[\\frac{1}{E_h}\\left(\\frac{b^2+c^2}{b^2-c^2}+\\nu_h\\right)+\\frac{1}{E_s}\\left(\\frac{c^2+a^2}{c^2-a^2}-\\nu_s\\right)\\right]}', text: 'p = delta r / (c [ (1/Eh)((b^2+c^2)/(b^2-c^2)+nu h) + (1/Es)((c^2+a^2)/(c^2-a^2) - nu s) ])' },
@@ -237,7 +244,8 @@
         link.textContent = 'Full theory, assumptions and limitations ↓';
         context.appendChild(link);
 
-        header.insertAdjacentElement('afterend', context);
+        const anchor = calc?.querySelector('[data-calculator-context-after]') || header;
+        anchor.insertAdjacentElement('afterend', context);
         if (typeof window.FormulaFoundryRenderMath === 'function') window.FormulaFoundryRenderMath();
     }
 

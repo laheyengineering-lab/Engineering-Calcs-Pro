@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Limits and Fits Calculator | Formula Foundry</title>
+
+<meta name="description" content="Calculate worst-case clearance and interference from cylindrical hole and shaft size limits, and check a signed clearance target.">
+<meta property="og:site_name" content="Formula Foundry">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Limits and Fits Calculator | Formula Foundry">
+<meta property="og:description" content="Calculate worst-case clearance and interference from cylindrical hole and shaft size limits, and check a signed clearance target.">
+<meta property="og:image" content="/assets/brand/logos/formula-foundry-logo-horizontal.png">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#26282B">
+
+<link rel="stylesheet" href="../css/style.css">
+
+<link rel="icon" type="image/svg+xml" href="../assets/brand/icons/formula-foundry-icon.svg">
+<link rel="icon" type="image/png" sizes="64x64" href="../assets/brand/icons/formula-foundry-favicon-64.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../assets/brand/icons/formula-foundry-favicon-180.png">
+
+<link rel="stylesheet" href="../css/studio.css">
+<link rel="stylesheet" href="../css/limits-and-fits.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="site-header">
+    <div class="site-header-inner">
+        <a class="brand" href="../index.html" aria-label="Formula Foundry home">
+            <img class="brand-logo" src="../assets/brand/logos/formula-foundry-logo-horizontal-reversed.svg" alt="Formula Foundry" width="274" height="34">
+        </a>
+        <div class="site-navigation">
+            <nav class="site-nav" aria-label="Primary">
+                <a href="../index.html#catalog" aria-current="true">Calculators</a>
+                <a class="studies-nav-link" href="../design-studies.html">Design Studies</a>
+                <a class="workflows-nav-link" href="../workflows/index.html">Engineering Workflows</a>
+                <a class="report-nav-link" href="../report.html">Project Reports <span class="report-count" hidden aria-hidden="true"></span></a>
+            </nav>
+            <nav class="site-nav site-nav-secondary" aria-label="Resources">
+                <a href="../references.html">References</a>
+                <a href="../methodology.html">Methodology</a>
+                <a href="../about.html">About</a>
+            </nav>
+        </div>
+    </div>
+</div>
+<script src="../js/calculator-data.js"></script>
+<script src="../js/workflow-data.js"></script>
+<script src="../js/studio-shell.js"></script>
+
+<main class="container limits-and-fits" id="main">
+    <a href="../index.html#catalog" class="back-link">← All calculators</a>
+    <header class="calculator-header">
+        <h1>Limits and Fits Calculator</h1>
+        <p>Find the worst-case clearance or interference between a cylindrical hole and shaft using the sizes and tolerances you enter.</p>
+    </header>
+
+    <div class="calculator-layout fit-layout">
+        <section class="calculator-column">
+            <section class="content-card">
+                <h2>Mating features</h2>
+                <figure class="ff-figure" data-calculator-context-after>
+                    <div id="fitSection" data-diagram="limits-and-fits"></div>
+                    <figcaption id="fitSectionCaption"></figcaption>
+                    <nav class="fit-edit-links" aria-label="Edit mating features">
+                        <a href="#hole-mode">Edit hole</a>
+                        <a href="#shaft-mode">Edit shaft</a>
+                    </nav>
+                </figure>
+                <form id="fitForm" novalidate>
+                    <p id="fitUnitHelp">Select the unit in which each feature was specified. Unit selectors apply to the values you enter.</p>
+                    <div id="fitFeatures" class="fit-features"></div>
+                    <fieldset class="fit-target">
+                        <legend>Clearance target</legend>
+                        <label class="input-label" for="target-mode">Target type</label>
+                        <select id="target-mode" class="output-select">
+                            <option value="none">No target</option>
+                            <option value="interval">Signed clearance interval</option>
+                            <option value="minimum">Minimum signed clearance</option>
+                        </select>
+                        <div id="target-fields" class="fit-target-fields" hidden>
+                            <div>
+                                <label class="input-label" for="target-unit">Target unit</label>
+                                <select id="target-unit" class="output-select">
+                                    <option>mm</option>
+                                    <option>in</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="input-label" for="target-min">Minimum clearance</label>
+                                <input id="target-min" type="text" inputmode="text" maxlength="1024" spellcheck="false">
+                            </div>
+                            <div id="target-max-field">
+                                <label class="input-label" for="target-max">Maximum clearance</label>
+                                <input id="target-max" type="text" inputmode="text" maxlength="1024" spellcheck="false">
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <div class="button-row">
+                        <button type="submit">Calculate</button>
+                        <button type="button" id="fitExample" class="secondary-button">Load worked example</button>
+                    </div>
+                </form>
+                <section class="result-panel" id="result" aria-label="Fit results" tabindex="-1"></section>
+                <p class="fit-announcement" id="fitAnnouncement" role="status"></p>
+                <figure class="ff-figure" id="fitPlotFigure">
+                    <div id="fitPlot" data-diagram="limits-and-fits-plot"></div>
+                    <figcaption id="fitPlotCaption"></figcaption>
+                </figure>
+                <div id="fitTransfer"></div>
+                <p id="fitTransferStatus" role="status"></p>
+            </section>
+        </section>
+
+        <aside class="theory-column" id="theory">
+            <section class="content-card">
+                <h2>Engineering theory</h2>
+                <h3>Governing Equations</h3>
+                <div class="formula-box">
+                    \[ C_{\min}=H_{\min}-S_{\max} \]
+                    \[ C_{\max}=H_{\max}-S_{\min} \]
+                </div>
+                <h3>Variable Definitions</h3>
+                <p>\(H\) is the hole diameter, \(S\) is the shaft diameter, and \(C\) is the signed diametral clearance. Positive values mean clearance, negative values mean interference, and zero means exact contact.</p>
+                <p>The nominal clearance is \(C_0=H_0-S_0\) when both nominal sizes are entered. A feature’s tolerance width is its maximum diameter minus its minimum diameter.</p>
+                <h3>Engineering Considerations</h3>
+                <p>A clearance target is guaranteed only if the entire calculated interval is inside the target, including its boundaries. For reverse sizing, every possible shaft diameter must satisfy these bounds:</p>
+                <div class="formula-box">
+                    \[ S_{\min}\ge H_{\max}-C_{t,\max} \]
+                    \[ S_{\max}\le H_{\min}-C_{t,\min} \]
+                </div>
+                <p>A minimum-only target supplies only the upper shaft bound. Choose manufacturing limits and tolerance within the allowed range.</p>
+                <h3>Assumptions &amp; Limitations</h3>
+                <ul>
+                    <li>Rigid cylindrical features can independently reach either size limit.</li>
+                    <li>Signed radial clearance is half the diametral clearance for ideal coaxial circles.</li>
+                    <li>Form, alignment, surface finish, thermal effects and deformation are outside this size model.</li>
+                </ul>
+                <h3>Related Calculators</h3>
+                <p><a href="press-fit.html">Press Fit Calculator</a> evaluates contact pressure, stress and force for a specified interference and assembly geometry. Geometric interference alone cannot determine assembly feasibility.</p>
+            </section>
+        </aside>
+    </div>
+
+    <section class="content-card">
+        <h2>Worked Example</h2>
+        <div class="example-box">
+            <h3>Given</h3>
+            <p>Hole Ø10.000 mm with deviations \(+0.020\) and \(0\) mm. Shaft Ø9.980 mm with a \(\pm0.010\) mm tolerance. The signed diametral target is 0.010–0.050 mm.</p>
+            <h3>Find</h3>
+            <p>Find the size limits, nominal, diametral and radial clearance, and the shaft bounds that guarantee the target.</p>
+            <h3>Solution</h3>
+            <p>Add each deviation to its feature’s nominal diameter. All calculations below use millimeters.</p>
+            <div class="formula-box">
+                \[ H_{\min}=10.000+0=10.000 \]
+                \[ H_{\max}=10.000+0.020=10.020 \]
+                \[ S_{\min}=9.980-0.010=9.970 \]
+                \[ S_{\max}=9.980+0.010=9.990 \]
+            </div>
+            <p>Pair the smallest hole with the largest shaft for the minimum, and the largest hole with the smallest shaft for the maximum.</p>
+            <div class="formula-box">
+                \[ C_0=10.000-9.980=0.020 \]
+                \[ C_{\min}=10.000-9.990=0.010 \]
+                \[ C_{\max}=10.020-9.970=0.050 \]
+                \[ C_{r,\min}=0.010/2=0.005 \]
+                \[ C_{r,\max}=0.050/2=0.025 \]
+            </div>
+            <p>Reverse the target inequalities to bound the shaft.</p>
+            <div class="formula-box">
+                \[ S_{\min}\ge 10.020-0.050=9.970 \]
+                \[ S_{\max}\le 10.000-0.010=9.990 \]
+            </div>
+            <h3>Result</h3>
+            <p>The nominal clearance is 0.020 mm. Diametral clearance is 0.010–0.050 mm and coaxial radial clearance is 0.005–0.025 mm. The target is guaranteed, with allowable shaft diameters from 9.970 to 9.990 mm inclusive.</p>
+        </div>
+    </section>
+</main>
+
+<script src="../js/calculator-context.js"></script>
+<script src="../js/katex-loader.js"></script>
+<script src="../js/engineering-units.js"></script>
+<script src="../js/engineering-diagram.js"></script>
+<script src="../js/calculator-diagrams.js"></script>
+<script src="../js/limits-and-fits-diagrams.js"></script>
+<script src="../js/report-builder.js"></script>
+<script src="../js/limits-and-fits-core.js"></script>
+<script src="../js/limits-and-fits-transfer.js"></script>
+<script src="../js/limits-and-fits.js"></script>
+</body>
+</html>

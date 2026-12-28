@@ -80,9 +80,18 @@ export const electricalCases = [
             'raw.components.0.power': '18', 'raw.components.1.power': '9' }]
 ];
 
+export const sizeFitCase = {
+    id: 'limits-and-fits',
+    hole: { mode: 'deviations', unit: 'mm', nominal: '10.000', lower: '0', upper: '+0.020' },
+    shaft: { mode: 'symmetric', unit: 'mm', nominal: '9.980', tolerance: '0.010' },
+    target: { mode: 'interval', unit: 'mm', min: '0.010', max: '0.050' },
+    inputs: [10, 0, 0.020, 9.980, 0.010, 0.050]
+};
+
 // Representative final results as printed in the Result section (which may
 // use different units or precision than the detailed substitution).
 export const resultValues = {
+    'limits-and-fits': [0.020, 0.010, 0.050, 0.005, 0.025, 9.970, 9.990],
     'pipe-flow': [9.425, 0.007854, 2000], 'pipe-pressure-drop': [2.109, 0.2150, 1],
     'pump-hydraulic-power': [200, 250, 0.50, 20.39], 'hydraulic-cylinder-speed': [15.71, 10.05, 25.76],
     'pneumatic-air-consumption': [15.46, 154.57], 'multilayer-insulation': [2.87, 0.3484],

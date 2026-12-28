@@ -1,0 +1,91 @@
+.fit-layout {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+}
+
+.fit-features,
+.fit-target-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+}
+
+.fit-target-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.fit-target-fields[hidden] {
+    display: none;
+}
+
+.limits-and-fits fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.limits-and-fits legend {
+    padding-inline: var(--space-2);
+    font-weight: 700;
+}
+
+.limits-and-fits .fit-target {
+    margin-top: var(--space-4);
+}
+
+.fit-edit-links,
+#fitTransfer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+}
+
+.fit-edit-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-height);
+}
+
+.fit-result-values {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    margin: var(--space-3) 0;
+}
+
+.fit-result-values dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.fit-feature-note:empty,
+#fitTransferStatus:empty {
+    display: none;
+}
+
+.limits-and-fits .example-box .formula-box {
+    overflow-x: auto;
+}
+
+@media (max-width: 900px) {
+    .fit-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 560px) {
+    .fit-features,
+    .fit-target-fields,
+    .fit-result-values { grid-template-columns: minmax(0, 1fr); }
+
+    .fit-result-values dd + dt { margin-top: var(--space-2); }
+}
+
+.fit-announcement {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

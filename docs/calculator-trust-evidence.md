@@ -16,7 +16,7 @@ Implementation evidence for [FF-010](https://github.com/laheyengineering-lab/Eng
 
 ## Calculator coverage matrix
 
-The 36 active IDs below are explicit. The three separately registered coming-soon IDs are `bearing-pv`, `deep-drawing` and `bolt-preload`. Routes are relative to the site root. Fixture sources describe derivations and comparison tolerances.
+The 37 active IDs below are explicit. The three separately registered coming-soon IDs are `bearing-pv`, `deep-drawing` and `bolt-preload`. Routes are relative to the site root. Fixture sources describe derivations and comparison tolerances.
 
 - **L** refers to [legacy worked examples](../tests/calculators/legacy-worked-examples.test.js) and the [individual page/core tests](../tests/calculators). The reference cases use SI engine inputs unless the row identifies a standalone page unit.
 - **F** refers to [independent expansion and equivalent-unit cases](../tests/core/engineering-expansion.test.js) and [published fluid/thermal fixtures](../tests/fixtures/worked-examples.js).
@@ -35,6 +35,7 @@ The 36 active IDs below are explicit. The three separately registered coming-soo
 | `calculators/factor-of-safety.html` | L, 250 MPa / 100 MPa = 2.5 | MPa stress or force ratio; capacity versus load modes and zero demand rejection |
 | `calculators/fillet-weld.html` | L, ¼ in leg × 12 in gives 2.121 in² throat area; ASD capacity 44.54 kip | inch/kip to SI; ASD/LRFD and angle bounds |
 | `calculators/hertzian-contact.html` | L, equal steel spheres give 0.4402 mm radius and 2464 MPa; cylinders give 0.3806 mm half-width | mm/in, MPa or GPa and N/lbf, spheres/cylinders/flat/concave and invalid geometry |
+| `calculators/limits-and-fits.html` | [FF-007 size-fit benchmarks](limits-and-fits-calculator.md), 0.010–0.050 mm signed diametral clearance and inclusive target | Independent mm/in features, exact contact, reverse bounds and nonpositive size rejection |
 | `calculators/moment.html` | L and browser sweep, 100 N × 25 mm = 2500 N·mm | metric and imperial input/output, positive length, signed sweep in Design Studies with a failed zero-force sample |
 | `calculators/press-fit.html` | L, equal A36 ring/shaft with 0.05 mm diametral interference gives 75 MPa and hub-governed factor 2 | mm interference to Pa/MPa, sub-yield factor, invalid interference/geometry |
 | `calculators/shaft-torsion.html` | L, 50 mm / 500 N·m gives 20.37 MPa and 0.0204 rad | mm/in and m/ft for the solid benchmark, N·mm and GPa; hollow geometry rejection, report retains 10⁻¹² m⁴ |

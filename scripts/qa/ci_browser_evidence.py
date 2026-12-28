@@ -111,6 +111,47 @@ def validate_workbench(folder, head, returncode, run_id, attempt):
             "FF-011 print output missing")
 
 
+def validate_limits_and_fits(folder, head, returncode, run_id, attempt):
+    index = json.loads((folder / "index.json").read_text())
+    require(returncode == 0 and index["outcome"] == "passed", "FF-007 browser run failed")
+    require(index["assignment"] == "FF-007" and index["runner_commit"] == head
+            and index["runner_worktree_dirty"] is False and index["target"] == "local"
+            and index["browser"]["name"] == "Chromium"
+            and index["run_id"] == run_id and index["attempt"] == attempt,
+            "Incorrect FF-007 evidence provenance")
+    journeys = index["journeys"]
+    widths = {320, 390, 430, 1440}
+    require({case["width"] for case in journeys} == widths and len(journeys) == len(widths),
+            "Incomplete FF-007 browser widths")
+    expected_images = {"clearance-target.png", "mixed-unit-contact.png", "transition.png",
+                       "invalid-limits.png", "interference.png", "press-fit-transfer.png",
+                       "frozen-report.png", "frozen-report-results.png", "transfer-return.png"}
+    expected_pdfs = {f"{phase}-{paper.lower()}/report.pdf": paper
+                     for phase in ("captured", "after-edit") for paper in ("A4", "Letter")}
+    png = b"\x89PNG\r\n\x1a\n"
+    for case in journeys:
+        width = case["width"]
+        require(case["path"] == str(width) and case["touch"] == (width != 1440),
+                f"Incorrect FF-007 viewport evidence at {width}")
+        subfolder = folder / str(width)
+        require(set(case["screenshots"]) == expected_images
+                and len(case["screenshots"]) == len(expected_images)
+                and all((subfolder / image).read_bytes().startswith(png) for image in expected_images),
+                f"Missing FF-007 screenshots at {width}")
+        pdfs = case["pdfs"]
+        if width != 1440:
+            require(not pdfs, f"Unexpected print inventory at {width}")
+            continue
+        require({pdf["path"]: pdf["paper"] for pdf in pdfs} == expected_pdfs and len(pdfs) == len(expected_pdfs),
+                "Incomplete FF-007 frozen report PDFs")
+        for pdf in pdfs:
+            file = subfolder / pdf["path"]
+            pages = list(file.parent.glob("page-*.png"))
+            require(file.read_bytes().startswith(b"%PDF-") and len(pages) == pdf["pages"] > 0
+                    and all(page.read_bytes().startswith(png) for page in pages),
+                    f"Invalid FF-007 report or page render at {file.parent.name}")
+
+
 def main(repo, output, head):
     require(re.fullmatch(r"[0-9a-f]{40}", head), "Expected full commit SHA")
     require(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip() == head,
@@ -150,6 +191,13 @@ def main(repo, output, head):
                                           cwd=repo, env=env, check=False).returncode
                     validate_workbench(workbench, head, code, summary["run_id"], summary["attempt"])
                     summary["checks"].append({"name": folder.name + "/ff-011-workbench", "exit_code": code, "verified": True})
+        if (repo / "tests/browser/limits-and-fits-evidence.py").is_file():
+            for folder in clean:
+                size_fit = folder / "ff-007-limits-and-fits"
+                code = subprocess.run([sys.executable, "tests/browser/limits-and-fits-evidence.py", str(size_fit)],
+                                      cwd=repo, env=env, check=False).returncode
+                validate_limits_and_fits(size_fit, head, code, summary["run_id"], summary["attempt"])
+                summary["checks"].append({"name": folder.name + "/ff-007-limits-and-fits", "exit_code": code, "verified": True})
     finally:
         (output / "run.json").write_text(json.dumps(summary, indent=2) + "\n")
 

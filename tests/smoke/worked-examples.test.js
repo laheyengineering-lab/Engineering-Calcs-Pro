@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadCalculatorPage, loadCore } from '../helpers/browser-test-utils.js';
-import { electricalCases, fluidThermalCases, resultValues } from '../fixtures/worked-examples.js';
+import { electricalCases, fluidThermalCases, resultValues, sizeFitCase } from '../fixtures/worked-examples.js';
 
 const legacyIds = new Set([
     'beam-bending-stress', 'beam-deflection', 'bearing-life', 'bolt-torque', 'column-buckling',
@@ -13,9 +13,9 @@ const legacyIds = new Set([
 const headings = ['Given', 'Find', 'Solution', 'Result'];
 const scripts = ['engineering-units', 'calculator-data', 'cylinder-geometry',
     'fluid-thermal-calculations', 'expansion-models', 'electrical-dc-calculations',
-    'electrical-practical-calculations', 'electrical-transient-ac-calculations', 'electrical-models'];
+    'electrical-practical-calculations', 'electrical-transient-ac-calculations', 'electrical-models', 'limits-and-fits-core'];
 const cases = [...fluidThermalCases, ...electricalCases];
-const verifiedIds = new Set(cases.map(([id]) => id));
+const verifiedIds = new Set([...cases.map(([id]) => id), sizeFitCase.id]);
 
 function displayEquations(text) {
     return [...text.matchAll(/\\\[([\s\S]+?)\\\]/g)].map(([, math]) => math);
@@ -111,6 +111,21 @@ describe.each(cases)('%s published calculation', (id, inputs, expected, units = 
             expect(value.toFixed(decimals), key).toBe(display);
             expect(solution, key).toContain(Number(display));
         }
+    });
+});
+
+it('reproduces the published cylindrical fit and inclusive reverse-sizing case', () => {
+    const { id, hole, shaft, target, inputs } = sizeFitCase;
+    const result = core.window.LimitsAndFits.solve(hole, shaft, target);
+    const sections = published.get(id);
+    expect(numbers(sections.get('Given'))).toEqual(expect.arrayContaining(inputs));
+    expect(numbers(sections.get('Solution')))
+        .toEqual(expect.arrayContaining([10, 10.02, 9.97, 9.99, ...resultValues[id]]));
+    expect(result).toMatchObject({
+        nominal: '0.02', fit: 'clearance',
+        hole: { mm: { min: '10', max: '10.02' } }, shaft: { mm: { min: '9.97', max: '9.99' } },
+        clearance: { min: '0.01', max: '0.05' }, radial: { min: '0.005', max: '0.025' },
+        target: { state: 'guaranteed', shaft: { feasible: true, min: '9.97', max: '9.99' } }
     });
 });
 
