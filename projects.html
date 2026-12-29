@@ -89,18 +89,18 @@
 <h2>Shaft reaction → Bearing life</h2>
 <div class="row">
 <label>Centered load (N) · 1 m span<input type="number" value="2000" step="any"></label>
-<button class="example">Save shaft example</button>
-<label>Load Shaft &amp; Bearing JSON<input type="file" accept=".json"></label>
+<button type="button" class="example" disabled>Save shaft example</button>
+<label>Load Shaft &amp; Bearing JSON<input type="file" accept=".json" disabled></label>
 </div>
 <p class="source"></p>
-<button class="delete">Delete source</button>
+<button type="button" class="delete" disabled>Delete source</button>
 <form class="row">
 <label>Support<select name="side"><option value="a">A</option><option value="b">B</option></select></label>
 <label>Axial load (N)<input type="number" name="axial" value="0" required step="any"></label>
 <label>Radial factor X<input type="number" name="factor" value="1" required step="any"></label>
 <label>Ball rating C (N)<input type="number" name="rating" value="10000" required step="any"></label>
 <label>Speed (rpm, optional)<input type="number" name="speed" step="any"></label>
-<button>Review bearing transfer</button>
+<button type="submit" disabled>Review bearing transfer</button>
 </form>
 <div class="history"></div>
 </section>
@@ -108,16 +108,16 @@
 <h2>Fluid duty → Pump power</h2>
 <div class="row">
 <label>Flow (L/s) · ideal 100 kPa lift<input type="number" value="2" step="any"></label>
-<button class="example">Save fluid example</button>
-<label>Load Fluid System JSON<input type="file" accept=".json"></label>
+<button type="button" class="example" disabled>Save fluid example</button>
+<label>Load Fluid System JSON<input type="file" accept=".json" disabled></label>
 </div>
 <p class="source"></p>
-<button class="delete">Delete source</button>
+<button type="button" class="delete" disabled>Delete source</button>
 <form class="row">
 <label>Medium<select name="medium"><option value="liquid">Incompressible liquid</option><option>Gas</option></select></label>
 <label>Pressure<select name="pressure"><option value="pumpPressure">Required pump rise</option><option>Absolute pressure</option><option>Pipe loss</option></select></label>
 <label>Power<select name="power"><option value="hydraulic">Hydraulic output</option><option>Shaft input</option></select></label>
-<button>Review pump transfer</button>
+<button type="submit" disabled>Review pump transfer</button>
 </form>
 <div class="history"></div>
 </section>

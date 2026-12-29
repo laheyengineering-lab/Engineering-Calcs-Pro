@@ -89,6 +89,46 @@ def persisted_state(page):
     return page.evaluate("keys => keys.map(key => localStorage.getItem(key))", [PROJECTS, REPORT])
 
 
+def verify_transfer_startup(browser, base):
+    """Exercise the cold 320px page while its actual initialization script is pending."""
+    context = workbench.context(browser, 320)
+    page = context.new_page()
+    projects_url = base + "/projects.html"
+    script = "**/js/projects-page.js"
+    held = []
+    page.route(script, lambda route: held.append(route))
+    save = page.get_by_role("button", name="Save fluid example")
+    review = page.get_by_role("button", name="Review pump transfer")
+    try:
+        with page.expect_request(script):
+            page.goto(projects_url, wait_until="commit")
+        for control in (save, review):
+            expect(control).to_be_disabled()
+            control.scroll_into_view_if_needed()
+            box = control.bounding_box()
+            page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        expect(page).to_have_url(projects_url)
+        assert persisted_state(page) == [None, None]
+
+        held.pop().continue_()
+        expect(save).to_be_enabled()
+        expect(review).to_be_disabled()
+        save.tap()
+        expect(page.locator("#fluid .source")).to_contain_text(re.compile(r"\br1\b"))
+        before_review = persisted_state(page)
+        fluid = json.loads(before_review[0])[0]["fluid"]
+        assert len(fluid["sources"]) == 1 and fluid["accepted"] == []
+
+        review.tap()
+        expect(page.locator("#projects dialog")).to_be_visible()
+        expect(page).to_have_url(projects_url)
+        assert persisted_state(page) == before_review
+    finally:
+        for route in held:
+            route.abort()
+        context.close()
+
+
 def capture(panel, page, width, folder, name):
     workbench.check_width(page, width)
     problems = panel.evaluate("""panel => [...panel.querySelectorAll('select, button, li, dd')].flatMap(node => {
@@ -122,9 +162,17 @@ def journey(browser, base, width, folder):
         activate(panel.locator(":scope > summary"))
         return panel
 
+    def save_example(kind, revision):
+        example = page.locator(f"#{kind} .example")
+        expect(example).to_be_enabled()
+        activate(example)
+        expect(page.locator(f"#{kind} .source")).to_contain_text(re.compile(rf"\br{revision}\b"))
+
     def transfer(kind, confirm=True):
+        review_button = page.locator(f"#{kind} > form button")
+        expect(review_button).to_be_enabled()
         before = persisted_state(page)
-        activate(page.locator(f"#{kind} > form button"))
+        activate(review_button)
         review = page.locator("#projects dialog")
         expect(review).to_be_visible()
         if not confirm:
@@ -183,7 +231,8 @@ def journey(browser, base, width, folder):
     try:
         workbench.visit(page, base + "/index.html")
         activate(page.get_by_role("link", name="Connected Engineering Projects").first)
-        activate(page.locator("#fluid .example"))
+        expect(page).to_have_url(base + "/projects.html")
+        save_example("fluid", 1)
         transfer("fluid")
         panel = open_comparison("fluid")
         expect(panel.get_by_text("Accept two destination revisions", exact=False)).to_be_visible()
@@ -218,10 +267,10 @@ def journey(browser, base, width, folder):
         activate(panel.get_by_role("button", name="Add comparison to Project Report"))
         expect(page.locator("#status")).to_have_text("Comparison snapshot saved.")
 
-        activate(page.locator("#shaft .example"))
+        save_example("shaft", 1)
         transfer("shaft")
         page.locator("#shaft input").first.fill("4000")
-        activate(page.locator("#shaft .example"))
+        save_example("shaft", 2)
         page.locator("#shaft [name=speed]").fill("1000")
         transfer("shaft")
         shaft = open_comparison("shaft")
@@ -253,7 +302,7 @@ def journey(browser, base, width, folder):
         assert persisted_state(page) == before_unit_only, "Unit-only comparison changed project or report storage"
 
         page.locator("#shaft input").first.fill("6000")
-        activate(page.locator("#shaft .example"))
+        save_example("shaft", 3)
         page.locator("#shaft [name=side]").select_option("b")
         before_changed_assumption = transfer("shaft")
         shaft.locator(".comparison-after").select_option("3")
@@ -320,6 +369,8 @@ def capture_width(base, width, folder):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--no-sandbox"])
         try:
+            if width == 320:
+                verify_transfer_startup(browser, base)
             case = journey(browser, base, width, folder)
             print(f"FF-006 browser evidence passed at {width} CSS px", flush=True)
             return browser.version, case

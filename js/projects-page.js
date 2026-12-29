@@ -196,6 +196,8 @@
                 form.reset();
                 for (const [name, value] of Object.entries(last?.settings ?? {})) form.elements[name].value = value ?? "";
             }
+            section.querySelector(".example").disabled = false;
+            section.querySelector("[type=file]").disabled = false;
             section.querySelector(".delete").disabled = !active;
             form.querySelector("button").disabled = !active;
             let summary = pair.deleted ? "Source deleted · retained through r" + latest : "No source saved";
