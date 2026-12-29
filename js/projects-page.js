@@ -84,8 +84,12 @@
         const values = document.createElement("dl");
         headings.forEach((heading, index) => {
             const group = document.createElement("div");
-            group.append(node("dt", heading), node("dd", cells[index],
-                heading === "Change" ? "comparison-change" : ""));
+            const cell = node("dd", cells[index], heading === "Change" ? "comparison-change" : "");
+            const number = heading === "Difference" && cells[index].match(/^[+−-]?\d\S*/)?.[0];
+            if (number) {
+                cell.replaceChildren(node("span", number, "comparison-signed-value"), cells[index].slice(number.length));
+            }
+            group.append(node("dt", heading), cell);
             values.append(group);
         });
         row.append(values);

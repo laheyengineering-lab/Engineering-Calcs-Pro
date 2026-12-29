@@ -129,6 +129,42 @@ def verify_transfer_startup(browser, base):
         context.close()
 
 
+def check_bearing_difference(cell, width):
+    signed_value = "−962.96296"
+    expect(cell).to_have_text(signed_value + " million rev (−96.3%)")
+
+    def intact():
+        return cell.evaluate("""(cell, value) => {
+            const first = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT).nextNode();
+            const range = document.createRange();
+            range.setStart(first, 0);
+            range.setEnd(first, value.length);
+            const rects = range.getClientRects();
+            const bounds = cell.getBoundingClientRect();
+            return first.data.startsWith(value) && rects.length === 1 && rects[0].width > 0 &&
+                rects[0].left >= bounds.left - 1 && rects[0].right <= bounds.right + 1;
+        }""", signed_value)
+
+    assert intact(), f"{width}: bearing difference digits split or clipped"
+    if width == 320:
+        # Exercise wider font metrics, then verify that the same check catches a split.
+        saved_style = cell.get_attribute("style")
+        try:
+            cell.evaluate("cell => { cell.style.fontSize = '1.15em'; }")
+            assert intact(), "320: bearing difference digits split or clipped with wider font metrics"
+            cell.evaluate("""cell => {
+                cell.style.width = '7ch';
+                cell.querySelector('span').style.whiteSpace = 'normal';
+            }""")
+            assert not intact(), "320: split-digit control was not detected"
+        finally:
+            cell.evaluate("""(cell, style) => {
+                if (style === null) cell.removeAttribute('style');
+                else cell.setAttribute('style', style);
+                cell.querySelector('span')?.removeAttribute('style');
+            }""", saved_style)
+
+
 def capture(panel, page, width, folder, name):
     workbench.check_width(page, width)
     problems = panel.evaluate("""panel => [...panel.querySelectorAll('select, button, li, dd')].flatMap(node => {
@@ -308,6 +344,7 @@ def journey(browser, base, width, folder):
         shaft.locator(".comparison-after").select_option("3")
         expect(field(shaft, "Shaft support")).to_contain_text("Changed assumption")
         expect(field(shaft, "Equivalent radial load P")).to_contain_text("Incompatible quantity")
+        check_bearing_difference(field(shaft, "L10 bearing life").locator("dd").nth(2), width)
         screenshots.append(capture(shaft, page, width, folder, "changed-assumption"))
         assert persisted_state(page) == before_changed_assumption, "Bearing comparison changed project or report storage"
 

@@ -67,11 +67,12 @@
 }
 #projects .comparison-assumption { overflow-wrap: normal; }
 #projects .comparison-row h4 { margin: 0; font: inherit; font-weight: 700; }
+#projects .comparison-signed-value { white-space: nowrap; }
 #projects .comparison-change { color: #253747; font-weight: 700; }
 #projects .comparison-actions { align-items: center; }
 #projects .comparison-status:empty { margin: 0; }
 @media (max-width: 590px) {
-    #projects .comparison-quantity dl,
+    #projects .comparison-quantity dl { grid-template-columns: repeat(2, minmax(min-content, 1fr)); }
     #projects .comparison-references { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #projects .comparison-assumption dl { grid-template-columns: minmax(0, 1fr); }
 }
