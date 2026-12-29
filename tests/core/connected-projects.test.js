@@ -6,8 +6,9 @@ const { window } = loadCore(['engineering-units', 'beam-section-properties', 'be
     'shaft-torsion-calculation', 'factor-of-safety-calculation', 'bearing-life-calculation',
     'polynomial-roots', 'shaft-bearing-core', 'shaft-bearing-project', 'shaft-bearing-example',
     'fluid-thermal-calculations', 'fluid-system-core', 'fluid-system-project', 'report-builder',
-    'connected-projects'].map(name => 'js/' + name + '.js'));
+    'connected-projects', 'revision-comparison'].map(name => 'js/' + name + '.js'));
 const core = window.ConnectedProjects;
+const revisions = window.RevisionComparison;
 const bearing = { side: 'a', axial: 0, factor: 1, rating: 10000, speed: null };
 const pump = { medium: 'liquid', pressure: 'pumpPressure', power: 'hydraulic' };
 
@@ -98,4 +99,146 @@ it.each(['shaft', 'fluid'])('reads standalone %s schema-1 files without migratio
     p[kind].sources.push(file);
     const entry = core.proposal(p, kind, 1, kind === 'shaft' ? bearing : pump, 1);
     expect(entry.outputs[0].value).toBe(kind === 'shaft' ? 1000 : 200);
+});
+
+function accept(p, kind, file, settings) {
+    const pair = p[kind];
+    pair.sources.push(file);
+    pair.accepted.push(core.proposal(p, kind, pair.sources.length, settings, pair.accepted.length + 1));
+    return revisions.projectRevision(p, kind, pair.accepted.length);
+}
+
+function duty(pressure, unit = 'kPa') {
+    const file = JSON.parse(core.example('fluid', 2));
+    const { inputs } = file.project.configurations[0];
+    inputs.elevation = pressure / (1000 * 9.80665);
+    inputs.units.pressure = unit;
+    return JSON.stringify(file);
+}
+
+const row = (comparison, id) => comparison.fields.find(field => field.id === id);
+
+it('compares saved unrounded pump results in both directions and recognizes 100 kPa as 1 bar', () => {
+    const p = core.create();
+    accept(p, 'fluid', duty(100000), pump);
+    const second = accept(p, 'fluid', duty(150000), pump);
+    const first = revisions.projectRevision(p, 'fluid', 1);
+    // Independently, 0.002 m³/s × 100000 and 150000 Pa gives 200 and 300 W.
+    expect(row(revisions.compare(first, second), 'hydraulic-power')).toMatchObject({
+        state: 'Physical change', values: [200, 300, 100], delta: 100, percentage: 50
+    });
+    const reverse = row(revisions.compare(second, first), 'hydraulic-power');
+    expect(reverse.delta).toBe(-100);
+    expect(reverse.percentage).toBeCloseTo(-100 / 3, 12);
+    expect(revisions.fieldCells(reverse)[2]).toBe('−100 W (−33.33%)');
+    expect(first.name).toBe(second.name);
+    expect(first.configurationId).not.toBe(second.configurationId);
+    expect(first.freshness).toMatch(/Stale/);
+    expect(second.freshness).toBe('Current');
+
+    const inBar = accept(p, 'fluid', duty(100000, 'bar'), pump);
+    const equal = revisions.compare(first, inBar);
+    expect(row(equal, 'pressure-rise')).toMatchObject({ state: 'Unit-only change', delta: 0, percentage: 0 });
+    expect(revisions.fieldCells(row(equal, 'pressure-rise'))).toEqual([
+        '100 kPa', '100 kPa (1 bar saved)', '0 kPa (0%)', 'Unit-only change'
+    ]);
+    expect(row(equal, 'hydraulic-power')).toMatchObject({ state: 'Unchanged', delta: 0 });
+});
+
+it('compares bearing life, optional speed and hours, and changes in shaft support', () => {
+    const p = core.create();
+    const first = accept(p, 'shaft', core.example('shaft', 2000), bearing);
+    const second = accept(p, 'shaft', core.example('shaft', 4000), { ...bearing, speed: 1000 });
+    // C = 10 kN, centered reactions are 1 and 2 kN, L10 = (C/P)^3 million rev.
+    const forward = revisions.compare(first, second);
+    expect(row(forward, 'l10')).toMatchObject({ values: [1000, 125, -875], percentage: -87.5 });
+    for (const id of ['operating-speed', 'l10-hours']) {
+        expect(row(forward, id)).toMatchObject({ state: 'Added', before: undefined });
+        expect(row(revisions.compare(second, first), id)).toMatchObject({ state: 'Removed', after: undefined });
+        expect(revisions.fieldCells(row(forward, id))[0]).toBe('Unavailable');
+    }
+    const third = accept(p, 'shaft', core.example('shaft', 4000), { ...bearing, side: 'b' });
+    const changed = revisions.compare(first, third);
+    expect(changed.assumptions.find(item => item.id === 'support')).toMatchObject({ state: 'Changed assumption' });
+    expect(row(changed, 'equivalent-load')).toMatchObject({ state: 'Incompatible quantity' });
+    expect(row(changed, 'equivalent-load').delta).toBeUndefined();
+});
+
+it('keeps duplicate labels distinct and suppresses percentages for zero, negative, invalid and incompatible quantities', () => {
+    const p = core.create();
+    const left = accept(p, 'fluid', duty(100000), pump);
+    const right = accept(p, 'fluid', duty(150000), pump);
+    const power = left.fields.find(field => field.id === 'hydraulic-power');
+    const other = right.fields.find(field => field.id === 'hydraulic-power');
+    // Zero/negative pump duty cannot be accepted by FF-002; exercise comparison arithmetic directly.
+    for (const value of [0, -200]) {
+        power.value = value;
+        expect(row(revisions.compare(left, right), power.id)).toMatchObject({
+            delta: 300 - value, percentage: null, state: 'Physical change'
+        });
+    }
+    power.value = 299.99999999;
+    expect(row(revisions.compare(left, right), power.id).delta).toBeGreaterThan(0);
+    for (const value of [NaN, Infinity, '300']) {
+        power.value = value;
+        expect(row(revisions.compare(left, right), power.id)).toMatchObject({ state: 'Invalid value' });
+    }
+    power.value = 200;
+    power.label = other.label = left.fields[0].label = right.fields[0].label = 'Duplicate';
+    const duplicate = revisions.compare(left, right).fields.filter(item => item.label === 'Duplicate');
+    expect(duplicate.map(item => [item.id, item.delta])).toEqual([['volumetric-flow', 0], ['hydraulic-power', 100]]);
+    other.unit = 'kW';
+    expect(row(revisions.compare(left, right), power.id).state).toBe('Incompatible quantity');
+    other.unit = 'W';
+    other.meaning = null;
+    expect(row(revisions.compare(left, right), power.id).state).toContain('Missing');
+});
+
+it('flags unavailable provenance and solver incompatibility and rejects unrelated identities', () => {
+    const p = core.create();
+    const first = accept(p, 'fluid', duty(100000), pump);
+    accept(p, 'fluid', duty(150000), pump);
+    const copy = JSON.parse(p.fluid.sources[1]);
+    copy.modelVersion = 2;
+    p.fluid.sources[1] = JSON.stringify(copy);
+    const future = revisions.projectRevision(p, 'fluid', 2);
+    const incompatible = revisions.compare(first, future);
+    expect(incompatible.sourceIssue).toBe('Incompatible solver versions');
+    expect(row(incompatible, 'hydraulic-power').delta).toBeUndefined();
+    expect(() => core.validate(p)).toThrow(/version/i);
+    delete copy.modelVersion;
+    p.fluid.sources[1] = JSON.stringify(copy);
+    expect(revisions.compare(first, revisions.projectRevision(p, 'fluid', 2)).sourceIssue).toBe('Missing solver version');
+    expect(() => revisions.compare(first, first)).toThrow(/different/);
+    const unrelated = accept(core.create(), 'fluid', duty(100000), pump);
+    expect(() => revisions.compare(first, unrelated)).toThrow(/same saved analysis/);
+});
+
+it('round-trips a frozen schema-1 comparison without mutating old transfers or reports', () => {
+    const p = core.create();
+    accept(p, 'fluid', duty(100000), pump);
+    const second = accept(p, 'fluid', duty(150000), pump);
+    const first = revisions.projectRevision(p, 'fluid', 1);
+    const prior = JSON.stringify(p.fluid.accepted);
+    let raw = readFileSync('tests/fixtures/project-report-before-graphics-2.json', 'utf8');
+    const store = window.FormulaFoundryReport.createProjectStore({ getItem: () => raw, setItem: (_, value) => { raw = value; } });
+    const existing = JSON.parse(raw).entries;
+    const snapshot = revisions.snapshot(p.title, revisions.compare(first, second));
+    expect(store.addEntry(snapshot).persisted).toBe(true);
+    const captured = raw;
+    accept(p, 'fluid', duty(200000), pump);
+    const imported = core.library(JSON.stringify([p]))[0];
+    expect(JSON.stringify(imported.fluid.accepted.slice(0, 2))).toBe(prior);
+    expect(revisions.projectRevision(imported, 'fluid', 2).freshness).toMatch(/Stale/);
+    expect(raw).toBe(captured);
+    const restored = window.FormulaFoundryReport.parseProjectJSON(raw);
+    expect(restored.ok).toBe(true);
+    expect(restored.project.entries.slice(0, -1)).toEqual(existing);
+    expect(restored.project.entries.at(-1).inputs[1].value).toContain('Current');
+    expect(restored.project.entries.at(-1).assumptions).toEqual(expect.arrayContaining([
+        expect.stringContaining('Transfer method · Both revisions')
+    ]));
+    expect(restored.project.entries.at(-1).tables[0].rows).toContainEqual([
+        'Hydraulic power', '200 W', '300 W', '+100 W (+50%)', 'Physical change'
+    ]);
 });

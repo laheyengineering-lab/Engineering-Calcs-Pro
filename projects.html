@@ -89,18 +89,18 @@
 <h2>Shaft reaction → Bearing life</h2>
 <div class="row">
 <label>Centered load (N) · 1 m span<input type="number" value="2000" step="any"></label>
-<button class="example">Save shaft example</button>
-<label>Load Shaft &amp; Bearing JSON<input type="file" accept=".json"></label>
+<button type="button" class="example" disabled>Save shaft example</button>
+<label>Load Shaft &amp; Bearing JSON<input type="file" accept=".json" disabled></label>
 </div>
 <p class="source"></p>
-<button class="delete">Delete source</button>
+<button type="button" class="delete" disabled>Delete source</button>
 <form class="row">
 <label>Support<select name="side"><option value="a">A</option><option value="b">B</option></select></label>
 <label>Axial load (N)<input type="number" name="axial" value="0" required step="any"></label>
 <label>Radial factor X<input type="number" name="factor" value="1" required step="any"></label>
 <label>Ball rating C (N)<input type="number" name="rating" value="10000" required step="any"></label>
 <label>Speed (rpm, optional)<input type="number" name="speed" step="any"></label>
-<button>Review bearing transfer</button>
+<button type="submit" disabled>Review bearing transfer</button>
 </form>
 <div class="history"></div>
 </section>
@@ -108,19 +108,36 @@
 <h2>Fluid duty → Pump power</h2>
 <div class="row">
 <label>Flow (L/s) · ideal 100 kPa lift<input type="number" value="2" step="any"></label>
-<button class="example">Save fluid example</button>
-<label>Load Fluid System JSON<input type="file" accept=".json"></label>
+<button type="button" class="example" disabled>Save fluid example</button>
+<label>Load Fluid System JSON<input type="file" accept=".json" disabled></label>
 </div>
 <p class="source"></p>
-<button class="delete">Delete source</button>
+<button type="button" class="delete" disabled>Delete source</button>
 <form class="row">
 <label>Medium<select name="medium"><option value="liquid">Incompressible liquid</option><option>Gas</option></select></label>
 <label>Pressure<select name="pressure"><option value="pumpPressure">Required pump rise</option><option>Absolute pressure</option><option>Pipe loss</option></select></label>
 <label>Power<select name="power"><option value="hydraulic">Hydraulic output</option><option>Shaft input</option></select></label>
-<button>Review pump transfer</button>
+<button type="submit" disabled>Review pump transfer</button>
 </form>
 <div class="history"></div>
 </section>
+<template id="revision-comparison-template">
+    <details class="revision-comparison">
+        <summary>Compare saved revisions</summary>
+        <p class="comparison-empty">Accept two destination revisions to compare them here.</p>
+        <div class="comparison-controls row" hidden>
+            <label>Before revision<select class="comparison-before"></select></label>
+            <label>After revision<select class="comparison-after"></select></label>
+            <button type="button" class="comparison-swap">Swap before and after</button>
+        </div>
+        <p class="comparison-status" role="status"></p>
+        <div class="comparison-results"></div>
+        <div class="comparison-actions row" hidden>
+            <button type="button" class="comparison-capture">Add comparison to Project Report</button>
+            <a href="report.html">View Project Report</a>
+        </div>
+    </details>
+</template>
 <dialog aria-labelledby="review">
 <h2 id="review">Review transfer</h2>
 <div id="proposal"></div>
@@ -143,6 +160,7 @@
 <script src="js/report-builder.js"></script>
 <script src="js/expansion-models.js"></script>
 <script src="js/connected-projects.js"></script>
+<script src="js/revision-comparison.js"></script>
 <script src="js/simulated-assistant.js"></script>
 <script src="js/assistant-page.js"></script>
 <script src="js/projects-page.js"></script>

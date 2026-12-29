@@ -115,17 +115,17 @@ def validate_limits_and_fits(folder, head, returncode, run_id, attempt):
     expected_images = {"clearance-target.png", "mixed-unit-contact.png", "transition.png",
                        "invalid-limits.png", "interference.png", "press-fit-transfer.png",
                        "frozen-report.png", "frozen-report-results.png", "transfer-return.png"}
-    validate_fit_journeys(folder, head, returncode, run_id, attempt, "FF-007", expected_images)
+    validate_viewport_and_print_journeys(folder, head, returncode, run_id, attempt, "FF-007", expected_images)
 
 
 def validate_assembly_fit(folder, head, returncode, run_id, attempt):
     expected_images = {name + ".png" for name in (
         "templates", "single", "free", "constrained", "tangent", "conditional", "invalid",
         "axial", "stepped", "alternative", "returning", "frozen-report", "legacy-report", "legacy-import")}
-    validate_fit_journeys(folder, head, returncode, run_id, attempt, "FF-008", expected_images)
+    validate_viewport_and_print_journeys(folder, head, returncode, run_id, attempt, "FF-008", expected_images)
 
 
-def validate_fit_journeys(folder, head, returncode, run_id, attempt, assignment, expected_images):
+def validate_viewport_and_print_journeys(folder, head, returncode, run_id, attempt, assignment, expected_images):
     index = json.loads((folder / "index.json").read_text())
     require(returncode == 0 and index["outcome"] == "passed", f"{assignment} browser run failed")
     require(index["assignment"] == assignment and index["runner_commit"] == head
@@ -216,6 +216,16 @@ def main(repo, output, head):
                                       cwd=repo, env=env, check=False).returncode
                 validate_assembly_fit(assembly, head, code, summary["run_id"], summary["attempt"])
                 summary["checks"].append({"name": folder.name + "/ff-008-assembly-fit", "exit_code": code, "verified": True})
+        for folder in clean:
+            comparison = folder / "ff-006-revision-comparison"
+            code = subprocess.run([sys.executable, "tests/browser/revision-comparison-evidence.py", str(comparison)],
+                                  cwd=repo, env=env, check=False).returncode
+            validate_viewport_and_print_journeys(
+                comparison, head, code, summary["run_id"], summary["attempt"], "FF-006",
+                {"pump-forward.png", "pump-reversed.png", "bearing.png", "unit-only.png",
+                 "changed-assumption.png", "frozen-report.png"})
+            summary["checks"].append({"name": folder.name + "/ff-006-revision-comparison",
+                                      "exit_code": code, "verified": True})
     finally:
         (output / "run.json").write_text(json.dumps(summary, indent=2) + "\n")
 
