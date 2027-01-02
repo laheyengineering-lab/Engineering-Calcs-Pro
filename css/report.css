@@ -202,6 +202,13 @@
     overflow-wrap: normal;
 }
 
+.report-revision-scroll-hint { display: none; }
+
+.report-revision-scroll:focus-visible {
+    outline: 2px solid var(--color-navy-800);
+    outline-offset: 2px;
+}
+
 .report-block h4 {
     margin: var(--space-4) 0 var(--space-1);
     color: var(--color-navy-800);
@@ -240,6 +247,24 @@
 }
 
 @media screen and (max-width: 700px) {
+    .report-revision-quantities {
+        display: table;
+        width: max-content;
+        min-width: 100%;
+        max-width: none;
+        overflow: visible;
+    }
+
+    .report-revision-quantities :is(th, td) {
+        overflow-wrap: normal;
+    }
+
+    .report-revision-scroll-hint {
+        display: block;
+        font-size: var(--text-sm);
+        font-weight: normal;
+    }
+
     .report-entry:has([data-diagram-id="limits-and-fits"]) .report-table :is(th, td):last-child {
         white-space: nowrap;
     }

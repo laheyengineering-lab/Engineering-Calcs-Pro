@@ -62,11 +62,23 @@
         const wrapper = el("div", "report-table-wrap");
         const node = el("table", "report-table report-data-table");
         const revisionQuantities = calculatorId === "connected-projects" && table.caption === "Compared quantities";
-        if (revisionQuantities) node.classList.add("report-revision-quantities");
+        if (revisionQuantities) {
+            node.classList.add("report-revision-quantities");
+            wrapper.classList.add("report-revision-scroll");
+            wrapper.tabIndex = 0;
+            wrapper.setAttribute("role", "region");
+            wrapper.setAttribute("aria-label", table.caption + " scroll area");
+        }
         if (calculatorId === "linear-tolerance-stack" && table.caption === "Ordered dimensions") {
             node.classList.add("report-axial-ordered");
         }
-        node.appendChild(el("caption", null, table.caption));
+        const caption = el("caption", null, table.caption);
+        if (revisionQuantities) {
+            const hint = el("span", "report-revision-scroll-hint", "Scroll to see more columns.");
+            hint.setAttribute("aria-hidden", "true");
+            caption.appendChild(hint);
+        }
+        node.appendChild(caption);
         const head = el("tr");
         table.columns.forEach((name) => head.appendChild(el("th", null, name)));
         node.appendChild(el("thead")).appendChild(head);
