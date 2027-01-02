@@ -384,6 +384,7 @@ def journey(browser, base, width, folder):
         assert stored(page, REPORT) == frozen
 
         report()
+        verify_frozen_bearing_table(report_page, width, folder)
         screenshots.append(workbench.capture(report_page, folder, "frozen-report"))
         after = print_frozen(report_page, folder, "after-edit") if not touch else {}
         pdfs = []
@@ -398,6 +399,50 @@ def journey(browser, base, width, folder):
         return {"width": width, "touch": touch, "path": folder.name, "screenshots": screenshots, "pdfs": pdfs}
     finally:
         context.close()
+
+
+def verify_frozen_bearing_table(page, width, folder):
+    heading = page.get_by_role("heading", name=re.compile(r"Bearing life revision comparison"))
+    entry = page.locator(".report-entry").filter(has=heading)
+    table = entry.get_by_role("table", name="Compared quantities", exact=True)
+    expect(table.get_by_role("columnheader")).to_have_text(["Field", "Before", "After", "Difference", "Change"])
+    bearing = table.get_by_role("row").filter(has=page.get_by_role("cell", name="L10 bearing life", exact=True))
+    expect(bearing.get_by_role("cell")).to_have_text([
+        "L10 bearing life", "1000 million rev", "125 million rev", "−875 million rev (−87.5%)", "Physical change"
+    ])
+    for label in (table.get_by_role("columnheader", name="Field"), table.get_by_role("cell", name="Equivalent radial load P")):
+        assert label.evaluate(r"""cell => {
+            const text = cell.firstChild;
+            const range = document.createRange();
+            return [...text.data.matchAll(/\S+/g)].every(word => {
+                range.setStart(text, word.index);
+                range.setEnd(text, word.index + word[0].length);
+                return range.getClientRects().length === 1;
+            });
+        }"""), f"{width}: frozen comparison label splits inside a word"
+
+    wrapper = table.locator("..")
+    wrapper.scroll_into_view_if_needed()
+    wrapper.screenshot(path=folder / "frozen-bearing-table-start.png", animations="disabled")
+    if width != 1440:
+        expect(entry.get_by_role("region", name="Compared quantities scroll area")).to_be_visible()
+        expect(wrapper).to_have_attribute("tabindex", "0")
+        wrapper.focus()
+        wrapper.press("ArrowRight")
+        page.wait_for_function("document.activeElement.scrollLeft > 0")
+    difference = bearing.locator(".report-value-with-unit").last
+    change = table.get_by_role("columnheader", name="Change", exact=True)
+    for target in (difference, change):
+        target.evaluate("cell => cell.scrollIntoView({block: 'nearest', inline: 'nearest'})")
+        assert target.evaluate("""cell => {
+            const bounds = cell.getBoundingClientRect();
+            const viewport = cell.closest('.report-table-wrap').getBoundingClientRect();
+            return bounds.width > 0 && bounds.left >= viewport.left - 1 && bounds.right <= viewport.right + 1;
+        }"""), f"{width}: frozen comparison column is clipped or unreachable"
+    if width != 1440:
+        wrapper.screenshot(path=folder / "frozen-bearing-table-end.png", animations="disabled")
+    wrapper.evaluate("wrapper => { wrapper.scrollLeft = 0; }")
+    workbench.check_width(page, width)
 
 
 def capture_width(base, width, folder):
